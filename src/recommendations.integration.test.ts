@@ -160,6 +160,37 @@ describe("profiles", () => {
   });
 });
 
+describe("viewing another profile", () => {
+  test("a published profile shows its public fields, without coordinates or identity", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    await ok("/profiles/publish", { session: bumba });
+    const { latitude: _lat, longitude: _lon, ...shown } = profile({
+      name: "Bumba B",
+      university: "BU",
+      skills: ["sales"],
+    });
+    expect(await ok("/profiles/view", { session: keti, other: "bumba" })).toEqual({
+      role: "FOUNDER",
+      ...shown,
+      startupPitch: "A data tool for solo travelers",
+    });
+  });
+
+  test("a profile without a pitch shows the pitch as null", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    await ok("/profiles/publish", { session: keti });
+    expect((await ok("/profiles/view", { session: bumba, other: "keti" })).startupPitch).toBeNull();
+  });
+
+  test("hidden and missing profiles look the same, and sessions are required", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    await refused("/profiles/view", { session: keti, other: "bumba" }, 404, "NOT_FOUND");
+    await refused("/profiles/view", { session: bumba, other: "nobody" }, 404, "NOT_FOUND");
+    await ok("/profiles/publish", { session: bumba });
+    await refused("/profiles/view", { session: "invented", other: "bumba" }, 401, "UNAUTHORIZED");
+  });
+});
+
 describe("Reaction 1: publishing creates recommendations", () => {
   test("Keti and Bumba appear in each other's feeds with the five-factor score", async () => {
     const { keti, bumba } = await ketiAndBumba();

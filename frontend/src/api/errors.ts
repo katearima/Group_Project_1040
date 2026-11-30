@@ -58,6 +58,7 @@ const messages: Record<string, Record<string, string>> = {
     CONFLICT: "This conversation is closed, so you can't send messages any more.",
     NOT_FOUND: "This conversation no longer exists.",
   },
+  "/profiles/view": { NOT_FOUND: "This person hasn't published a profile yet." },
   "/chats/messages": { NOT_FOUND: "This conversation no longer exists." },
   "/notifications/mark-read": { NOT_FOUND: "That notification is already gone." },
   "/notifications/dismiss": { NOT_FOUND: "That notification is already gone." },

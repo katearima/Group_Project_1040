@@ -42,7 +42,8 @@ Run `bun install` in `frontend/` too. `bun run check` also type-checks the front
   the typed sync-engine HTTP client over `generated/wire.ts` (`AppWireHttp`), calling
   `/api/...` on the page's own origin; the dev server forwards `/api` to :8080 unchanged.
   `src/styles/tokens.css` holds the palette and fonts from `documentation/colors.png` and
-  `typography.png`. Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile),
+  `typography.png`. Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile, and Person for
+  someone else's profile at `#/person/<user>`, opened from Discover, Matches, or a conversation in Messages),
   shared pieces in `src/components/`, and state in `src/state/` (session in `localStorage`,
   hash navigation, polling, toasts). `src/api/errors.ts` maps each endpoint's HTTP error
   category to a sentence. There is no router dependency; lists refresh by polling.
@@ -59,7 +60,7 @@ Recommending, Chatting. Endpoints:
 - `/notifications/list`, `/notifications/unread`, `/notifications/mark-read`,
   `/notifications/dismiss`
 - `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/publish`,
-  `/profiles/mine`
+  `/profiles/mine`, `/profiles/view` (another person's visible profile, without coordinates)
 - `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`
 - `/chats/list`, `/chats/messages`, `/chats/send`
 
@@ -84,7 +85,7 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
 
 - The ProfileSetting guard on show interest (visible profiles, complementary roles), which will
   also stop interest in nonexistent accounts, and the sender's name in interest notifications.
-- `/profiles/hide` and Reaction 3; viewing other people's profiles; See Later and Begin
+- `/profiles/hide` and Reaction 3; See Later and Begin
   Browsing endpoints.
 - Reactions 4 and 5.
 - Persistence of sessions (deliberately not kept: a restart signs everyone out).

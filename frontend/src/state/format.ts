@@ -11,3 +11,8 @@ export function ago(iso: string, now = Date.now()): string {
 export function percent(score: number): number {
   return Math.round(Math.max(0, Math.min(1, score)) * 100);
 }
+
+/** A profile role in plain words. */
+export function roleLabel(role: "FOUNDER" | "BUILDER" | "BOTH"): string {
+  return role === "BOTH" ? "Founder and builder" : role === "FOUNDER" ? "Founder" : "Builder";
+}

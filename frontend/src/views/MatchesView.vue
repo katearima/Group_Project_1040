@@ -83,8 +83,10 @@ async function unmatch(user: string) {
       </div>
       <ul v-else class="list">
         <li v-for="person in incoming" :key="person.user" class="card person">
-          <Avatar :username="person.user" />
-          <strong class="who">{{ person.user }}</strong>
+          <button class="who" type="button" :aria-label="`View ${person.user}'s profile`" @click="go('person', person.user)">
+            <Avatar :username="person.user" />
+            <strong>{{ person.user }}</strong>
+          </button>
           <button class="btn secondary small" type="button" :disabled="working === person.user" @click="respond(person.user, false)">Pass</button>
           <button class="btn small" type="button" :disabled="working === person.user" @click="respond(person.user, true)">Show interest back</button>
         </li>
@@ -98,8 +100,10 @@ async function unmatch(user: string) {
       </div>
       <ul v-else class="list">
         <li v-for="person in matches" :key="person.user" class="card person">
-          <Avatar :username="person.user" />
-          <strong class="who">{{ person.user }}</strong>
+          <button class="who" type="button" :aria-label="`View ${person.user}'s profile`" @click="go('person', person.user)">
+            <Avatar :username="person.user" />
+            <strong>{{ person.user }}</strong>
+          </button>
           <template v-if="confirming === person.user">
             <span class="muted ask">Unmatch? This closes your conversation.</span>
             <button class="btn secondary small" type="button" @click="confirming = null">Keep</button>
@@ -136,7 +140,22 @@ async function unmatch(user: string) {
 }
 .who {
   flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
   font-size: var(--text-lg);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.who:hover strong,
+.who:focus-visible strong {
+  color: var(--color-accent);
+  text-decoration: underline;
 }
 .ask {
   font-size: var(--text-sm);

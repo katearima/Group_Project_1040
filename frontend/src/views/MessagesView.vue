@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { api } from "../api/client.ts";
 import { call, useSession } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
@@ -32,6 +32,14 @@ const draft = ref("");
 const sending = ref(false);
 const log = ref<HTMLElement | null>(null);
 
+/** On narrow screens the list and the open conversation take turns instead of stacking. */
+const NARROW = "(max-width: 680px)";
+const narrowQuery = typeof window.matchMedia === "function" ? window.matchMedia(NARROW) : null;
+const narrow = ref(narrowQuery?.matches ?? false);
+const onResize = (event: MediaQueryListEvent) => (narrow.value = event.matches);
+narrowQuery?.addEventListener("change", onResize);
+onUnmounted(() => narrowQuery?.removeEventListener("change", onResize));
+
 const active = computed(() => conversations.value.find((each) => each.conversation === route.value.id) ?? null);
 
 async function refreshList() {
@@ -39,8 +47,9 @@ async function refreshList() {
   if (result.ok) {
     conversations.value = result.data.conversations;
     error.value = null;
-    // With nothing chosen, open the first conversation so the page is never an empty pane.
-    if (!route.value.id && result.data.conversations.length > 0) go("messages", result.data.conversations[0].conversation);
+    // With nothing chosen, open the first conversation so the page is never an empty pane. On a narrow
+    // screen the list is the page, so it stays.
+    if (!narrow.value && !route.value.id && result.data.conversations.length > 0) go("messages", result.data.conversations[0].conversation);
   } else error.value = result.message;
   loaded.value = true;
 }
@@ -112,7 +121,7 @@ async function send() {
       <button class="btn secondary" type="button" @click="go('discover')">Find people</button>
     </div>
 
-    <div v-else class="chat card">
+    <div v-else class="chat card" :class="{ open: route.id }">
       <nav class="people" aria-label="Conversations">
         <button
           v-for="each in conversations"
@@ -132,8 +141,13 @@ async function send() {
       <section class="thread" aria-label="Conversation">
         <template v-if="active">
           <header class="row">
-            <Avatar :username="active.other" :size="36" />
-            <strong>{{ active.other }}</strong>
+            <button class="btn secondary small light to-list" type="button" aria-label="All conversations" @click="go('messages')">←</button>
+            <button class="who" type="button" :aria-label="`View ${active.other}'s profile`" @click="go('person', active.other)">
+              <Avatar :username="active.other" :size="36" />
+              <strong>{{ active.other }}</strong>
+            </button>
+            <span class="spacer"></span>
+            <button class="btn secondary small light" type="button" @click="go('person', active.other)">View profile</button>
           </header>
           <ol ref="log" class="log" aria-live="polite">
             <li v-if="messages.length === 0" class="muted none">No messages yet. Say hello!</li>
@@ -179,11 +193,31 @@ async function send() {
   max-height: 560px;
   overflow: auto;
 }
+/* A lighter blue than the accent for the chat header's buttons (still 4.5:1 on white). */
+.btn.light {
+  color: #4f6bd6;
+  border-color: #4f6bd6;
+}
+.btn.light:hover:not(:disabled) {
+  background: #eef1fc;
+}
+.to-list {
+  display: none;
+}
 @media (max-width: 680px) {
   .people {
-    flex-direction: row;
     border-right: 0;
-    border-bottom: 1px solid var(--color-border);
+    max-height: none;
+  }
+  .chat:not(.open) {
+    min-height: 0;
+  }
+  .chat.open .people,
+  .chat:not(.open) .thread {
+    display: none;
+  }
+  .to-list {
+    display: inline-flex;
   }
 }
 .person {
@@ -205,6 +239,22 @@ async function send() {
 .name {
   flex: 1;
   font-weight: 500;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.who:hover strong,
+.who:focus-visible strong {
+  color: var(--color-accent);
+  text-decoration: underline;
 }
 .thread {
   display: flex;

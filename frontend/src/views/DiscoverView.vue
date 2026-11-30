@@ -66,9 +66,8 @@ async function interested(candidate: Candidate) {
 
     <div v-else-if="feed.length === 0" class="empty">
       <template v-if="hasPublished === false">
-        <strong>Publish your profile to get recommendations</strong>
-        <p>Your feed fills in once your profile is live.</p>
-        <button class="btn" type="button" @click="go('profile')">Go to your profile</button>
+        <strong>Publish your profile to start matching!</strong>
+        <button class="btn" type="button" @click="go('profile')">Publish profile</button>
       </template>
       <template v-else>
         <strong>No recommendations right now</strong>
@@ -79,9 +78,11 @@ async function interested(candidate: Candidate) {
 
     <ul v-else class="list">
       <li v-for="candidate in feed" :key="candidate.user" class="card person">
-        <Avatar :username="candidate.user" :size="52" />
+        <button class="open" type="button" :aria-label="`View ${candidate.user}'s profile`" @click="go('person', candidate.user)">
+          <Avatar :username="candidate.user" :size="52" />
+        </button>
         <div class="who">
-          <strong>{{ candidate.user }}</strong>
+          <button class="open name" type="button" @click="go('person', candidate.user)">{{ candidate.user }}</button>
           <div class="score" :aria-label="`${percent(candidate.score)} percent match`">
             <span class="bar"><span class="fill" :style="{ width: `${percent(candidate.score)}%` }"></span></span>
             <span class="pct">{{ percent(candidate.score) }}% match</span>
@@ -114,8 +115,23 @@ async function interested(candidate: Candidate) {
   flex: 1;
   min-width: 0;
 }
-.who strong {
+.open {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.name {
   font-size: var(--text-lg);
+  font-weight: 700;
+  text-align: left;
+}
+.name:hover,
+.name:focus-visible {
+  color: var(--color-accent);
+  text-decoration: underline;
 }
 .score {
   display: flex;

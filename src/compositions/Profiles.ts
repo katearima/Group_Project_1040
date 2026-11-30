@@ -233,8 +233,36 @@ const Mine = endpoint(
   { input: { defaults: { session: "" } } },
 );
 
+/** What anyone may see of a visible profile: no identity, coordinates, or visibility flag. */
+const PUBLIC_ROW = ["role", ...PROFILE_FIELDS.filter((field) => field !== "latitude" && field !== "longitude")] as const;
+
+const View = endpoint(
+  "/profiles/view",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "other", "startupPitch", ...PUBLIC_ROW]);
+    const row = Object.fromEntries(PUBLIC_ROW.map((field) => [field, v[field]]));
+    return receive({ session: v.session, other: v.other })
+      .then(sessionUser(v))
+      .then(
+        where(
+          ProfileSetting._getProfile({ user: v.other }).is({ ...row, visible: true } as any),
+          whether(ProfileSetting._getProfile({ user: v.other }).is({ startupPitch: v.startupPitch })),
+        )
+          .then(respond({ ...row, startupPitch: v.startupPitch }))
+          .named("visible-profile"),
+        where(ProfileSetting._getProfile({ user: v.other }).is({ visible: false }))
+          .then(respond({ error: "NO_PROFILE" }))
+          .named("hidden-profile"),
+        where(no(ProfileSetting._getProfile({ user: v.other })))
+          .then(respond({ error: "NO_PROFILE" }))
+          .named("no-profile"),
+      );
+  },
+  { input: { defaults: { session: "", other: "" } } },
+);
+
 export const composition = {
   Requests: { Create, Update, SetPitch, Publish },
-  Reads: { Mine },
+  Reads: { Mine, View },
   Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch },
 };
