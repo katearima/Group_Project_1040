@@ -21,6 +21,7 @@ const loaded = ref(false);
 const error = ref<string | null>(null);
 const hasPublished = ref<boolean | null>(null);
 const working = ref<string | null>(null);
+const publishing = ref(false);
 
 async function refresh() {
   const result = await call<{ feed: Candidate[] }>("/recommendations/feed", (session) => api.recommendations.feed({ session }));
@@ -36,6 +37,24 @@ onMounted(async () => {
   hasPublished.value = mine.ok ? mine.data.visible : false;
 });
 usePolling(refresh, 10000);
+
+/**
+ * Publishes in one click when the profile is complete. Otherwise (no profile, or something missing) it opens
+ * the Profile page, which lists what to add, with the reason as a toast.
+ */
+async function publish() {
+  publishing.value = true;
+  const result = await call("/profiles/publish", (session) => api.profiles.publish({ session }));
+  publishing.value = false;
+  if (result.ok) {
+    hasPublished.value = true;
+    show("Your profile is live. Finding your first matches…");
+    await refresh();
+  } else {
+    show(result.message, "error");
+    if (result.error !== "UNAUTHORIZED") go("profile");
+  }
+}
 
 async function interested(candidate: Candidate) {
   working.value = candidate.user;
@@ -59,7 +78,7 @@ async function interested(candidate: Candidate) {
 <template>
   <main class="page">
     <h1>Discover</h1>
-    <p class="lead">People ranked by how well they fit what you're looking for. Show interest, and if they do too, it's a match.</p>
+    <p class="lead">Show interest, and if they do too, it's a match!</p>
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
     <p v-else-if="!loaded" class="muted" role="status">Finding people…</p>
@@ -67,7 +86,7 @@ async function interested(candidate: Candidate) {
     <div v-else-if="feed.length === 0" class="empty">
       <template v-if="hasPublished === false">
         <strong>Publish your profile to start matching!</strong>
-        <button class="btn" type="button" @click="go('profile')">Publish profile</button>
+        <button class="btn" type="button" :disabled="publishing" @click="publish">{{ publishing ? "Publishing…" : "Publish profile" }}</button>
       </template>
       <template v-else>
         <strong>No recommendations right now</strong>

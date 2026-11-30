@@ -78,7 +78,6 @@ async function unmatch(user: string) {
     <template v-else>
       <h2 class="section-title first">Interested in you <span class="badge">{{ incoming.length }}</span></h2>
       <div v-if="incoming.length === 0" class="empty">
-        <strong>No one yet</strong>
         <p>When someone shows interest in you, they'll appear here.</p>
       </div>
       <ul v-else class="list">
@@ -94,9 +93,8 @@ async function unmatch(user: string) {
 
       <h2 class="section-title">Your matches <span class="badge">{{ matches.length }}</span></h2>
       <div v-if="matches.length === 0" class="empty">
-        <strong>No matches yet</strong>
-        <p>A match happens when you both show interest. Check Discover for people to start with.</p>
-        <button class="btn secondary" type="button" @click="go('discover')">Go to Discover</button>
+        <p>A match happens when you both show interest.</p>
+        <button class="btn secondary" type="button" @click="go('discover')">Find people</button>
       </div>
       <ul v-else class="list">
         <li v-for="person in matches" :key="person.user" class="card person">

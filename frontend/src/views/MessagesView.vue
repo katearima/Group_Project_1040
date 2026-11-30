@@ -116,7 +116,6 @@ async function send() {
     <p v-else-if="!loaded" class="muted" role="status">Loading…</p>
 
     <div v-else-if="conversations.length === 0" class="empty">
-      <strong>No conversations yet</strong>
       <p>When you match with someone, a conversation opens here automatically.</p>
       <button class="btn secondary" type="button" @click="go('discover')">Find people</button>
     </div>
