@@ -7,6 +7,7 @@ import { AuthenticatingMemoryConcept } from "./concepts/catalog/authenticating/a
 import { ChattingConcept } from "./concepts/Chatting.ts";
 import { MutualMatchingConcept } from "./concepts/MutualMatching.ts";
 import { NotifyingConcept } from "./concepts/Notifying.ts";
+import { PortrayingConcept } from "./concepts/Portraying.ts";
 import { ProfileSettingConcept } from "./concepts/ProfileSetting.ts";
 import { RecommendingConcept } from "./concepts/Recommending.ts";
 import { db } from "./db.ts";
@@ -25,6 +26,7 @@ export interface AppStores {
   MutualMatching?: SavedAs<typeof MutualMatchingConcept>;
   Notifying?: SavedAs<typeof NotifyingConcept>;
   Recommending?: SavedAs<typeof RecommendingConcept>;
+  Portraying?: SavedAs<typeof PortrayingConcept>;
 }
 
 /** Loads each concept's saved state from MongoDB. Call `flush` before the process exits. */
@@ -35,6 +37,7 @@ export async function openStores(database: Db = db): Promise<{ stores: AppStores
     MutualMatching: await openPersistence<Saved<typeof MutualMatchingConcept>>(database, "MutualMatching"),
     Notifying: await openPersistence<Saved<typeof NotifyingConcept>>(database, "Notifying"),
     Recommending: await openPersistence<Saved<typeof RecommendingConcept>>(database, "Recommending"),
+    Portraying: await openPersistence<Saved<typeof PortrayingConcept>>(database, "Portraying"),
   } satisfies Required<AppStores>;
   return {
     stores: opened,
@@ -69,6 +72,7 @@ export function assembleApplication({ database = db, stores = {} }: { database?:
       ...(stores.Recommending && {
         Recommending: new RecommendingConcept({ persistence: stores.Recommending }),
       }),
+      ...(stores.Portraying && { Portraying: new PortrayingConcept({ persistence: stores.Portraying }) }),
     },
     composition,
   });
@@ -134,5 +138,8 @@ export const appHttpPolicy = httpPolicy({
     CONVERSATION_CLOSED: "CONFLICT",
     CLOSE_TARGET_NOT_FOUND: "NOT_FOUND",
     CONVERSATION_ALREADY_CLOSED: "CONFLICT",
+    // Portraying
+    INVALID_PORTRAIT: "INVALID_REQUEST",
+    NO_PORTRAIT: "NOT_FOUND",
   },
 });

@@ -3,6 +3,7 @@ import authenticatingSpec from "@design/concepts/Authenticating.md" with { type:
 import chattingSpec from "@design/concepts/Chatting.md" with { type: "text" };
 import mutualMatchingSpec from "@design/concepts/MutualMatching.md" with { type: "text" };
 import notifyingSpec from "@design/concepts/Notifying.md" with { type: "text" };
+import portrayingSpec from "@design/concepts/Portraying.md" with { type: "text" };
 import profileSettingSpec from "@design/concepts/ProfileSetting.md" with { type: "text" };
 import recommendingSpec from "@design/concepts/Recommending.md" with { type: "text" };
 import sessioningSpec from "@design/concepts/Sessioning.md" with { type: "text" };
@@ -28,6 +29,7 @@ import {
   ConversationWithSelf,
   EmptyChatMessage,
 } from "./concepts/Chatting.ts";
+import { InvalidPortrait, PortrayingConcept } from "./concepts/Portraying.ts";
 import {
   InterestAlreadyDecided,
   InterestAlreadyMatched,
@@ -169,6 +171,12 @@ const chatting = registerConcept({
   },
 });
 
+const portraying = registerConcept({
+  class: PortrayingConcept,
+  spec: portrayingSpec,
+  refusals: { INVALID_PORTRAIT: InvalidPortrait },
+});
+
 /** Computations declared by the approved design documents. */
 const computations = {
   // Registered so the authored `currentInstant` declaration resolves. Compositions bind the
@@ -193,6 +201,7 @@ export const applicationConceptSet = conceptSet(
     ProfileSetting: profileSetting,
     Recommending: recommending,
     Chatting: chatting,
+    Portraying: portraying,
   },
   computations,
 );

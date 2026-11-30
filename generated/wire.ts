@@ -47,6 +47,28 @@ export type AppWire = {
     };
     error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
+  "/avatars/get": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+      "user": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>[0], ["user"]>>;
+    };
+    output: {
+      "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>>>, ["color"]>>;
+      "emoji": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>>>, ["emoji"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NO_PORTRAIT" | "UNKNOWN_SESSION" };
+  };
+  "/avatars/set": {
+    input: {
+      "color": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["setPortrait"]>[0], ["color"]>>;
+      "emoji": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["setPortrait"]>[0], ["emoji"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "saved": true;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "INVALID_PORTRAIT" | "UNKNOWN_SESSION" };
+  };
   "/chats/list": {
     input: {
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
@@ -386,6 +408,28 @@ export type AppWireHttp = {
     };
     output: {
       "ended": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Sessioning"]["end"]>>, ["ended"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/avatars/get": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+      "user": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>[0], ["user"]>>;
+    };
+    output: {
+      "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>>>, ["color"]>>;
+      "emoji": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>>>, ["emoji"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/avatars/set": {
+    input: {
+      "color": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["setPortrait"]>[0], ["color"]>>;
+      "emoji": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["setPortrait"]>[0], ["emoji"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "saved": true;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };

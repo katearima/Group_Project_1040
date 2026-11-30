@@ -4,6 +4,7 @@ import { api } from "../api/client.ts";
 import { call } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
 import { useToast } from "../state/toast.ts";
+import AvatarPicker from "../components/AvatarPicker.vue";
 import PreferencesForm from "../components/PreferencesForm.vue";
 import ProfileDetails from "../components/ProfileDetails.vue";
 import ProfileForm, { type ProfileData } from "../components/ProfileForm.vue";
@@ -177,6 +178,9 @@ async function publish() {
         <p v-if="publishError" class="alert" role="alert">{{ publishError }}</p>
         <div class="row"><button class="btn" type="button" :disabled="busy || missing.length > 0" @click="publish">Publish profile</button></div>
       </section>
+
+      <h2 class="section-title">Your avatar</h2>
+      <section class="card"><AvatarPicker /></section>
 
       <h2 class="section-title">Matching preferences</h2>
       <section class="card"><PreferencesForm /></section>
