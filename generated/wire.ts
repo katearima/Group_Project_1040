@@ -193,6 +193,16 @@ export type AppWire = {
     };
     error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
+  "/profiles/become-both": {
+    input: {
+      "pitch"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["becomeBoth"]>[0], ["pitch"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "role": "BOTH";
+    };
+    error: { error: AppWideError | "ALREADY_BOTH" | "INVALID_INPUT" | "INVALID_RECOMMENDATION_DATA" | "ROLE_PITCH_REQUIRED" | "ROLE_PROFILE_NOT_FOUND" | "SELF_RECOMMENDATION" | "UNKNOWN_SESSION" };
+  };
   "/profiles/create": {
     input: {
       "availability": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["createProfile"]>[0], ["availability"]>>;
@@ -524,6 +534,16 @@ export type AppWireHttp = {
       }[];
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/profiles/become-both": {
+    input: {
+      "pitch"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["becomeBoth"]>[0], ["pitch"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "role": "BOTH";
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/profiles/create": {
     input: {

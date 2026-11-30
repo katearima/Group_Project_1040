@@ -14,6 +14,8 @@ week of availability. It starts hidden. She publishes it, and it becomes visible
 creates a profile that is both a founder and a builder. Like Keti, he enters his builder information,
 but is barred from publishing his profile until he sets a startup pitch because he is also a founder.
 He sets a pitch, "A data tool for solo travelers". After that he publishes his profile.
+Later Keti decides to start something of her own as well: she becomes both a founder and a builder,
+supplying her pitch "Shared notes for lab groups" in the same step, and her profile stays visible.
 Later Keti adds the skill "data engineering" with an update; her role, visibility, and lack of a
 pitch stay as they were. An update that would empty the skills of her visible profile is refused.
 
@@ -48,7 +50,7 @@ a seq of Profiles with
   an optional startupPitch String
   a visible Flag
 
-Rule: A User has at most one Profile, and its role never changes after creation.
+Rule: A User has at most one Profile. Its role changes only through becomeBoth, from FOUNDER or BUILDER to BOTH; it never narrows, and never changes between FOUNDER and BUILDER.
 Rule: Only a Profile whose role is FOUNDER or BOTH has a startupPitch, and a present startupPitch is nonempty.
 Rule: Two roles are complementary when one of them is FOUNDER or BOTH and the other is BUILDER or BOTH; FOUNDER with FOUNDER and BUILDER with BUILDER are not complementary.
 Rule: graduationYear is a positive whole number; availability, in hours per week, is a nonnegative number.
@@ -119,6 +121,27 @@ publishProfile (user: User) : returns ()
   where the Profile with owner user is complete
   then
     set that Profile's visible to true
+    returns
+
+becomeBoth (user: User, pitch: String) : returns ()
+  where no Profile with owner user exists
+  then
+    refuses ROLE_PROFILE_NOT_FOUND "Create a profile first."
+  where the Profile with owner user has role BOTH
+  then
+    refuses ALREADY_BOTH "You are already both a founder and a builder."
+  where the Profile with owner user has role BUILDER and pitch is empty
+  then
+    refuses ROLE_PITCH_REQUIRED "Add a startup pitch to become a founder as well."
+  where the Profile with owner user has role BUILDER and pitch is not empty
+  then
+    set that Profile's role to BOTH and its startupPitch to pitch
+    keep its other fields and visible unchanged
+    returns
+  where the Profile with owner user has role FOUNDER
+  then
+    set that Profile's role to BOTH
+    keep its startupPitch, other fields, and visible unchanged; pitch is not used
     returns
 
 hideProfile (user: User) : returns ()

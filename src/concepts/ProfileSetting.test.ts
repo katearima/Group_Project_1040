@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  AlreadyBoth,
   EmptyPitch,
   InvalidProfile,
   InvalidProfileUpdate,
@@ -10,6 +11,8 @@ import {
   ProfileNotVisible,
   ProfileSettingConcept,
   PublishProfileNotFound,
+  RolePitchRequired,
+  RoleProfileNotFound,
   UpdateProfileNotFound,
   UpdateWouldUnpublish,
   type ProfileFields,
@@ -178,6 +181,58 @@ describe("publishProfile and hideProfile", () => {
     expect(c._getVisibleProfiles()).toEqual([]);
     expect(() => c.hideProfile({ user: "keti" })).toThrow(ProfileNotVisible);
     expect(() => c.hideProfile({ user: "nobody" })).toThrow(ProfileNotVisible);
+  });
+});
+
+describe("becomeBoth", () => {
+  test("a visible builder becomes both with a pitch, set together, and stays visible", () => {
+    const concept = fresh();
+    concept.createProfile({ user: "keti", role: "BUILDER", ...fields() });
+    concept.publishProfile({ user: "keti" });
+    expect(() => concept.becomeBoth({ user: "keti", pitch: "   " })).toThrow(RolePitchRequired);
+    expect(concept._getProfile({ user: "keti" })[0]!.role).toBe("BUILDER");
+    expect(concept.becomeBoth({ user: "keti", pitch: "Shared notes for lab groups" })).toEqual({});
+    const [row] = concept._getProfile({ user: "keti" });
+    expect(row!.role).toBe("BOTH");
+    expect(row!.startupPitch).toBe("Shared notes for lab groups");
+    expect(row!.visible).toBe(true);
+  });
+
+  test("a founder becomes both and keeps their pitch; the supplied pitch is not used", () => {
+    const concept = fresh();
+    concept.createProfile({ user: "bumba", role: "FOUNDER", ...fields() });
+    concept.setStartupPitch({ user: "bumba", pitch: "Travel app" });
+    concept.becomeBoth({ user: "bumba", pitch: "ignored" });
+    const [row] = concept._getProfile({ user: "bumba" });
+    expect(row!.role).toBe("BOTH");
+    expect(row!.startupPitch).toBe("Travel app");
+  });
+
+  test("a founder without a pitch becomes both and still needs one to publish", () => {
+    const concept = fresh();
+    concept.createProfile({ user: "bumba", role: "FOUNDER", ...fields() });
+    concept.becomeBoth({ user: "bumba", pitch: "" });
+    expect(concept._getProfile({ user: "bumba" })[0]!.role).toBe("BOTH");
+    expect(() => concept.publishProfile({ user: "bumba" })).toThrow(ProfileIncomplete);
+  });
+
+  test("refuses a missing profile and a profile that is already both, without changes", () => {
+    const concept = fresh();
+    expect(() => concept.becomeBoth({ user: "nobody", pitch: "x" })).toThrow(RoleProfileNotFound);
+    concept.createProfile({ user: "keti", role: "BOTH", ...fields() });
+    expect(() => concept.becomeBoth({ user: "keti", pitch: "x" })).toThrow(AlreadyBoth);
+    expect(concept._getProfile({ user: "keti" })[0]!.startupPitch).toBeUndefined();
+  });
+
+  test("widens complementary candidates: two builders see each other after one becomes both", () => {
+    const concept = fresh();
+    for (const user of ["keti", "bumba"]) {
+      concept.createProfile({ user, role: "BUILDER", ...fields() });
+      concept.publishProfile({ user });
+    }
+    expect(concept._visibleCandidates({ user: "keti" })).toEqual([]);
+    concept.becomeBoth({ user: "bumba", pitch: "Travel app" });
+    expect(concept._visibleCandidates({ user: "keti" }).map((row) => row.candidate)).toEqual(["bumba"]);
   });
 });
 

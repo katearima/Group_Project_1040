@@ -129,6 +129,11 @@ const RefreshOnPitch = refreshAfter((user) =>
   ProfileSetting.setStartupPitch({ user } as any).responds({}),
 );
 
+/** Becoming both a founder and a builder widens the complementary roles, so refresh. */
+const RefreshOnBecomeBoth = refreshAfter((user) =>
+  ProfileSetting.becomeBoth({ user } as any).responds({}),
+);
+
 // ---------------------------------------------------------------------------------------
 // Endpoints
 // ---------------------------------------------------------------------------------------
@@ -194,6 +199,19 @@ const SetPitch = endpoint(
       .then(respond({ pitchSet: true }));
   },
   { input: { required: ["pitch"], defaults: { session: "" } } },
+);
+
+const BecomeBoth = endpoint(
+  "/profiles/become-both",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "pitch"]);
+    return receive({ session: v.session, pitch: v.pitch })
+      .then(sessionUser(v))
+      .then(ProfileSetting.becomeBoth({ user: v.user, pitch: v.pitch }).responds({}))
+      .afterFlowSettles()
+      .then(respond({ role: "BOTH" }));
+  },
+  { input: { defaults: { session: "", pitch: "" } } },
 );
 
 const Publish = endpoint(
@@ -262,7 +280,7 @@ const View = endpoint(
 );
 
 export const composition = {
-  Requests: { Create, Update, SetPitch, Publish },
+  Requests: { Create, Update, SetPitch, BecomeBoth, Publish },
   Reads: { Mine, View },
-  Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch },
+  Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch, RefreshOnBecomeBoth },
 };

@@ -22,6 +22,10 @@ const pitch = ref("");
 const pitchError = ref<string | null>(null);
 const publishError = ref<string | null>(null);
 const busy = ref(false);
+/** Whether the "become both" confirmation is open, and the pitch a builder must add to confirm it. */
+const changingRole = ref(false);
+const rolePitch = ref("");
+const roleError = ref<string | null>(null);
 
 async function load() {
   const result = await call<Mine>("/profiles/mine", (session) => api.profiles.mine({ session }));
@@ -66,6 +70,27 @@ async function savePitch() {
   } else pitchError.value = result.message;
 }
 
+function startRoleChange() {
+  changingRole.value = true;
+  rolePitch.value = "";
+  roleError.value = null;
+}
+
+/** Widens a founder or builder to both. A builder's pitch is saved in the same step. */
+async function becomeBoth() {
+  roleError.value = null;
+  busy.value = true;
+  const result = await call("/profiles/become-both", (session) =>
+    api.profiles["become-both"]({ session, pitch: mine.value?.role === "BUILDER" ? rolePitch.value : "" }),
+  );
+  busy.value = false;
+  if (result.ok) {
+    changingRole.value = false;
+    show("You're now both a founder and a builder. Your recommendations are updating.");
+    await load();
+  } else roleError.value = result.message;
+}
+
 async function publish() {
   publishError.value = null;
   busy.value = true;
@@ -104,6 +129,38 @@ async function publish() {
         <ProfileForm v-else :initial="mine" @saved="saved" />
       </section>
 
+      <section v-if="mine.role !== 'BOTH'" class="card stack role">
+        <template v-if="!changingRole">
+          <div class="row wrap">
+            <p class="muted grow">
+              {{ mine.role === "BUILDER" ? "Have a startup idea of your own?" : "Open to joining other startups too?" }}
+              You can be both a founder and a builder.
+            </p>
+            <button class="btn secondary small" type="button" @click="startRoleChange">
+              {{ mine.role === "BUILDER" ? "Also become a founder" : "Also become a builder" }}
+            </button>
+          </div>
+        </template>
+        <template v-else>
+          <h2>Become a founder and a builder</h2>
+          <p class="muted">
+            You'll now be matched with both founders and builders. This change can't be undone.
+            <template v-if="mine.role === 'BUILDER'">As a founder you need a startup pitch, so add one to confirm.</template>
+          </p>
+          <div v-if="mine.role === 'BUILDER'" class="field">
+            <label for="role-pitch">Startup pitch: what are you building, and who do you need?</label>
+            <textarea id="role-pitch" v-model="rolePitch" placeholder="One or two sentences are enough."></textarea>
+          </div>
+          <p v-if="roleError" class="alert" role="alert">{{ roleError }}</p>
+          <div class="row">
+            <button class="btn secondary" type="button" :disabled="busy" @click="changingRole = false">Cancel</button>
+            <button class="btn" type="button" :disabled="busy || (mine.role === 'BUILDER' && !rolePitch.trim())" @click="becomeBoth">
+              Confirm
+            </button>
+          </div>
+        </template>
+      </section>
+
       <section v-if="isFounder" class="card stack pitch">
         <h2>Startup pitch</h2>
         <div class="field">
@@ -130,6 +187,11 @@ async function publish() {
 <style scoped>
 .card + .card {
   margin-top: var(--space-4);
+}
+.grow {
+  flex: 1;
+  margin: 0;
+  min-width: 200px;
 }
 .name {
   margin: 0;

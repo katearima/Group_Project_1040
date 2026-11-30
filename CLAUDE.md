@@ -62,7 +62,7 @@ Recommending, Chatting. Endpoints:
   `/matching/interested-in-you`, `/matching/matches`
 - `/notifications/list`, `/notifications/unread`, `/notifications/mark-read`,
   `/notifications/dismiss`
-- `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/publish`,
+- `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/become-both`, `/profiles/publish`,
   `/profiles/mine`, `/profiles/view` (another person's visible profile, without coordinates)
 - `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`
 - `/chats/list`, `/chats/messages`, `/chats/send`
@@ -70,7 +70,9 @@ Recommending, Chatting. Endpoints:
 Reactions 1 and 2 (create/update recommendations) are internal reactions in the
 `Refreshing` groups of `src/compositions/Profiles.ts` and `Recommendations.ts`; triggering
 endpoints answer after the flow settles (`.afterFlowSettles()`), because an endpoint-owned
-fan-out never answers when the candidate read is empty. Profiles carry an
+fan-out never answers when the candidate read is empty. Becoming BOTH (`becomeBoth`, the only
+role change: FOUNDER or BUILDER to BOTH, never back; a builder supplies a pitch in the same
+step) triggers the same refresh. Profiles carry an
 `availability` (hours/week) field. Work item:
 `.sync-engine/work/recommending/`.
 

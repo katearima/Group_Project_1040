@@ -191,6 +191,39 @@ describe("viewing another profile", () => {
   });
 });
 
+describe("becoming both a founder and a builder", () => {
+  test("a builder needs a pitch; then two builders appear in each other's feeds", async () => {
+    const keti = await register("keti");
+    const ana = await register("ana");
+    await ok("/profiles/create", { session: keti, role: "BUILDER", ...profile() });
+    await ok("/profiles/create", { session: ana, role: "BUILDER", ...profile({ name: "Ana C" }) });
+    await ok("/profiles/publish", { session: keti });
+    await ok("/profiles/publish", { session: ana });
+    expect(await feedOf(keti)).toEqual([]);
+
+    await refused("/profiles/become-both", { session: keti }, 400, "INVALID_REQUEST");
+    await refused("/profiles/become-both", { session: keti, pitch: "  " }, 400, "INVALID_REQUEST");
+    expect((await ok("/profiles/mine", { session: keti })).role).toBe("BUILDER");
+
+    expect(await ok("/profiles/become-both", { session: keti, pitch: "Shared notes" })).toEqual({ role: "BOTH" });
+    const mine = await ok("/profiles/mine", { session: keti });
+    expect([mine.role, mine.startupPitch, mine.visible]).toEqual(["BOTH", "Shared notes", true]);
+    expect((await feedOf(keti)).map((row) => row.user)).toEqual(["ana"]);
+    expect((await feedOf(ana)).map((row) => row.user)).toEqual(["keti"]);
+  });
+
+  test("a founder keeps their pitch; repeating, or having no profile, is refused", async () => {
+    const { bumba } = await ketiAndBumba();
+    await ok("/profiles/become-both", { session: bumba });
+    const mine = await ok("/profiles/mine", { session: bumba });
+    expect([mine.role, mine.startupPitch]).toEqual(["BOTH", "A data tool for solo travelers"]);
+    await refused("/profiles/become-both", { session: bumba, pitch: "x" }, 409, "CONFLICT");
+    const nobody = await register("nobody");
+    await refused("/profiles/become-both", { session: nobody, pitch: "x" }, 404, "NOT_FOUND");
+    await refused("/profiles/become-both", { session: "invented", pitch: "x" }, 401, "UNAUTHORIZED");
+  });
+});
+
 describe("Reaction 1: publishing creates recommendations", () => {
   test("Keti and Bumba appear in each other's feeds with the five-factor score", async () => {
     const { keti, bumba } = await ketiAndBumba();
