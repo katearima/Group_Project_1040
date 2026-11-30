@@ -694,6 +694,41 @@ Returns all messages in the conversation, ordered from oldest to newest, if the 
 
 Participants can still view previous messages after a conversation is closed, but they cannot send new ones.
 
+## 6. Portraying
+
+### Purpose
+
+Let each person choose how they are pictured to others: one human emoji, in the gender and skin tone they pick, on a solid color circle. A portrait stands in for a photo without revealing what anyone looks like.
+
+### Operational Principle
+
+Keti has no portrait yet, so others see a default picture (her initial on a color). She picks a woman technologist with a medium skin tone on pale blue, and everyone now sees that. Bumba tries a laughing face and a couple with a heart; both are refused, because only single people can be portraits.
+
+### State
+
+```text
+a set of Portraits with
+  a unique owner User
+  an emoji PortraitEmoji
+  a color PortraitColor
+
+  Rule: The portrait catalogue includes only single human figures, shown as a portrait or full body (people, professions, gestures such as facepalming, activities such as climbing), in every gender form and skin tone. It excludes smileys and other faces, body parts, groups such as couples and families, and non-human figures such as zombies and fairies.
+  Rule: The color comes from a fixed palette.
+```
+
+### Actions
+
+```text
+setPortrait(user: User, emoji: PortraitEmoji, color: PortraitColor)
+  where emoji is in the catalogue and color is in the palette
+  then
+    set user's portrait to emoji and color, replacing any earlier one
+```
+
+### Queries
+
+`_getPortrait(user)` returns the user's emoji and color, or nothing when they have not chosen one. Any signed-in user can read anyone's portrait, and a portrait does not require a profile.
+
 ---
 
 # 6. Reactions

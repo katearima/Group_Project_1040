@@ -47,15 +47,18 @@ Run `bun install` in `frontend/` too. `bun run check` also type-checks the front
   shared pieces in `src/components/`, and state in `src/state/` (session in `localStorage`,
   hash navigation, polling, toasts). `src/api/errors.ts` maps each endpoint's HTTP error
   category to a sentence. There is no router dependency; lists refresh by polling.
-  Avatars (`src/components/Avatar.vue`) are texture swatches in `public/avatars/`, cropped to
-  160px: `planet-*` from Solar System Scope (CC BY 4.0, so keep the credit footer in
-  `AppShell.vue`), the rest from Poly Haven (CC0). Each username hashes to one texture and a quarter turn.
+  Avatars (`src/components/Avatar.vue`) show the person's chosen emoji on its color circle
+  (Portraying), or their initial on a color hashed from the username until they choose one.
+  `src/state/portraits.ts` fetches each username's portrait once per page load; the picker is
+  `src/components/AvatarPicker.vue` on the Profile tab. The emoji catalogue and palette live in
+  `src/concepts/portraits.ts`, imported by both the concept and the frontend (allowed in
+  `frontend/vite.config.ts` `server.fs.allow` and `tsconfig.app.json`).
 - `.sync-engine/work/<slug>/`: sync-engine skill work items (brief, prompts, run records).
 
 ## Status (as of 2026-11-23)
 
 Implemented: MutualMatching, Notifying, Authenticating, Sessioning, ProfileSetting,
-Recommending, Chatting. Endpoints:
+Recommending, Chatting, Portraying. Endpoints:
 
 - `/accounts/register`, `/accounts/sign-in`, `/accounts/sign-out`
 - `/matching/show-interest`, `/matching/pass`, `/matching/unmatch`,
@@ -66,6 +69,7 @@ Recommending, Chatting. Endpoints:
   `/profiles/mine`, `/profiles/view` (another person's visible profile, without coordinates)
 - `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`
 - `/chats/list`, `/chats/messages`, `/chats/send`
+- `/avatars/set`, `/avatars/get`
 
 Reactions 1 and 2 (create/update recommendations) are internal reactions in the
 `Refreshing` groups of `src/compositions/Profiles.ts` and `Recommendations.ts`; triggering
@@ -98,7 +102,7 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
 ## Conventions and decisions
 
 - **Persistence.** Chatting stores its rows in MongoDB itself (`src/concepts/Chatting.ts`).
-  Authenticating, ProfileSetting, MutualMatching, Notifying and Recommending keep their logic
+  Authenticating, ProfileSetting, MutualMatching, Notifying, Recommending and Portraying keep their logic
   in memory and take an optional `persistence` (`src/persistence.ts`): after each change they
   save a snapshot of their whole state to one document in the `state` collection, and
   `openStores()` in `src/assembly.ts` loads it at startup (`src/main.ts` also flushes on

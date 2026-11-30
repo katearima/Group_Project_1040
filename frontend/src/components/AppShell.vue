@@ -61,12 +61,6 @@ onMounted(async () => {
   <MessagesView v-else-if="route.name === 'messages'" />
   <PersonView v-else-if="route.name === 'person' && route.id" :username="route.id" />
   <ProfileView v-else />
-
-  <footer class="credits">
-    Planet textures by <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>,
-    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (cropped).
-    Other textures by <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>.
-  </footer>
 </template>
 
 <style scoped>
@@ -122,17 +116,6 @@ nav {
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
-}
-.credits {
-  max-width: 1000px;
-  margin: var(--space-6) auto 0;
-  padding: var(--space-4);
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  text-align: center;
-}
-.credits a {
-  color: inherit;
 }
 @media (max-width: 900px) {
   .me {

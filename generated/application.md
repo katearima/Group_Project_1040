@@ -116,6 +116,24 @@ Defined in [Notifying](../design/concepts/Notifying.md), line 1.
 - `Notifying` — instance of `Notifying` — [Application types and instances](../design/types.md), line 18.
   - `User` is `Authenticating.Account` — [Application types and instances](../design/types.md), line 19.
 
+### Portraying
+
+Defined in [Portraying](../design/concepts/Portraying.md), line 1.
+
+#### Actions
+
+- `setPortrait(user: User, emoji: PortraitEmoji, color: PortraitColor) : returns ()`
+  - Refuses `INVALID_PORTRAIT`: Choose a person emoji and a color from the picker.
+
+#### Queries
+
+- `_getPortrait(user: User) : optional (emoji: PortraitEmoji, color: PortraitColor)`
+
+#### Instances
+
+- `Portraying` — instance of `Portraying` — [Application types and instances](../design/types.md), line 30.
+  - `User` is `Authenticating.Account` — [Application types and instances](../design/types.md), line 31.
+
 ### ProfileSetting
 
 Defined in [ProfileSetting](../design/concepts/ProfileSetting.md), line 1.
@@ -213,7 +231,7 @@ Defined in [Sessioning](../design/concepts/Sessioning.md), line 1.
 ## Computations
 
 - `conversationLink(conversation: Chatting.Conversation) : String` — [Chatting](../design/compositions/Chatting.md), line 51.
-- `currentInstant() : DateTime` — [Application types and instances](../design/types.md), line 38.
+- `currentInstant() : DateTime` — [Application types and instances](../design/types.md), line 41.
 - `matchesLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 69.
 - `numberSupplied(value?: Number) : Flag` — [Recommendations](../design/compositions/Recommendations.md), line 47.
 - `profileLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 67.
@@ -1075,6 +1093,92 @@ then
   RequestBoundary.respond (notification, requestId)
 ```
 
+### Portraits.Reads.Get
+
+Authored path: `Portraits.Reads.Get`.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 27.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 33.
+
+```reaction
+when RequestBoundary.request (path: "/avatars/get", requestId, session, user: other)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Portraits.Reads.Get:has-portrait#2
+
+Authored path: `Portraits.Reads.Get`.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 27.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 33.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Portraits.Reads.Get
+where
+  earlier, RequestBoundary.request (path: "/avatars/get", requestId, session, user: other)
+  Portraying._getPortrait (user: other) has (color, emoji)
+then
+  RequestBoundary.respond (color, emoji, requestId)
+```
+
+### Portraits.Reads.Get:no-portrait#2
+
+Authored path: `Portraits.Reads.Get`.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 27.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 33.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Portraits.Reads.Get
+where
+  earlier, RequestBoundary.request (path: "/avatars/get", requestId, session, user: other)
+  no Portraying._getPortrait (user: other)
+then
+  RequestBoundary.respond (error: "NO_PORTRAIT", requestId)
+```
+
+### Portraits.Requests.Set
+
+Authored path: `Portraits.Requests.Set`.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 15.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 22.
+
+```reaction
+when RequestBoundary.request (color, emoji, path: "/avatars/set", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Portraits.Requests.Set#2
+
+Authored path: `Portraits.Requests.Set`.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 15.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 22.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Portraits.Requests.Set
+where
+  earlier, RequestBoundary.request (color, emoji, path: "/avatars/set", requestId, session)
+then
+  Portraying.setPortrait (color, emoji, user)
+```
+
+### Portraits.Requests.Set#3
+
+Authored path: `Portraits.Requests.Set`.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 15.
+- Covered by [Portraits](../design/compositions/Portraits.md), line 22.
+
+```reaction
+when Portraying.setPortrait (color, emoji, user), asked by Portraits.Requests.Set#2
+where
+  earlier, RequestBoundary.request (color, emoji, path: "/avatars/set", requestId, session)
+then
+  RequestBoundary.respond (requestId, saved: true)
+```
+
 ### Profiles.Reads.Mine
 
 Authored path: `Profiles.Reads.Mine`.
@@ -1829,6 +1933,8 @@ not listed here have no explicit input contract.
 - `/accounts/register` — requires `username`, `password`
 - `/accounts/sign-in` — requires `username`, `password`
 - `/accounts/sign-out` — fills `session` with "" when absent
+- `/avatars/get` — requires `user`; fills `session` with "" when absent
+- `/avatars/set` — requires `emoji`, `color`; fills `session` with "" when absent
 - `/chats/list` — fills `session` with "" when absent
 - `/chats/messages` — requires `conversation`; fills `session` with "" when absent
 - `/chats/send` — requires `conversation`, `content`; fills `session` with "" when absent
