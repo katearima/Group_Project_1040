@@ -47,6 +47,9 @@ Run `bun install` in `frontend/` too. `bun run check` also type-checks the front
   shared pieces in `src/components/`, and state in `src/state/` (session in `localStorage`,
   hash navigation, polling, toasts). `src/api/errors.ts` maps each endpoint's HTTP error
   category to a sentence. There is no router dependency; lists refresh by polling.
+  Avatars (`src/components/Avatar.vue`) are texture swatches in `public/avatars/`, cropped to
+  160px: `planet-*` from Solar System Scope (CC BY 4.0, so keep the credit footer in
+  `AppShell.vue`), the rest from Poly Haven (CC0). Each username hashes to one texture and a quarter turn.
 - `.sync-engine/work/<slug>/`: sync-engine skill work items (brief, prompts, run records).
 
 ## Status (as of 2026-11-23)
