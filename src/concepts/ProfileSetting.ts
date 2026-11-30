@@ -78,6 +78,9 @@ export const PUBLISH_PROFILE_NOT_FOUND_DETAIL = "Create a profile first.";
 export const PROFILE_INCOMPLETE_DETAIL =
   "Add a name, location, at least one skill and interest, and, for founders, a startup pitch before publishing.";
 export const PROFILE_NOT_VISIBLE_DETAIL = "You do not have a visible profile.";
+export const ROLE_PROFILE_NOT_FOUND_DETAIL = "Create a profile first.";
+export const ALREADY_BOTH_DETAIL = "You are already both a founder and a builder.";
+export const ROLE_PITCH_REQUIRED_DETAIL = "Add a startup pitch to become a founder as well.";
 
 /** Refusal PROFILE_ALREADY_EXISTS. */
 export class ProfileAlreadyExists extends Error {}
@@ -101,6 +104,12 @@ export class PublishProfileNotFound extends Error {}
 export class ProfileIncomplete extends Error {}
 /** Refusal PROFILE_NOT_VISIBLE. */
 export class ProfileNotVisible extends Error {}
+/** Refusal ROLE_PROFILE_NOT_FOUND. */
+export class RoleProfileNotFound extends Error {}
+/** Refusal ALREADY_BOTH. */
+export class AlreadyBoth extends Error {}
+/** Refusal ROLE_PITCH_REQUIRED. */
+export class RolePitchRequired extends Error {}
 
 const ROLES: readonly Role[] = ["FOUNDER", "BUILDER", "BOTH"];
 
@@ -257,6 +266,23 @@ export class ProfileSettingConcept {
     if (row === undefined) throw new PublishProfileNotFound(PUBLISH_PROFILE_NOT_FOUND_DETAIL);
     if (!complete(row)) throw new ProfileIncomplete(PROFILE_INCOMPLETE_DETAIL);
     row.visible = true;
+    this.#changed();
+    return {};
+  }
+
+  /**
+   * Widens a FOUNDER or BUILDER profile to BOTH. A builder supplies a nonempty pitch, set in the same step so
+   * a visible profile stays complete; a founder keeps their pitch and `pitch` is not used.
+   */
+  becomeBoth({ user, pitch }: { user: User; pitch: string }): Record<string, never> {
+    const row = this.#byOwner.get(user);
+    if (row === undefined) throw new RoleProfileNotFound(ROLE_PROFILE_NOT_FOUND_DETAIL);
+    if (row.role === "BOTH") throw new AlreadyBoth(ALREADY_BOTH_DETAIL);
+    if (row.role === "BUILDER") {
+      if (typeof pitch !== "string" || isBlank(pitch)) throw new RolePitchRequired(ROLE_PITCH_REQUIRED_DETAIL);
+      row.startupPitch = pitch;
+    }
+    row.role = "BOTH";
     this.#changed();
     return {};
   }

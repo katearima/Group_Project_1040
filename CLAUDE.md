@@ -42,10 +42,14 @@ Run `bun install` in `frontend/` too. `bun run check` also type-checks the front
   the typed sync-engine HTTP client over `generated/wire.ts` (`AppWireHttp`), calling
   `/api/...` on the page's own origin; the dev server forwards `/api` to :8080 unchanged.
   `src/styles/tokens.css` holds the palette and fonts from `documentation/colors.png` and
-  `typography.png`. Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile),
+  `typography.png`. Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile, and Person for
+  someone else's profile at `#/person/<user>`, opened from Discover, Matches, or a conversation in Messages),
   shared pieces in `src/components/`, and state in `src/state/` (session in `localStorage`,
   hash navigation, polling, toasts). `src/api/errors.ts` maps each endpoint's HTTP error
   category to a sentence. There is no router dependency; lists refresh by polling.
+  Avatars (`src/components/Avatar.vue`) are texture swatches in `public/avatars/`, cropped to
+  160px: `planet-*` from Solar System Scope (CC BY 4.0, so keep the credit footer in
+  `AppShell.vue`), the rest from Poly Haven (CC0). Each username hashes to one texture and a quarter turn.
 - `.sync-engine/work/<slug>/`: sync-engine skill work items (brief, prompts, run records).
 
 ## Status (as of 2026-11-23)
@@ -58,15 +62,17 @@ Recommending, Chatting. Endpoints:
   `/matching/interested-in-you`, `/matching/matches`
 - `/notifications/list`, `/notifications/unread`, `/notifications/mark-read`,
   `/notifications/dismiss`
-- `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/publish`,
-  `/profiles/mine`
+- `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/become-both`, `/profiles/publish`,
+  `/profiles/mine`, `/profiles/view` (another person's visible profile, without coordinates)
 - `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`
 - `/chats/list`, `/chats/messages`, `/chats/send`
 
 Reactions 1 and 2 (create/update recommendations) are internal reactions in the
 `Refreshing` groups of `src/compositions/Profiles.ts` and `Recommendations.ts`; triggering
 endpoints answer after the flow settles (`.afterFlowSettles()`), because an endpoint-owned
-fan-out never answers when the candidate read is empty. Profiles carry an
+fan-out never answers when the candidate read is empty. Becoming BOTH (`becomeBoth`, the only
+role change: FOUNDER or BUILDER to BOTH, never back; a builder supplies a pitch in the same
+step) triggers the same refresh. Profiles carry an
 `availability` (hours/week) field. Work item:
 `.sync-engine/work/recommending/`.
 
@@ -84,7 +90,7 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
 
 - The ProfileSetting guard on show interest (visible profiles, complementary roles), which will
   also stop interest in nonexistent accounts, and the sender's name in interest notifications.
-- `/profiles/hide` and Reaction 3; viewing other people's profiles; See Later and Begin
+- `/profiles/hide` and Reaction 3; See Later and Begin
   Browsing endpoints.
 - Reactions 4 and 5.
 - Persistence of sessions (deliberately not kept: a restart signs everyone out).

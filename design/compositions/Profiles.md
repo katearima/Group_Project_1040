@@ -12,11 +12,14 @@ publication rule. The composition forwards its refusals without separate checks.
 
 ## Recommendation refresh
 
-Publishing (Reaction 1), updating a profile, and setting a startup pitch (Reaction 2) each
-cause the same recommendation refresh, owned by one internal reaction per trigger: a
-successful ProfileSetting `publishProfile` [refreshes the user's recommendations](reaction:Profiles.Refreshing.RefreshOnPublish),
-as do a successful `updateProfile` [after an update](reaction:Profiles.Refreshing.RefreshOnUpdate)
-and a successful `setStartupPitch` [after a new pitch](reaction:Profiles.Refreshing.RefreshOnPitch).
+Publishing (Reaction 1), updating a profile, setting a startup pitch (Reaction 2), and
+becoming both a founder and a builder each cause the same recommendation refresh, owned by
+one internal reaction per trigger: a successful ProfileSetting `publishProfile` [refreshes the user's recommendations](reaction:Profiles.Refreshing.RefreshOnPublish),
+as do a successful `updateProfile` [after an update](reaction:Profiles.Refreshing.RefreshOnUpdate),
+a successful `setStartupPitch` [after a new pitch](reaction:Profiles.Refreshing.RefreshOnPitch),
+and a successful `becomeBoth` [after a role change](reaction:Profiles.Refreshing.RefreshOnBecomeBoth).
+Becoming BOTH only widens the complementary roles, so the refresh adds recommendations with
+people who were not candidates before and keeps every existing one.
 Recommendations triggers the same refresh after saved preferences. A refused action
 triggers nothing. After its trigger, the reaction reads ProfileSetting
 `_recommendationData` for that user fresh. Only when that profile is
@@ -46,7 +49,9 @@ the profile change or with each other. If a refresh faults, the endpoint reports
 the profile change and any refreshes already made remain. Retrying the same request is safe
 for publish (publishing a visible profile succeeds again), updates and set pitch (the same
 values are written again), and set preferences (see Recommendations), and any later
-publish, update, pitch, or preference change recomputes every pair of that user.
+publish, update, pitch, or preference change recomputes every pair of that user. Retrying
+become both after the role already changed is refused with `ALREADY_BOTH`, so refreshes a
+fault interrupted are made by that user's next publish, update, pitch, or preference change.
 
 Flows for different users are not serialized against each other. When two users' changes
 interleave, a pair's score can be computed from the other user's slightly older data and
@@ -92,6 +97,21 @@ any score.
 Profiles.Requests.SetPitch at /profiles/set-pitch
 ```
 
+## Become both a founder and a builder
+
+A signed-in founder or builder may [become both](reaction:Profiles.Requests.BecomeBoth),
+supplying a `pitch` (empty by default). ProfileSetting `becomeBoth` refuses a missing profile
+(`ROLE_PROFILE_NOT_FOUND`), a profile that is already BOTH (`ALREADY_BOTH`), and a builder
+with an empty pitch (`ROLE_PITCH_REQUIRED`), without changes. A builder's role and new pitch
+change together, so a visible builder profile stays complete and visible. A founder keeps
+their pitch and the supplied pitch is not used. On success the recommendation refresh runs
+and the endpoint returns success. There is no way back from BOTH, and a founder cannot
+become a builder only, or the reverse.
+
+```endpoints
+Profiles.Requests.BecomeBoth at /profiles/become-both
+```
+
 ## Publish profile
 
 A signed-in user may [publish their profile](reaction:Profiles.Requests.Publish).
@@ -110,16 +130,34 @@ Profiles.Requests.Publish at /profiles/publish
 A signed-in user may [read their own profile](reaction:Profiles.Reads.Mine). ProfileSetting
 `_getProfile` supplies every field, including the coordinates, which only the owner sees.
 When the session user has no profile, the endpoint returns `NO_PROFILE`. Reading changes
-no state. Reading other people's profiles is deferred.
+no state.
 
 ```endpoints
 Profiles.Reads.Mine at /profiles/mine
+```
+
+## View another profile
+
+A signed-in user may [view another person's profile](reaction:Profiles.Reads.View) by
+naming that person's account as `other`. Only a visible profile can be viewed: when
+ProfileSetting `_getProfile` for `other` returns a visible profile, the endpoint returns
+its role, name, university, major, graduation year, skills, experience, interests,
+location, weekly availability, and startup pitch when there is one. It never returns the
+latitude and longitude, which only the owner sees, the profile identity, or the visibility
+flag. When `other` has no profile, or has one that is hidden, the endpoint returns
+`NO_PROFILE`, so a hidden profile is indistinguishable from a missing one. A user may view
+their own visible profile this way. Viewing is not limited to matches, because every
+visible profile is already shown to people with a complementary role. Reading changes no
+state.
+
+```endpoints
+Profiles.Reads.View at /profiles/view
 ```
 
 ## Deferred
 
 - Hiding a profile and Reaction 3 (deactivating its recommendations). ProfileSetting
   `hideProfile` exists, but no endpoint calls it, so a published profile stays visible.
-- Viewing another person's visible or matched profile.
+- Viewing a matched person's profile after they hide it (hiding has no endpoint yet).
 - The ProfileSetting guard on Show Interest and the sender's name in interest
   notifications (see Matching).

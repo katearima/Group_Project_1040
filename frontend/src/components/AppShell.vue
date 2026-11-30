@@ -6,12 +6,13 @@ import { type RouteName, useNav } from "../state/nav.ts";
 import DiscoverView from "../views/DiscoverView.vue";
 import MatchesView from "../views/MatchesView.vue";
 import MessagesView from "../views/MessagesView.vue";
+import PersonView from "../views/PersonView.vue";
 import ProfileView from "../views/ProfileView.vue";
 import Avatar from "./Avatar.vue";
 import NotificationBell from "./NotificationBell.vue";
 
 const { state, signOut } = useSession();
-const { route, go } = useNav();
+const { route, from, go } = useNav();
 
 const TABS: { name: RouteName; label: string }[] = [
   { name: "discover", label: "Discover" },
@@ -19,6 +20,9 @@ const TABS: { name: RouteName; label: string }[] = [
   { name: "messages", label: "Messages" },
   { name: "profile", label: "Profile" },
 ];
+
+/** Someone else's profile keeps the tab it was opened from highlighted. */
+const tabOf = (name: RouteName): RouteName => (name === "person" ? from.value.name : name);
 
 // A new account has no profile yet, so start there; everyone else starts on Discover.
 onMounted(async () => {
@@ -38,8 +42,8 @@ onMounted(async () => {
           :key="tab.name"
           type="button"
           class="tab"
-          :class="{ on: route.name === tab.name }"
-          :aria-current="route.name === tab.name ? 'page' : undefined"
+          :class="{ on: tabOf(route.name) === tab.name }"
+          :aria-current="tabOf(route.name) === tab.name ? 'page' : undefined"
           @click="go(tab.name)"
         >
           {{ tab.label }}
@@ -55,7 +59,14 @@ onMounted(async () => {
   <DiscoverView v-if="route.name === 'discover'" />
   <MatchesView v-else-if="route.name === 'matches'" />
   <MessagesView v-else-if="route.name === 'messages'" />
+  <PersonView v-else-if="route.name === 'person' && route.id" :username="route.id" />
   <ProfileView v-else />
+
+  <footer class="credits">
+    Planet textures by <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>,
+    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (cropped).
+    Other textures by <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>.
+  </footer>
 </template>
 
 <style scoped>
@@ -111,6 +122,17 @@ nav {
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
+}
+.credits {
+  max-width: 1000px;
+  margin: var(--space-6) auto 0;
+  padding: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+.credits a {
+  color: inherit;
 }
 @media (max-width: 900px) {
   .me {

@@ -48,7 +48,7 @@ state
     a visible Flag
 
   Rule: A user has at most one profile.
-  Rule: A user has exactly one role, which never changes; BOTH means founder and builder at once.
+  Rule: A user has exactly one role; BOTH means founder and builder at once. A FOUNDER or BUILDER may later become BOTH, but a role never narrows.
   Rule: Only profiles with role FOUNDER or BOTH can have startup pitches.
   Rule: Availability cannot be negative.
   Rule: Graduation year is a positive whole number.
@@ -105,6 +105,21 @@ setStartupPitch(user: User, pitch: String)
     set startupPitch to pitch
 ```
 
+**becomeBoth**
+
+```text
+becomeBoth(user: User, pitch: String)
+  where user has a profile with role FOUNDER
+  then
+    set role to BOTH, keeping the existing startupPitch
+  where user has a profile with role BUILDER
+  and pitch is nonempty
+  then
+    set role to BOTH and startupPitch to pitch
+```
+
+A builder must supply a startup pitch in the same step, so a published profile stays complete. Becoming BOTH widens who the user is complementary to, so their recommendations are refreshed.
+
 **updateProfile**
 
 ```text
@@ -120,7 +135,7 @@ updateProfile(user: User, information: ProfileData)
     keep the owner, role, startupPitch, and visibility unchanged
 ```
 
-Here, `ProfileData` is a value containing `name: String`, `university: String`, `major: String`, `graduationYear: Number`, `skills: set of String`, `experience: String`, `interests: set of String`, `location: String`, `latitude: Number`, and `longitude: Number`. All these fields are supplied when updating a profile. It does not include owner, role, startup pitch, preferences, or visibility. Startup pitches are changed only through `setStartupPitch`.
+Here, `ProfileData` is a value containing `name: String`, `university: String`, `major: String`, `graduationYear: Number`, `skills: set of String`, `experience: String`, `interests: set of String`, `location: String`, `latitude: Number`, and `longitude: Number`. All these fields are supplied when updating a profile. It does not include owner, role, startup pitch, preferences, or visibility. Startup pitches are changed only through `setStartupPitch` and `becomeBoth`.
 
 **publishProfile**
 

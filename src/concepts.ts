@@ -47,6 +47,7 @@ import {
 } from "./concepts/Notifying.ts";
 import {
   EmptyPitch,
+  AlreadyBoth,
   InvalidProfile,
   InvalidProfileUpdate,
   PitchNotFounder,
@@ -56,6 +57,8 @@ import {
   ProfileNotVisible,
   ProfileSettingConcept,
   PublishProfileNotFound,
+  RolePitchRequired,
+  RoleProfileNotFound,
   UpdateProfileNotFound,
   UpdateWouldUnpublish,
 } from "./concepts/ProfileSetting.ts";
@@ -125,6 +128,9 @@ const profileSetting = registerConcept({
     PITCH_PROFILE_NOT_FOUND: PitchProfileNotFound,
     PITCH_NOT_FOUNDER: PitchNotFounder,
     EMPTY_PITCH: EmptyPitch,
+    ROLE_PROFILE_NOT_FOUND: RoleProfileNotFound,
+    ALREADY_BOTH: AlreadyBoth,
+    ROLE_PITCH_REQUIRED: RolePitchRequired,
     UPDATE_PROFILE_NOT_FOUND: UpdateProfileNotFound,
     INVALID_PROFILE_UPDATE: InvalidProfileUpdate,
     UPDATE_WOULD_UNPUBLISH: UpdateWouldUnpublish,
