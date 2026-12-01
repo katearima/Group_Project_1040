@@ -160,6 +160,47 @@ describe("profiles", () => {
   });
 });
 
+describe("viewing a profile", () => {
+  test("a visible profile shows its public fields and pitch, never the location or coordinates", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    await ok("/profiles/publish", { session: bumba });
+    const seen = await ok("/profiles/view", { session: keti, other: "bumba" });
+    expect(seen).toEqual({
+      user: "bumba",
+      role: "FOUNDER",
+      name: "Bumba B",
+      university: "BU",
+      major: "Computer Science",
+      graduationYear: 2027,
+      skills: ["sales"],
+      experience: "",
+      interests: ["data tools"],
+      availability: 10,
+      startupPitch: "A data tool for solo travelers",
+    });
+    expect(seen.location).toBeUndefined();
+    expect(seen.latitude).toBeUndefined();
+  });
+
+  test("a builder without a pitch answers a null pitch; viewing your own visible profile works", async () => {
+    const { keti } = await ketiAndBumba();
+    await ok("/profiles/publish", { session: keti });
+    const seen = await ok("/profiles/view", { session: keti, other: "keti" });
+    expect(seen.role).toBe("BUILDER");
+    expect(seen.startupPitch).toBeNull();
+  });
+
+  test("hidden, missing and unknown profiles look the same, and sessions are checked", async () => {
+    const { keti } = await ketiAndBumba();
+    const carol = await register("carol");
+    await refused("/profiles/view", { session: keti, other: "bumba" }, 404, "NOT_FOUND");
+    await refused("/profiles/view", { session: keti, other: "carol" }, 404, "NOT_FOUND");
+    await refused("/profiles/view", { session: keti, other: "nobody" }, 404, "NOT_FOUND");
+    await refused("/profiles/view", { session: "invented", other: "bumba" }, 401, "UNAUTHORIZED");
+    expect(carol).toBeString();
+  });
+});
+
 describe("Reaction 1: publishing creates recommendations", () => {
   test("Keti and Bumba appear in each other's feeds with the five-factor score", async () => {
     const { keti, bumba } = await ketiAndBumba();

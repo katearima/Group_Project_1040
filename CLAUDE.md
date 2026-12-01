@@ -41,11 +41,21 @@ Run `bun install` in `frontend/` too. `bun run check` also type-checks the front
 - `frontend/`: Vue 3 + Vite app (set up after the conceptbox example). `src/api/client.ts` is
   the typed sync-engine HTTP client over `generated/wire.ts` (`AppWireHttp`), calling
   `/api/...` on the page's own origin; the dev server forwards `/api` to :8080 unchanged.
-  `src/styles/tokens.css` holds the palette and fonts from `documentation/colors.png` and
-  `typography.png`. Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile),
-  shared pieces in `src/components/`, and state in `src/state/` (session in `localStorage`,
-  hash navigation, polling, toasts). `src/api/errors.ts` maps each endpoint's HTTP error
-  category to a sentence. There is no router dependency; lists refresh by polling.
+  The look is "Eggshell" (`src/styles/tokens.css`): warm paper surfaces, hairlines, Geist
+  300 headlines, Inter body, Geist Mono labels, black pill buttons. Strong color appears only
+  in visuals: each person's orb avatar (`src/state/identity.ts`, team palette from
+  `documentation/colors.png`), stickers (`Sticker.vue`), the sign-in ribbon and marquee.
+  Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile), shared pieces in
+  `src/components/`, and state in `src/state/` (session in `localStorage`, hash navigation,
+  polling, toasts, `profiles.ts` caching `/profiles/view` per visit, `chats.ts` finding a
+  match's conversation by username). `PersonProfile.vue` is the scrolling profile (shrinking
+  header, progress line, sections that slide in) used by the Discover deck, `ProfileSheet.vue`
+  and the Profile page's "How others see you" preview. Discover is a deck: drag left or press ←
+  to skip (skips last for the visit; passing from recommendations is deferred), Show interest
+  is button-only, and people you showed interest in are hidden through `localStorage` until
+  Reactions 4 and 5 exist. Icons come from `lucide-vue-next`. All motion respects
+  `prefers-reduced-motion`. `src/api/errors.ts` maps each endpoint's HTTP error category to a
+  sentence. There is no router dependency; lists refresh by polling.
 - `.sync-engine/work/<slug>/`: sync-engine skill work items (brief, prompts, run records).
 
 ## Status (as of 2026-11-23)
@@ -59,7 +69,8 @@ Recommending, Chatting. Endpoints:
 - `/notifications/list`, `/notifications/unread`, `/notifications/mark-read`,
   `/notifications/dismiss`
 - `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/publish`,
-  `/profiles/mine`
+  `/profiles/mine`, `/profiles/view` (another person's visible profile without location or
+  coordinates; hidden and missing both answer `PROFILE_NOT_PUBLIC`)
 - `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`
 - `/chats/list`, `/chats/messages`, `/chats/send`
 
@@ -84,8 +95,8 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
 
 - The ProfileSetting guard on show interest (visible profiles, complementary roles), which will
   also stop interest in nonexistent accounts, and the sender's name in interest notifications.
-- `/profiles/hide` and Reaction 3; viewing other people's profiles; See Later and Begin
-  Browsing endpoints.
+- `/profiles/hide` and Reaction 3; viewing a matched person's profile after they hide it; See
+  Later and Begin Browsing endpoints.
 - Reactions 4 and 5.
 - Persistence of sessions (deliberately not kept: a restart signs everyone out).
 

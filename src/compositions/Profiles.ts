@@ -233,8 +233,43 @@ const Mine = endpoint(
   { input: { defaults: { session: "" } } },
 );
 
+/** What other people may see of a profile: never the location name or the coordinates. */
+const PUBLIC_ROW = [
+  "role",
+  "name",
+  "university",
+  "major",
+  "graduationYear",
+  "skills",
+  "experience",
+  "interests",
+  "availability",
+] as const;
+
+const View = endpoint(
+  "/profiles/view",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "other", "startupPitch", ...PUBLIC_ROW]);
+    const row = Object.fromEntries(PUBLIC_ROW.map((field) => [field, v[field]]));
+    return receive({ session: v.session, other: v.other })
+      .then(sessionUser(v))
+      .then(
+        where(
+          ProfileSetting._getProfile({ user: v.other }).is({ ...row, visible: true } as any),
+          whether(ProfileSetting._getProfile({ user: v.other }).is({ startupPitch: v.startupPitch })),
+        )
+          .then(respond({ user: v.other, ...row, startupPitch: v.startupPitch }))
+          .named("visible"),
+        where(no(ProfileSetting._getProfile({ user: v.other }).is({ visible: true })))
+          .then(respond({ error: "PROFILE_NOT_PUBLIC" }))
+          .named("not-public"),
+      );
+  },
+  { input: { required: ["other"], defaults: { session: "" } } },
+);
+
 export const composition = {
   Requests: { Create, Update, SetPitch, Publish },
-  Reads: { Mine },
+  Reads: { Mine, View },
   Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch },
 };

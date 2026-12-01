@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { Pencil, X } from "lucide-vue-next";
 import { api } from "../api/client.ts";
-import { call } from "../state/session.ts";
+import { call, useSession } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
 import { useToast } from "../state/toast.ts";
+import { type PublicProfile, ROLE_LABEL } from "../state/profiles.ts";
+import Avatar from "../components/Avatar.vue";
+import PersonProfile from "../components/PersonProfile.vue";
 import PreferencesForm from "../components/PreferencesForm.vue";
 import ProfileForm, { type ProfileData } from "../components/ProfileForm.vue";
+import Sticker from "../components/Sticker.vue";
 
 type Mine = ProfileData & { profile: string; startupPitch: string | null; visible: boolean };
 
 const { go } = useNav();
 const { show } = useToast();
+const { state } = useSession();
 
 const mine = ref<Mine | null>(null);
 const loaded = ref(false);
@@ -47,6 +53,25 @@ const missing = computed(() => {
   return list;
 });
 
+/** Your profile exactly as other people see it: no location, no coordinates. */
+const preview = computed<PublicProfile | undefined>(() => {
+  const profile = mine.value;
+  if (!profile) return undefined;
+  return {
+    user: state.username ?? "",
+    role: profile.role,
+    name: profile.name,
+    university: profile.university,
+    major: profile.major,
+    graduationYear: profile.graduationYear,
+    skills: profile.skills,
+    experience: profile.experience,
+    interests: profile.interests,
+    availability: profile.availability,
+    startupPitch: profile.startupPitch,
+  };
+});
+
 async function saved() {
   editing.value = false;
   show("Profile saved.");
@@ -78,70 +103,208 @@ async function publish() {
 </script>
 
 <template>
-  <main class="page">
-    <h1>Your profile</h1>
-    <p class="lead">This is what powers your recommendations. Publish it to appear in other people's feeds.</p>
+  <main class="page profile-page">
+    <header class="page-head">
+      <h1>Your profile</h1>
+      <p>This is what powers your recommendations. Publish it to appear in other people's queues.</p>
+    </header>
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <p v-else-if="!loaded" class="muted" role="status">Loading…</p>
+    <div v-else-if="!loaded" class="skeleton" style="height: 420px; border-radius: 20px" aria-busy="true"></div>
 
-    <section v-else-if="!mine" class="card">
-      <h2>Create your profile</h2>
+    <section v-else-if="!mine" class="card create">
+      <div class="create-head">
+        <Avatar :username="state.username ?? '?'" :size="56" />
+        <div>
+          <h2>Create your profile</h2>
+          <p class="muted">A few details about you, so we can find people you'd work well with.</p>
+        </div>
+      </div>
       <ProfileForm :initial="null" @saved="saved" />
     </section>
 
-    <template v-else>
-      <section class="card stack">
-        <div class="row wrap">
-          <h2 class="name">{{ mine.name }}</h2>
-          <span class="badge" :class="mine.visible ? 'good' : 'warn'">{{ mine.visible ? "Published" : "Draft, not visible yet" }}</span>
-          <span class="badge">{{ mine.role === "BOTH" ? "Founder and builder" : mine.role === "FOUNDER" ? "Founder" : "Builder" }}</span>
-          <span class="spacer"></span>
-          <button v-if="!editing" class="btn secondary small" type="button" @click="editing = true">Edit</button>
+    <div v-else class="split">
+      <div class="column">
+        <section v-if="!mine.visible" class="publish">
+          <Sticker kind="rocket" tone="flame" :size="54" :rotate="14" :delay="0.3" style="right: 18px; top: -18px" />
+          <h2>Your profile is a draft</h2>
+          <p v-if="missing.length">Before you can publish, add {{ missing.join(", ") }}.</p>
+          <p v-else>Everything is in place. Publishing makes you visible to people with a complementary role.</p>
+          <p v-if="publishError" class="alert" role="alert">{{ publishError }}</p>
+          <button class="btn" type="button" :disabled="busy || missing.length > 0" @click="publish">Publish profile</button>
+        </section>
+
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2>Details</h2>
+              <p class="muted">
+                <span class="chip" :class="mine.visible ? 'good dot' : 'warn dot'">{{ mine.visible ? "Published" : "Draft" }}</span>
+                {{ ROLE_LABEL[mine.role] }}. Your location is only used for ranking and is never shown.
+              </p>
+            </div>
+            <button v-if="!editing" class="btn quiet small" type="button" @click="editing = true">
+              <Pencil :size="14" aria-hidden="true" /> Edit
+            </button>
+            <button v-else class="icon-btn" type="button" aria-label="Cancel editing" @click="editing = false">
+              <X :size="18" aria-hidden="true" />
+            </button>
+          </div>
+          <Transition name="swap" mode="out-in">
+            <ProfileForm v-if="editing" key="form" :initial="mine" @saved="saved" />
+            <dl v-else key="facts" class="facts">
+              <div><dt>Name</dt><dd>{{ mine.name }}</dd></div>
+              <div><dt>University</dt><dd>{{ mine.university }}</dd></div>
+              <div v-if="mine.major"><dt>Studies</dt><dd>{{ mine.major }}</dd></div>
+              <div><dt>Graduates</dt><dd>{{ mine.graduationYear }}</dd></div>
+              <div><dt>Based near</dt><dd>{{ mine.location }}</dd></div>
+              <div><dt>Hours per week</dt><dd>{{ mine.availability }}</dd></div>
+            </dl>
+          </Transition>
+        </section>
+
+        <section v-if="isFounder" class="card stack">
+          <div>
+            <h2>Startup pitch</h2>
+            <p class="muted">What are you building, and who do you need? It's the first thing builders read on your card.</p>
+          </div>
+          <div class="field">
+            <label class="visually-hidden" for="pitch">Startup pitch</label>
+            <textarea id="pitch" v-model="pitch" placeholder="We're building… and we need someone who…"></textarea>
+          </div>
+          <p v-if="pitchError" class="alert" role="alert">{{ pitchError }}</p>
+          <div class="row">
+            <button class="btn" type="button" :disabled="busy || !pitch.trim() || pitch === (mine.startupPitch ?? '')" @click="savePitch">Save pitch</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Matching preferences</h2>
+          <PreferencesForm />
+        </section>
+      </div>
+
+      <aside class="preview-side">
+        <p class="label">How others see you</p>
+        <div class="preview surface">
+          <PersonProfile :user="state.username ?? ''" :profile="preview" :score="undefined" :live="false" />
         </div>
-
-        <template v-if="!editing">
-          <p class="muted">{{ mine.university }}<template v-if="mine.major"> · {{ mine.major }}</template> · Class of {{ mine.graduationYear }} · {{ mine.location }} · {{ mine.availability }} h/week</p>
-          <div class="row wrap"><span v-for="skill in mine.skills" :key="`s-${skill}`" class="chip">{{ skill }}</span></div>
-          <div class="row wrap"><span v-for="interest in mine.interests" :key="`i-${interest}`" class="chip interest">{{ interest }}</span></div>
-          <p v-if="mine.experience">{{ mine.experience }}</p>
-        </template>
-        <ProfileForm v-else :initial="mine" @saved="saved" />
-      </section>
-
-      <section v-if="isFounder" class="card stack pitch">
-        <h2>Startup pitch</h2>
-        <div class="field">
-          <label for="pitch">What are you building, and who do you need?</label>
-          <textarea id="pitch" v-model="pitch" placeholder="One or two sentences are enough."></textarea>
-        </div>
-        <p v-if="pitchError" class="alert" role="alert">{{ pitchError }}</p>
-        <div class="row"><button class="btn secondary" type="button" :disabled="busy || !pitch.trim()" @click="savePitch">Save pitch</button></div>
-      </section>
-
-      <section v-if="!mine.visible" class="card stack publish">
-        <h2>Publish</h2>
-        <p v-if="missing.length" class="muted">Before you can publish, add {{ missing.join(", ") }}.</p>
-        <p v-else class="muted">Everything is in place. Publishing makes you visible to people with a complementary role.</p>
-        <p v-if="publishError" class="alert" role="alert">{{ publishError }}</p>
-        <div class="row"><button class="btn" type="button" :disabled="busy || missing.length > 0" @click="publish">Publish profile</button></div>
-      </section>
-
-      <h2 class="section-title">Matching preferences</h2>
-      <section class="card"><PreferencesForm /></section>
-    </template>
+        <p class="preview-note muted">Others also see how well you fit what they're looking for.</p>
+      </aside>
+    </div>
   </main>
 </template>
 
 <style scoped>
-.card + .card {
-  margin-top: var(--space-4);
+.profile-page {
+  max-width: 1120px;
 }
-.name {
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: var(--space-6);
+  align-items: start;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.card h2,
+.publish h2 {
+  margin-bottom: var(--space-1);
+  font-size: 1.5rem;
+}
+.create-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.create-head p {
   margin: 0;
-  font-size: var(--text-xl);
 }
-.chip.interest {
-  background: #f9e7c2;
+.publish {
+  position: relative;
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+  background: var(--band);
+}
+.publish p {
+  color: var(--muted);
+  max-width: 50ch;
+}
+.section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.section-head p {
+  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.facts div {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--band);
+}
+.facts dt {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.facts dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.preview-side {
+  position: sticky;
+  top: 84px;
+}
+.preview {
+  height: min(640px, calc(100dvh - 180px));
+  overflow: hidden;
+}
+.preview-note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-xs);
+}
+.swap-enter-active,
+.swap-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s var(--ease-out);
+}
+.swap-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.swap-leave-to {
+  opacity: 0;
+}
+@media (max-width: 980px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .preview-side {
+    position: static;
+    order: -1;
+  }
+  .preview {
+    height: 460px;
+  }
 }
 </style>

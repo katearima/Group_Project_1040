@@ -110,16 +110,32 @@ Profiles.Requests.Publish at /profiles/publish
 A signed-in user may [read their own profile](reaction:Profiles.Reads.Mine). ProfileSetting
 `_getProfile` supplies every field, including the coordinates, which only the owner sees.
 When the session user has no profile, the endpoint returns `NO_PROFILE`. Reading changes
-no state. Reading other people's profiles is deferred.
+no state. Other people's profiles are read with View a profile below.
 
 ```endpoints
 Profiles.Reads.Mine at /profiles/mine
+```
+
+## View a profile
+
+A signed-in user may [view another person's profile](reaction:Profiles.Reads.View) by
+naming that person's username as `other`. ProfileSetting `_getProfile` supplies the
+fields, but only for a visible profile: the endpoint answers the role, name, university,
+major, graduation year, skills, experience, interests, weekly availability, and the
+startup pitch when there is one. It never answers the location name or the coordinates,
+which only the owner sees, because other people see only how well they match. A missing
+or hidden profile, including an unknown username, returns `PROFILE_NOT_PUBLIC`, so a
+hidden profile looks the same as one that does not exist. Viewing one's own visible
+profile works the same way. Reading changes no state.
+
+```endpoints
+Profiles.Reads.View at /profiles/view
 ```
 
 ## Deferred
 
 - Hiding a profile and Reaction 3 (deactivating its recommendations). ProfileSetting
   `hideProfile` exists, but no endpoint calls it, so a published profile stays visible.
-- Viewing another person's visible or matched profile.
+- Viewing a matched person's profile after they hide it.
 - The ProfileSetting guard on Show Interest and the sender's name in interest
   notifications (see Matching).

@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { ArrowLeft, SendHorizontal } from "lucide-vue-next";
 import { api } from "../api/client.ts";
 import { call, useSession } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
 import { ago } from "../state/format.ts";
+import { loadProfile, nameOf } from "../state/profiles.ts";
 import { usePolling } from "../state/polling.ts";
 import Avatar from "../components/Avatar.vue";
+import EmptyTiles from "../components/EmptyTiles.vue";
+import ProfileSheet from "../components/ProfileSheet.vue";
 
 interface Conversation {
   conversation: string;
@@ -31,16 +35,33 @@ const threadError = ref<string | null>(null);
 const draft = ref("");
 const sending = ref(false);
 const log = ref<HTMLElement | null>(null);
+const viewing = ref<string | null>(null);
+/** Messages that arrived while the thread was open; only these pop in. */
+const fresh = ref<Set<string>>(new Set());
+let threadLoaded = false;
+
+/** Phones show either the list or one conversation; wider screens show both side by side. */
+const wide = window.matchMedia("(min-width: 721px)");
+const isWide = ref(wide.matches);
+const onWidth = () => (isWide.value = wide.matches);
+onMounted(() => wide.addEventListener("change", onWidth));
+onUnmounted(() => wide.removeEventListener("change", onWidth));
 
 const active = computed(() => conversations.value.find((each) => each.conversation === route.value.id) ?? null);
+
+watch(
+  () => conversations.value.map((each) => each.other),
+  (users) => users.forEach((user) => void loadProfile(user)),
+);
 
 async function refreshList() {
   const result = await call<{ conversations: Conversation[] }>("/chats/list", (session) => api.chats.list({ session }));
   if (result.ok) {
     conversations.value = result.data.conversations;
     error.value = null;
-    // With nothing chosen, open the first conversation so the page is never an empty pane.
-    if (!route.value.id && result.data.conversations.length > 0) go("messages", result.data.conversations[0].conversation);
+    // On wide screens with nothing chosen, open the first conversation so the page is never an empty pane.
+    if (isWide.value && !route.value.id && result.data.conversations.length > 0)
+      go("messages", result.data.conversations[0].conversation);
   } else error.value = result.message;
   loaded.value = true;
 }
@@ -53,17 +74,25 @@ async function refreshThread() {
   );
   if (id !== route.value.id) return;
   if (result.ok) {
+    const before = new Set(messages.value.map((each) => each.message));
+    const firstLoad = !threadLoaded;
     const grew = result.data.messages.length !== messages.value.length;
+    if (threadLoaded) {
+      const arrived = result.data.messages.filter((each) => !before.has(each.message)).map((each) => each.message);
+      if (arrived.length) fresh.value = new Set([...fresh.value, ...arrived]);
+    }
     messages.value = result.data.messages;
     status.value = result.data.status;
     threadError.value = null;
-    if (grew) await scrollDown();
+    threadLoaded = true;
+    // Opening a thread jumps straight to the newest message; later arrivals glide in.
+    if (grew) await scrollDown(!firstLoad);
   } else threadError.value = result.message;
 }
 
-async function scrollDown() {
+async function scrollDown(smooth = false) {
   await nextTick();
-  if (log.value) log.value.scrollTop = log.value.scrollHeight;
+  log.value?.scrollTo({ top: log.value.scrollHeight, behavior: smooth ? "smooth" : "auto" });
 }
 
 usePolling(async () => {
@@ -75,6 +104,8 @@ watch(
   () => route.value.id,
   async () => {
     messages.value = [];
+    fresh.value = new Set();
+    threadLoaded = false;
     threadError.value = null;
     await refreshThread();
     await scrollDown();
@@ -92,163 +123,318 @@ async function send() {
   if (result.ok) {
     draft.value = "";
     await refreshThread();
-    await scrollDown();
+    await scrollDown(true);
   } else {
     threadError.value = result.message;
     await refreshThread();
   }
 }
+
+const firstName = (user: string) => nameOf(user).split(/\s+/)[0];
 </script>
 
 <template>
-  <main class="page wide">
-    <h1>Messages</h1>
+  <main class="page messages">
+    <header class="page-head" :class="{ 'hide-on-phone': route.id }">
+      <h1>Messages</h1>
+      <p>Conversations with your matches.</p>
+    </header>
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <p v-else-if="!loaded" class="muted" role="status">Loading…</p>
+    <div v-else-if="!loaded" class="skeleton" style="height: 520px; border-radius: 20px" aria-busy="true"></div>
 
     <div v-else-if="conversations.length === 0" class="empty">
+      <EmptyTiles :names="['mo', 'ren', 'zia']" />
       <strong>No conversations yet</strong>
       <p>When you match with someone, a conversation opens here automatically.</p>
-      <button class="btn secondary" type="button" @click="go('discover')">Find people</button>
+      <button class="btn quiet" type="button" @click="go('discover')">Find people</button>
     </div>
 
-    <div v-else class="chat card">
+    <div v-else class="chat" :class="{ 'thread-open': !!route.id }">
       <nav class="people" aria-label="Conversations">
         <button
           v-for="each in conversations"
           :key="each.conversation"
           type="button"
           class="person"
-          :class="{ on: each.conversation === route.id }"
           :aria-current="each.conversation === route.id ? 'true' : undefined"
           @click="go('messages', each.conversation)"
         >
-          <Avatar :username="each.other" :size="36" />
-          <span class="name">{{ each.other }}</span>
-          <span v-if="each.status === 'CLOSED'" class="badge">Closed</span>
+          <Avatar :username="each.other" :size="40" />
+          <span class="person-text">
+            <b>{{ nameOf(each.other) }}</b>
+            <small>{{ each.status === "CLOSED" ? "Conversation closed" : each.other }}</small>
+          </span>
         </button>
       </nav>
 
       <section class="thread" aria-label="Conversation">
         <template v-if="active">
-          <header class="row">
-            <Avatar :username="active.other" :size="36" />
-            <strong>{{ active.other }}</strong>
+          <header class="thread-head">
+            <button type="button" class="icon-btn bare back" aria-label="Back to conversations" @click="go('messages')">
+              <ArrowLeft :size="18" aria-hidden="true" />
+            </button>
+            <button type="button" class="who" @click="viewing = active.other">
+              <Avatar :username="active.other" :size="38" />
+              <span>
+                <b>{{ nameOf(active.other) }}</b>
+                <small>{{ status === "CLOSED" ? "Conversation closed" : "View profile" }}</small>
+              </span>
+            </button>
           </header>
           <ol ref="log" class="log" aria-live="polite">
-            <li v-if="messages.length === 0" class="muted none">No messages yet. Say hello!</li>
-            <li v-for="each in messages" :key="each.message" class="bubble" :class="{ mine: each.sender === state.username }">
+            <li v-if="messages.length === 0" class="none">
+              <Avatar :username="active.other" :size="64" />
+              <span>You matched with <b>{{ nameOf(active.other) }}</b>. Say hello and share what you're working on.</span>
+            </li>
+            <li
+              v-for="(each, index) in messages"
+              :key="each.message"
+              class="bubble"
+              :class="{
+                mine: each.sender === state.username,
+                joined: index > 0 && messages[index - 1].sender === each.sender,
+                pop: fresh.has(each.message),
+              }"
+            >
               <span class="text">{{ each.content }}</span>
-              <span class="time">{{ ago(each.sentAt) }}</span>
+              <span class="time mono">{{ ago(each.sentAt) }}</span>
             </li>
           </ol>
-          <p v-if="threadError" class="alert" role="alert">{{ threadError }}</p>
-          <p v-if="status === 'CLOSED'" class="alert info">This conversation is closed because you unmatched. You can read it, but not reply.</p>
+          <p v-if="threadError" class="alert thread-alert" role="alert">{{ threadError }}</p>
+          <p v-if="status === 'CLOSED'" class="alert info thread-alert">This conversation is closed because you unmatched. You can read it, but not reply.</p>
           <form v-else class="compose" @submit.prevent="send">
-            <label class="visually-hidden" for="draft">Message {{ active.other }}</label>
-            <input id="draft" v-model="draft" type="text" placeholder="Write a message…" autocomplete="off" />
-            <button class="btn" type="submit" :disabled="sending || !draft.trim()">Send</button>
+            <label class="visually-hidden" for="draft">Message {{ nameOf(active.other) }}</label>
+            <input id="draft" v-model="draft" type="text" :placeholder="`Message ${firstName(active.other)}…`" autocomplete="off" />
+            <button class="send" type="submit" aria-label="Send" :disabled="sending || !draft.trim()">
+              <SendHorizontal :size="18" aria-hidden="true" />
+            </button>
           </form>
         </template>
-        <p v-else class="muted none">Choose a conversation.</p>
+        <p v-else class="muted pick">Choose a conversation.</p>
       </section>
     </div>
+
+    <ProfileSheet v-if="viewing" :user="viewing" @close="viewing = null" />
   </main>
 </template>
 
 <style scoped>
-.page.wide {
-  max-width: 1000px;
+.messages {
+  max-width: 1080px;
 }
 .chat {
   display: grid;
-  grid-template-columns: 240px 1fr;
-  padding: 0;
-  overflow: hidden;
+  grid-template-columns: 290px 1fr;
+  height: min(660px, calc(100dvh - 230px));
   min-height: 460px;
-}
-@media (max-width: 680px) {
-  .chat {
-    grid-template-columns: 1fr;
-  }
+  border-radius: var(--radius-card);
+  background: var(--canvas);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
 }
 .people {
-  border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
-  max-height: 560px;
+  gap: 2px;
+  padding: var(--space-2);
+  border-right: 1px solid var(--line);
   overflow: auto;
-}
-@media (max-width: 680px) {
-  .people {
-    flex-direction: row;
-    border-right: 0;
-    border-bottom: 1px solid var(--color-border);
-  }
 }
 .person {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: 10px;
   border: 0;
+  border-radius: 14px;
   background: none;
   text-align: left;
+  color: var(--ink);
   cursor: pointer;
+  transition: background var(--dur-fast) ease;
 }
-.person:hover {
-  background: #f3f0e6;
+.person:hover,
+.person[aria-current="true"] {
+  background: var(--band);
 }
-.person.on {
-  background: #eef1fc;
+.person-text {
+  min-width: 0;
 }
-.name {
-  flex: 1;
+.person-text b,
+.who b {
+  display: block;
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.person-text small,
+.who small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 .thread {
   display: flex;
   flex-direction: column;
-  padding: var(--space-4);
-  gap: var(--space-3);
   min-width: 0;
+  min-height: 0;
+}
+.thread-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 4px 10px 4px 4px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background var(--dur-fast) ease;
+}
+.who:hover {
+  background: var(--band);
+}
+.back {
+  display: none;
 }
 .log {
-  list-style: none;
-  margin: 0;
-  padding: var(--space-2) 0;
   flex: 1;
-  min-height: 240px;
-  max-height: 400px;
-  overflow: auto;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-5) 18px;
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 6px;
+  overflow: auto;
 }
 .none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 34ch;
+  margin: auto;
+  text-align: center;
+  color: var(--muted);
+}
+.none b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.pick {
   margin: auto;
 }
 .bubble {
-  max-width: 75%;
-  align-self: flex-start;
-  background: #f1eee4;
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-3);
   display: flex;
   flex-direction: column;
+  align-self: flex-start;
+  max-width: min(72%, 52ch);
+  padding: 9px 15px;
+  border-radius: 20px 20px 20px 6px;
+  background: var(--band);
+  color: var(--ink);
   overflow-wrap: anywhere;
+}
+.bubble.joined {
+  margin-top: -3px;
 }
 .bubble.mine {
   align-self: flex-end;
-  background: var(--color-accent);
+  border-radius: 20px 20px 6px 20px;
+  background: var(--ink);
   color: #fff;
 }
+.bubble.pop {
+  animation: pop 0.4s var(--ease-spring) both;
+  transform-origin: 0 100%;
+}
+.bubble.mine.pop {
+  transform-origin: 100% 100%;
+}
 .time {
-  font-size: var(--text-xs);
-  opacity: 0.7;
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.6;
+}
+.bubble.mine .time {
+  text-align: right;
+}
+.thread-alert {
+  margin: 0 18px 12px;
 }
 .compose {
   display: flex;
-  gap: var(--space-2);
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+.compose input {
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--radius-pill);
+  padding-left: 18px;
+}
+.send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--ease-spring),
+    opacity 0.15s;
+}
+.send:active:not(:disabled) {
+  transform: scale(0.9);
+}
+.send:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(8px);
+  }
+}
+
+/* Phones: the list and the open conversation take turns filling the screen. */
+@media (max-width: 720px) {
+  .hide-on-phone {
+    display: none;
+  }
+  .chat {
+    grid-template-columns: 1fr;
+    height: calc(100dvh - 150px - var(--bottom-nav-height));
+  }
+  .chat:not(.thread-open) {
+    height: auto;
+    min-height: 0;
+  }
+  .chat:not(.thread-open) .thread,
+  .chat.thread-open .people {
+    display: none;
+  }
+  .people {
+    border-right: 0;
+  }
+  .back {
+    display: inline-grid;
+  }
 }
 </style>

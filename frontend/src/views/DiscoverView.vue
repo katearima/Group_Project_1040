@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { Heart, X } from "lucide-vue-next";
 import { api } from "../api/client.ts";
-import { call } from "../state/session.ts";
+import { call, useSession } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
 import { percent } from "../state/format.ts";
+import { openChatWith } from "../state/chats.ts";
+import { loadProfile, nameOf, profileOf } from "../state/profiles.ts";
 import { usePolling } from "../state/polling.ts";
 import { useToast } from "../state/toast.ts";
 import Avatar from "../components/Avatar.vue";
+import EmptyTiles from "../components/EmptyTiles.vue";
+import MatchMoment from "../components/MatchMoment.vue";
+import PersonProfile from "../components/PersonProfile.vue";
+import Sticker from "../components/Sticker.vue";
 
 interface Candidate {
   user: string;
@@ -15,15 +22,75 @@ interface Candidate {
 
 const { go } = useNav();
 const { show } = useToast();
+const { state } = useSession();
 
 const feed = ref<Candidate[]>([]);
+const matched = ref<Set<string>>(new Set());
+const interestedInMe = ref<Set<string>>(new Set());
 const loaded = ref(false);
 const error = ref<string | null>(null);
 const hasPublished = ref<boolean | null>(null);
-const working = ref<string | null>(null);
+const working = ref(false);
+const matchWith = ref<string | null>(null);
+/** Which way the top card leaves, so the motion shows what happened to it. */
+const leaving = ref<"skip" | "send">("skip");
+
+/*
+ * The server feed keeps listing people you already showed interest in (Reactions 4 and 5 are
+ * not built yet), so the queue hides them here. "Sent" is remembered per account across
+ * reloads; skipping lasts for this visit only (passing from recommendations is deferred).
+ */
+const sentKey = computed(() => `matchmaker.sent.${state.username ?? ""}`);
+function loadSent(): Set<string> {
+  try {
+    const raw = localStorage.getItem(sentKey.value);
+    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+  } catch {
+    return new Set();
+  }
+}
+const sent = ref<Set<string>>(loadSent());
+function markSent(user: string) {
+  sent.value = new Set([...sent.value, user]);
+  try {
+    localStorage.setItem(sentKey.value, JSON.stringify([...sent.value]));
+  } catch {
+    // Storage can be blocked; the person then only stays hidden until the next reload.
+  }
+}
+const skipped = ref<string[]>([]);
+
+/** People still to look at: unseen ones in feed order, then skipped ones in the order they were skipped. */
+const queue = computed(() => {
+  const eligible = feed.value.filter((each) => !sent.value.has(each.user) && !matched.value.has(each.user));
+  const fresh = eligible.filter((each) => !skipped.value.includes(each.user));
+  const later = skipped.value
+    .map((user) => eligible.find((each) => each.user === user))
+    .filter((each): each is Candidate => each !== undefined);
+  return [...fresh, ...later];
+});
+/** The three cards on the table, top card first. */
+const deck = computed(() => queue.value.slice(0, 3));
+const top = computed(() => deck.value[0] ?? null);
+const upNext = computed(() => queue.value.slice(1, 5));
+
+// Load the profiles that are on screen, and the next few so the deck never waits.
+watch(
+  () => queue.value.slice(0, 5).map((each) => each.user),
+  (users) => users.forEach((user) => void loadProfile(user)),
+  { immediate: true },
+);
 
 async function refresh() {
-  const result = await call<{ feed: Candidate[] }>("/recommendations/feed", (session) => api.recommendations.feed({ session }));
+  const [result, matches, incoming] = await Promise.all([
+    call<{ feed: Candidate[] }>("/recommendations/feed", (session) => api.recommendations.feed({ session })),
+    call<{ matches: { user: string }[] }>("/matching/matches", (session) => api.matching.matches({ session })),
+    call<{ interested: { user: string }[] }>("/matching/interested-in-you", (session) =>
+      api.matching["interested-in-you"]({ session }),
+    ),
+  ]);
+  if (matches.ok) matched.value = new Set(matches.data.matches.map((each) => each.user));
+  if (incoming.ok) interestedInMe.value = new Set(incoming.data.interested.map((each) => each.user));
   if (result.ok) {
     feed.value = result.data.feed;
     error.value = null;
@@ -37,113 +104,491 @@ onMounted(async () => {
 });
 usePolling(refresh, 10000);
 
-async function interested(candidate: Candidate) {
-  working.value = candidate.user;
+const deckEl = ref<HTMLElement | null>(null);
+/** Focus the new top card; the departing card is still in the DOM while it animates out. */
+async function focusTop() {
+  await nextTick();
+  const user = top.value?.user;
+  if (user) deckEl.value?.querySelector<HTMLElement>(`.deck-card[data-user="${CSS.escape(user)}"]`)?.focus();
+}
+
+function skip(refocus = false) {
+  const person = top.value;
+  if (!person || working.value) return;
+  leaving.value = "skip";
+  skipped.value = [...skipped.value.filter((user) => user !== person.user), person.user];
+  if (refocus) void focusTop();
+}
+
+/** ← skips only while the card itself has focus, not one of its buttons. */
+function onCardKey(event: KeyboardEvent, index: number) {
+  if (index !== 0 || event.target !== event.currentTarget) return;
+  event.preventDefault();
+  skip(true);
+}
+
+async function interested() {
+  const person = top.value;
+  if (!person || working.value) return;
+  working.value = true;
   const result = await call<{ matched: boolean }>("/matching/show-interest", (session) =>
-    api.matching["show-interest"]({ session, other: candidate.user }),
+    api.matching["show-interest"]({ session, other: person.user }),
   );
-  working.value = null;
+  working.value = false;
+  const name = nameOf(person.user);
   if (!result.ok) {
-    show(result.message, "error");
-    await refresh();
+    if (result.error === "CONFLICT") {
+      // Already decided (perhaps in another tab): take them out of the queue and move on.
+      leaving.value = "skip";
+      markSent(person.user);
+      show(`You've already decided about ${name}, so they're out of your queue.`);
+    } else {
+      show(result.message, "error");
+      await refresh();
+    }
     return;
   }
-  feed.value = feed.value.filter((each) => each.user !== candidate.user);
-  if (result.data.matched) {
-    show(`It's a match with ${candidate.user}! Say hello in Messages.`);
-    go("messages");
-  } else show(`Interest sent to ${candidate.user}. You'll be notified if they say yes.`);
+  leaving.value = "send";
+  markSent(person.user);
+  if (interestedInMe.value.has(person.user)) {
+    const rest = new Set(interestedInMe.value);
+    rest.delete(person.user);
+    interestedInMe.value = rest;
+  }
+  if (result.data.matched) matchWith.value = person.user;
+  else show(`Interest sent to ${name}. You'll hear if they say yes.`);
 }
+
+async function messageMatch() {
+  const user = matchWith.value;
+  matchWith.value = null;
+  if (user) await openChatWith(user);
+}
+
+// Dragging the top card left skips; vertical movement is left to the profile's own scrolling.
+const drag = ref({ x: 0, active: false });
+let startX = 0;
+let startY = 0;
+let mode: "pending" | "drag" | null = null;
+function onPointerDown(event: PointerEvent) {
+  if ((event.target as HTMLElement).closest("button")) return;
+  startX = event.clientX;
+  startY = event.clientY;
+  mode = "pending";
+}
+function onPointerMove(event: PointerEvent) {
+  if (!mode) return;
+  const dx = event.clientX - startX;
+  const dy = event.clientY - startY;
+  if (mode === "pending") {
+    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+      mode = "drag";
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+      drag.value.active = true;
+    } else if (Math.abs(dy) > 8) {
+      mode = null;
+      return;
+    } else return;
+  }
+  // A rubber band to the right: showing interest can't be undone, so it stays a button.
+  drag.value.x = dx > 0 ? Math.pow(dx, 0.6) : dx;
+}
+function onPointerUp() {
+  if (mode === "drag") {
+    // Skip first: the leaving card keeps its dragged position and flies on from there,
+    // while the reset below only reaches the card that becomes the new top.
+    if (drag.value.x < -120) skip();
+    drag.value = { x: 0, active: false };
+  }
+  mode = null;
+}
+const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120)));
 </script>
 
 <template>
-  <main class="page">
-    <h1>Discover</h1>
-    <p class="lead">People ranked by how well they fit what you're looking for. Show interest, and if they do too, it's a match.</p>
+  <main class="page discover">
+    <header class="page-head">
+      <h1>Discover</h1>
+      <p>One person at a time, best fit first. Scroll a card to read their pitch or what they've built.</p>
+    </header>
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <p v-else-if="!loaded" class="muted" role="status">Finding people…</p>
 
-    <div v-else-if="feed.length === 0" class="empty">
+    <div v-else-if="!loaded" class="layout" aria-busy="true">
+      <div class="stage band">
+        <div class="deck">
+          <div class="deck-card loading surface" data-depth="0">
+            <div class="row" style="gap: 18px; padding: 24px">
+              <div class="skeleton" style="width: 92px; height: 92px; border-radius: 50%"></div>
+              <div style="flex: 1">
+                <div class="skeleton" style="width: 40%; height: 22px; border-radius: 999px"></div>
+                <div class="skeleton" style="width: 70%; height: 30px; margin-top: 10px"></div>
+              </div>
+            </div>
+            <div class="skeleton" style="height: 150px; margin: 0 24px; border-radius: 18px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-else-if="!top" class="empty">
+      <Sticker kind="star" tone="sun" :size="48" :rotate="-12" :delay="0.2" style="left: 18%; top: 22%" />
+      <Sticker kind="heart" tone="flame" :size="44" :rotate="12" :delay="0.35" style="right: 18%; top: 30%" />
+      <EmptyTiles />
       <template v-if="hasPublished === false">
         <strong>Publish your profile to get recommendations</strong>
-        <p>Your feed fills in once your profile is live.</p>
+        <p>Your queue fills in once your profile is live.</p>
         <button class="btn" type="button" @click="go('profile')">Go to your profile</button>
       </template>
       <template v-else>
-        <strong>No recommendations right now</strong>
+        <strong>You're all caught up</strong>
         <p>New people appear here as they publish. Widening your preferences can help.</p>
-        <button class="btn secondary" type="button" @click="go('profile')">Adjust preferences</button>
+        <button class="btn quiet" type="button" @click="go('profile')">Adjust preferences</button>
       </template>
     </div>
 
-    <ul v-else class="list">
-      <li v-for="candidate in feed" :key="candidate.user" class="card person">
-        <Avatar :username="candidate.user" :size="52" />
-        <div class="who">
-          <strong>{{ candidate.user }}</strong>
-          <div class="score" :aria-label="`${percent(candidate.score)} percent match`">
-            <span class="bar"><span class="fill" :style="{ width: `${percent(candidate.score)}%` }"></span></span>
-            <span class="pct">{{ percent(candidate.score) }}% match</span>
-          </div>
+    <div v-else class="layout">
+      <section class="stage band" aria-label="Recommended people">
+        <div ref="deckEl" class="deck" :data-leave="leaving">
+          <TransitionGroup name="deal">
+            <article
+              v-for="(person, index) in deck"
+              :key="person.user"
+              class="deck-card surface"
+              :data-user="person.user"
+              :data-depth="index"
+              :class="{ dragging: index === 0 && drag.active }"
+              :style="index === 0 && drag.x ? { transform: `translateX(${drag.x}px) rotate(${drag.x / 24}deg)` } : undefined"
+              :tabindex="index === 0 ? 0 : -1"
+              :aria-hidden="index === 0 ? undefined : 'true'"
+              :aria-label="index === 0 ? `${nameOf(person.user)}, ${percent(person.score)} percent fit. Press the left arrow to skip.` : undefined"
+              @keydown.left="onCardKey($event, index)"
+              @pointerdown="index === 0 && onPointerDown($event)"
+              @pointermove="index === 0 && onPointerMove($event)"
+              @pointerup="onPointerUp"
+              @pointercancel="onPointerUp"
+            >
+              <span v-if="index === 0" class="drag-hint" :style="{ opacity: hintOpacity }" aria-hidden="true">Skip</span>
+              <PersonProfile
+                :user="person.user"
+                :profile="profileOf(person.user)"
+                :score="person.score"
+                :interested="interestedInMe.has(person.user)"
+                :live="index === 0"
+                :cue="index === 0"
+                class="card-profile"
+              />
+              <footer class="card-foot">
+                <button class="btn quiet large" type="button" :disabled="working || index !== 0" @click="skip()">
+                  <X :size="18" aria-hidden="true" /> Skip for now
+                </button>
+                <button class="btn large" type="button" :disabled="working || index !== 0" @click="interested">
+                  <Heart :size="18" aria-hidden="true" /> {{ working && index === 0 ? "Sending…" : "Show interest" }}
+                </button>
+              </footer>
+            </article>
+          </TransitionGroup>
         </div>
-        <button class="btn" type="button" :disabled="working === candidate.user" @click="interested(candidate)">
-          {{ working === candidate.user ? "Sending…" : "Show interest" }}
+        <p class="deck-foot">
+          <span class="mono">{{ queue.length }} {{ queue.length === 1 ? "person" : "people" }} in your queue</span>
+          <span class="mono keys">Drag left or press ← to skip</span>
+        </p>
+      </section>
+
+      <aside class="rail">
+        <button v-if="interestedInMe.size > 0" type="button" class="waiting rise" style="--i: 0" @click="go('matches')">
+          <Sticker kind="heart" tone="flame" :size="42" :rotate="12" :delay="0.5" style="right: 16px; top: 14px" />
+          <span class="label">Waiting on you</span>
+          <span class="big">{{ interestedInMe.size }}</span>
+          <span class="waiting-text">{{ interestedInMe.size === 1 ? "person is" : "people are" }} interested in you. Say yes back to match.</span>
+          <span class="waiting-cta">Review in Matches</span>
         </button>
-      </li>
-    </ul>
+        <div v-if="upNext.length" class="next card rise" style="--i: 1">
+          <h2 class="label">Up next</h2>
+          <ul>
+            <li v-for="person in upNext" :key="person.user">
+              <Avatar :username="person.user" :size="32" />
+              <span class="next-name">{{ nameOf(person.user) }}</span>
+              <span class="mono pct">{{ percent(person.score) }}%</span>
+              <span class="bar" aria-hidden="true"><i :style="{ width: `${percent(person.score)}%` }"></i></span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <MatchMoment
+      v-if="matchWith"
+      :me="state.username ?? '?'"
+      :other="matchWith"
+      :other-name="nameOf(matchWith)"
+      @close="matchWith = null"
+      @message="messageMatch"
+    />
   </main>
 </template>
 
 <style scoped>
-.list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.discover {
+  max-width: 1120px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-5);
+  align-items: start;
+}
+.stage {
+  padding: var(--space-6) var(--space-6) var(--space-4);
+  border-radius: var(--radius-lg);
+}
+.deck {
+  position: relative;
+  height: min(600px, max(470px, calc(100dvh - 240px)));
+  max-width: 580px;
+  margin: 0 auto;
+}
+.deck-card {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(100% - 28px);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-}
-.person {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-6);
-}
-.who {
-  flex: 1;
-  min-width: 0;
-}
-.who strong {
-  font-size: var(--text-lg);
-}
-.score {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.bar {
-  flex: 0 1 180px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--color-border);
   overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.5s var(--ease-spring),
+    opacity 0.35s var(--ease-out),
+    box-shadow 0.3s;
 }
-.fill {
-  display: block;
-  height: 100%;
-  background: var(--color-green);
+.deck-card[data-depth="0"] {
+  z-index: 3;
+}
+.deck-card[data-depth="1"] {
+  z-index: 2;
+  transform: translateY(14px) scale(0.955);
+}
+.deck-card[data-depth="2"] {
+  z-index: 1;
+  transform: translateY(28px) scale(0.91);
+  opacity: 0.6;
+}
+.deck-card[data-depth="1"] > *,
+.deck-card[data-depth="2"] > * {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.deck-card.dragging {
+  transition: none;
+  box-shadow: var(--shadow-lift);
+}
+.card-profile {
+  flex: 1;
+  min-height: 0;
+}
+.card-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 10px;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--canvas);
+}
+.drag-hint {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  z-index: 6;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.deck-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: 580px;
+  margin: var(--space-1) auto 0;
+  color: var(--muted);
+}
+
+/* New cards are dealt in from behind; the top card leaves the way you sent it. */
+.deal-enter-active {
+  transition:
+    opacity 0.45s var(--ease-out),
+    transform 0.5s var(--ease-spring);
+}
+.deal-enter-from {
+  opacity: 0;
+  transform: translateY(44px) scale(0.86);
+}
+.deal-leave-active {
+  z-index: 4 !important;
+  pointer-events: none;
+}
+.deck[data-leave="skip"] .deal-leave-active {
+  animation: fly-left 0.38s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+.deck[data-leave="send"] .deal-leave-active {
+  animation: lift-away 0.34s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+@keyframes fly-left {
+  to {
+    transform: translateX(-140%) rotate(-16deg);
+    opacity: 0;
+  }
+}
+@keyframes lift-away {
+  to {
+    transform: translateY(-40px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.waiting {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--band);
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background var(--dur-fast) ease;
+}
+.waiting:hover {
+  background: var(--plate);
+}
+.big {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 3.5rem;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.waiting-text {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.waiting-cta {
+  margin-top: var(--space-3);
+  font-weight: 500;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.next {
+  padding: var(--space-5);
+}
+.next ul {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.next li {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+.next-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--ink);
+  font-size: var(--text-sm);
 }
 .pct {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--muted);
 }
-@media (max-width: 520px) {
-  .person {
-    flex-wrap: wrap;
+.bar {
+  grid-column: 2 / 4;
+  height: 3px;
+  margin-top: -8px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: grow 0.9s var(--ease-out) 0.2s both;
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
   }
-  .btn {
-    width: 100%;
+}
+.empty {
+  min-height: 360px;
+  justify-content: center;
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .rail {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .stage {
+    padding: 10px 10px 6px;
+    margin: 0 -10px;
+  }
+  .page-head p {
+    display: none;
+  }
+  .deck {
+    height: max(440px, min(590px, calc(100dvh - 268px)));
+  }
+  .deck-card {
+    height: calc(100% - 28px);
+  }
+  .deck-foot {
+    margin-top: 0;
+  }
+  .card-foot {
+    grid-template-columns: 1fr 1.4fr;
+    padding: 12px 14px 14px;
+  }
+  .card-foot .btn {
+    padding: 0 12px;
+  }
+  .keys {
+    display: none;
+  }
+}
+@media (hover: none) {
+  .keys {
+    display: none;
   }
 }
 </style>

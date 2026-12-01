@@ -1,41 +1,77 @@
 /*
- * Design tokens. Colors come from the team's palette boards in documentation/colors.png
- * (vibrant blue, warm yellow, orange-red, lavender, deep green on off-white); fonts follow
- * documentation/typography.png (a bold condensed display face with a plain sans for text).
+ * Eggshell design tokens. Warm paper surfaces, hairline borders, whisper-light headlines and
+ * black pill buttons. Color is kept for the people: each person's avatar is a soft orb
+ * blended from the team palette (documentation/colors.png), and stickers and the ribbon use
+ * the same colors. Interface chrome stays almost entirely black, white and warm gray.
  */
 :root {
-  --color-bg: #faf8f2;
-  --color-surface: #ffffff;
-  --color-text: #1c1a17;
-  --color-text-muted: #5c5750;
-  --color-border: #e4dfd4;
+  /* Surfaces, from the page up */
+  --canvas: #fdfcfc; /* page */
+  --band: #f5f3f1; /* quiet panels and section bands */
+  --plate: #ebe8e4; /* icon plates, pressed states */
+  --line: #ebe8e4; /* hairlines */
+  --line-strong: #dedad4; /* input and outline-button borders */
 
-  --color-accent: #1f3fbf; /* vibrant blue: primary actions, links */
-  --color-yellow: #f2c94c;
-  --color-orange: #e8552e;
-  --color-lavender: #d59bd6;
-  --color-green: #3e6b2f;
-  --color-danger: #c73a3a;
+  /* Text */
+  --ink: #000000; /* headings, primary text, filled buttons */
+  --text: #44403b; /* body */
+  --muted: #777169; /* secondary */
+  --faint: #a59f97; /* captions, placeholders */
 
-  --font-display: "Anton", "Arial Narrow", sans-serif;
-  --font-body: "DM Sans", system-ui, sans-serif;
+  /* The team palette, used inside visuals only (avatars, stickers, ribbon) */
+  --spark-cobalt: #1f3fbf;
+  --spark-flame: #e8552e;
+  --spark-lavender: #d59bd6;
+  --spark-sun: #f2c94c;
+  --spark-sky: #afcfe6;
+  --spark-ribbon: #5a86f7;
+
+  /* Meaning */
+  --danger: #b42318;
+  --danger-tint: #fdecea;
+  --success: #2f6b2f;
+  --success-tint: #e6f0e1;
+  --notice: #7a5a00;
+  --notice-tint: #fbf0cc;
+
+  --font-display: "Geist", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-xs: 0.8125rem;
-  --text-sm: 0.9375rem;
-  --text-md: 1rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.75rem;
-  --text-2xl: 2.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.625rem;
+  --text-2xl: 2.5rem;
+  --text-hero: clamp(2.6rem, 5.4vw, 4.25rem);
 
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-10: 40px;
   --space-12: 48px;
+  --space-16: 64px;
 
-  --radius-sm: 8px;
-  --radius-md: 14px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-card: 20px;
   --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* Near-invisible elevation: a 1px edge plus a soft fall-off */
+  --shadow-card: rgba(0, 0, 0, 0.4) 0 0 1px, rgba(0, 0, 0, 0.04) 0 1px 1px, rgba(0, 0, 0, 0.05) 0 4px 10px;
+  --shadow-lift: rgba(0, 0, 0, 0.4) 0 0 1px, rgba(0, 0, 0, 0.07) 0 14px 32px;
+  --shadow-float: rgba(0, 0, 0, 0.35) 0 0 1px, rgba(0, 0, 0, 0.12) 0 24px 48px -12px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --dur-fast: 140ms;
+  --dur: 280ms;
+
+  --bottom-nav-height: 76px;
 }

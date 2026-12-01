@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { X } from "lucide-vue-next";
 
 const props = defineProps<{ id: string; label: string; hint?: string; placeholder?: string }>();
 const model = defineModel<string[]>({ required: true });
@@ -27,9 +28,9 @@ function onKey(event: KeyboardEvent) {
   <div class="field">
     <label :for="props.id">{{ label }}</label>
     <div v-if="model.length" class="row wrap" role="list">
-      <span v-for="entry in model" :key="entry" class="chip" role="listitem">
+      <span v-for="entry in model" :key="entry" class="tag" role="listitem">
         {{ entry }}
-        <button type="button" :aria-label="`Remove ${entry}`" @click="remove(entry)">×</button>
+        <button type="button" :aria-label="`Remove ${entry}`" @click="remove(entry)"><X :size="13" aria-hidden="true" /></button>
       </span>
     </div>
     <input :id="props.id" v-model="draft" type="text" :placeholder="placeholder ?? 'Type, then press Enter'" @keydown="onKey" @blur="add" />

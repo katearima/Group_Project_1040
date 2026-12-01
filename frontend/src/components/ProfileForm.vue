@@ -2,6 +2,7 @@
 import { reactive, ref } from "vue";
 import { api } from "../api/client.ts";
 import { call } from "../state/session.ts";
+import { Hammer, Layers, Lightbulb } from "lucide-vue-next";
 import TagInput from "./TagInput.vue";
 
 export interface ProfileData {
@@ -23,6 +24,12 @@ const props = defineProps<{ initial: ProfileData | null }>();
 const emit = defineEmits<{ saved: [] }>();
 
 const creating = props.initial === null;
+
+const ROLES = [
+  { value: "BUILDER", label: "Builder", note: "Looking for a startup to join", icon: Hammer },
+  { value: "FOUNDER", label: "Founder", note: "Looking for teammates", icon: Lightbulb },
+  { value: "BOTH", label: "Both", note: "Building something and open to joining", icon: Layers },
+] as const;
 const form = reactive<ProfileData>(
   props.initial
     ? { ...props.initial, skills: [...props.initial.skills], interests: [...props.initial.interests] }
@@ -90,10 +97,15 @@ async function save() {
 <template>
   <form class="stack" @submit.prevent="save">
     <fieldset v-if="creating" class="role">
-      <legend class="label">I am a…</legend>
-      <label><input v-model="form.role" type="radio" value="BUILDER" /> Builder <small>looking for a startup to join</small></label>
-      <label><input v-model="form.role" type="radio" value="FOUNDER" /> Founder <small>looking for teammates</small></label>
-      <label><input v-model="form.role" type="radio" value="BOTH" /> Both</label>
+      <legend>I am a…</legend>
+      <div class="roles">
+        <label v-for="option in ROLES" :key="option.value" class="role-card" :class="{ on: form.role === option.value }">
+          <input v-model="form.role" class="visually-hidden" type="radio" name="role" :value="option.value" />
+          <component :is="option.icon" :size="22" aria-hidden="true" />
+          <span class="role-name">{{ option.label }}</span>
+          <small>{{ option.note }}</small>
+        </label>
+      </div>
       <span class="hint">You can't change this later.</span>
     </fieldset>
 
@@ -120,8 +132,9 @@ async function save() {
     <TagInput id="pf-interests" v-model="form.interests" label="Interests" hint="Industries or problems you care about." />
 
     <div class="field">
-      <label for="pf-exp">Experience</label>
-      <textarea id="pf-exp" v-model="form.experience" placeholder="Past projects, jobs or classes that show what you can do."></textarea>
+      <label for="pf-exp">Experience and projects</label>
+      <textarea id="pf-exp" v-model="form.experience" placeholder="Dorm energy dashboard: live power use for 12 dorms&#10;TA for a web programming class"></textarea>
+      <span class="hint">One item per line. Each line shows as its own entry on your profile, so list what you've built or worked on.</span>
     </div>
 
     <div class="grid2">
@@ -166,14 +179,62 @@ async function save() {
 
 <style scoped>
 .role {
-  border: 1.5px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 0;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
 }
-.role small {
-  color: var(--color-text-muted);
+.role legend {
+  margin-bottom: var(--space-2);
+  font-weight: 500;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+@media (max-width: 600px) {
+  .roles {
+    grid-template-columns: 1fr;
+  }
+}
+.role-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    box-shadow var(--dur-fast) ease,
+    background var(--dur-fast) ease,
+    transform 0.25s var(--ease-spring);
+}
+.role-card:hover {
+  background: var(--band);
+}
+.role-card.on {
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 1.5px var(--ink), var(--shadow-card);
+  transform: translateY(-2px);
+}
+.role-card:has(input:focus-visible) {
+  outline: 2px solid var(--spark-cobalt);
+  outline-offset: 2px;
+}
+.role-name {
+  margin-top: var(--space-1);
+  font-weight: 600;
+}
+.role-card small {
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 </style>

@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
+import { Heart, MessageCircle, X } from "lucide-vue-next";
 import { api } from "../api/client.ts";
-import { call } from "../state/session.ts";
+import { call, useSession } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
+import { openChatWith } from "../state/chats.ts";
+import { loadProfile, nameOf, profileOf, ROLE_LABEL } from "../state/profiles.ts";
 import { usePolling } from "../state/polling.ts";
 import { useToast } from "../state/toast.ts";
 import Avatar from "../components/Avatar.vue";
+import EmptyTiles from "../components/EmptyTiles.vue";
+import MatchMoment from "../components/MatchMoment.vue";
+import ProfileSheet from "../components/ProfileSheet.vue";
 
 interface Person {
   user: string;
@@ -13,6 +19,7 @@ interface Person {
 
 const { go } = useNav();
 const { show } = useToast();
+const { state } = useSession();
 
 const incoming = ref<Person[]>([]);
 const matches = ref<Person[]>([]);
@@ -20,6 +27,9 @@ const loaded = ref(false);
 const error = ref<string | null>(null);
 const confirming = ref<string | null>(null);
 const working = ref<string | null>(null);
+const matchWith = ref<string | null>(null);
+const viewing = ref<string | null>(null);
+const sheet = ref<InstanceType<typeof ProfileSheet> | null>(null);
 
 async function refresh() {
   const [interested, matched] = await Promise.all([
@@ -35,6 +45,20 @@ async function refresh() {
 }
 usePolling(refresh, 8000);
 
+// Names and pitches come from each person's public profile.
+watch(
+  () => [...incoming.value, ...matches.value].map((each) => each.user),
+  (users) => users.forEach((user) => void loadProfile(user)),
+);
+
+/** One line under each name: a founder's pitch, otherwise their role and school. */
+function summary(user: string): string {
+  const profile = profileOf(user);
+  if (!profile || profile === "missing") return "";
+  if (profile.startupPitch) return profile.startupPitch;
+  return `${ROLE_LABEL[profile.role]}, ${profile.university}`;
+}
+
 async function respond(user: string, accept: boolean) {
   working.value = user;
   const result = accept
@@ -42,18 +66,22 @@ async function respond(user: string, accept: boolean) {
     : await call("/matching/pass", (session) => api.matching.pass({ session, other: user }));
   working.value = null;
   if (!result.ok) show(result.message, "error");
-  else if (accept) show(`It's a match with ${user}!`);
-  else show(`You passed on ${user}.`);
+  else if (accept && (result.data as { matched?: boolean }).matched) matchWith.value = user;
+  else if (accept) show(`Interest sent to ${nameOf(user)}.`);
+  else show(`You passed on ${nameOf(user)}.`);
   await refresh();
 }
 
-async function message(user: string) {
-  const result = await call<{ conversations: { conversation: string; other: string }[] }>("/chats/list", (session) =>
-    api.chats.list({ session }),
-  );
-  const found = result.ok ? result.data.conversations.find((each) => each.other === user) : undefined;
-  if (found) go("messages", found.conversation);
-  else go("messages");
+/** Answer from inside the profile sheet: close it first so the match moment has the stage. */
+function respondFromSheet(user: string, accept: boolean) {
+  sheet.value?.close();
+  setTimeout(() => void respond(user, accept), 280);
+}
+
+async function messageMatch() {
+  const user = matchWith.value;
+  matchWith.value = null;
+  if (user) await openChatWith(user);
 }
 
 async function unmatch(user: string) {
@@ -61,7 +89,7 @@ async function unmatch(user: string) {
   const result = await call("/matching/unmatch", (session) => api.matching.unmatch({ session, other: user }));
   working.value = null;
   confirming.value = null;
-  if (result.ok) show(`You unmatched with ${user}. The conversation is closed.`);
+  if (result.ok) show(`You unmatched with ${nameOf(user)}. The conversation is closed.`);
   else show(result.message, "error");
   await refresh();
 }
@@ -69,76 +97,194 @@ async function unmatch(user: string) {
 
 <template>
   <main class="page">
-    <h1>Matches</h1>
-    <p class="lead">Say yes to people who are interested in you, and talk to your matches.</p>
+    <header class="page-head">
+      <h1>Matches</h1>
+      <p>Answer people who are interested in you, and talk to your matches. Select anyone to read their full profile.</p>
+    </header>
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <p v-else-if="!loaded" class="muted" role="status">Loading…</p>
+    <div v-else-if="!loaded" class="stack" aria-busy="true">
+      <div class="skeleton" style="height: 74px; border-radius: 20px"></div>
+      <div class="skeleton" style="height: 74px; border-radius: 20px"></div>
+    </div>
 
     <template v-else>
-      <h2 class="section-title first">Interested in you <span class="badge">{{ incoming.length }}</span></h2>
-      <div v-if="incoming.length === 0" class="empty">
-        <strong>No one yet</strong>
-        <p>When someone shows interest in you, they'll appear here.</p>
-      </div>
-      <ul v-else class="list">
-        <li v-for="person in incoming" :key="person.user" class="card person">
-          <Avatar :username="person.user" />
-          <strong class="who">{{ person.user }}</strong>
-          <button class="btn secondary small" type="button" :disabled="working === person.user" @click="respond(person.user, false)">Pass</button>
-          <button class="btn small" type="button" :disabled="working === person.user" @click="respond(person.user, true)">Show interest back</button>
-        </li>
-      </ul>
+      <section class="block" aria-labelledby="incoming-title">
+        <h2 id="incoming-title" class="section-title first">
+          Interested in you <span class="count" :class="{ soft: incoming.length === 0 }">{{ incoming.length }}</span>
+        </h2>
+        <p v-if="incoming.length === 0" class="quiet">No one yet. When someone shows interest in you, they'll appear here.</p>
+        <TransitionGroup v-else tag="ul" name="row" class="rows">
+          <li v-for="(person, index) in incoming" :key="person.user" class="rise" :style="{ '--i': index }">
+            <button type="button" class="who" @click="viewing = person.user">
+              <Avatar :username="person.user" :size="44" />
+              <span class="text">
+                <b>{{ nameOf(person.user) }}</b>
+                <small>{{ summary(person.user) || "Wants to build with you" }}</small>
+              </span>
+            </button>
+            <span class="actions">
+              <button class="btn quiet small" type="button" :disabled="working === person.user" :aria-label="`Pass on ${nameOf(person.user)}`" @click="respond(person.user, false)">
+                <X :size="15" aria-hidden="true" /> Pass
+              </button>
+              <button class="btn small" type="button" :disabled="working === person.user" @click="respond(person.user, true)">
+                <Heart :size="15" aria-hidden="true" /> Show interest back
+              </button>
+            </span>
+          </li>
+        </TransitionGroup>
+      </section>
 
-      <h2 class="section-title">Your matches <span class="badge">{{ matches.length }}</span></h2>
-      <div v-if="matches.length === 0" class="empty">
-        <strong>No matches yet</strong>
-        <p>A match happens when you both show interest. Check Discover for people to start with.</p>
-        <button class="btn secondary" type="button" @click="go('discover')">Go to Discover</button>
-      </div>
-      <ul v-else class="list">
-        <li v-for="person in matches" :key="person.user" class="card person">
-          <Avatar :username="person.user" />
-          <strong class="who">{{ person.user }}</strong>
-          <template v-if="confirming === person.user">
-            <span class="muted ask">Unmatch? This closes your conversation.</span>
-            <button class="btn secondary small" type="button" @click="confirming = null">Keep</button>
-            <button class="btn danger small" type="button" :disabled="working === person.user" @click="unmatch(person.user)">Unmatch</button>
-          </template>
-          <template v-else>
-            <button class="btn danger small" type="button" @click="confirming = person.user">Unmatch</button>
-            <button class="btn small" type="button" @click="message(person.user)">Message</button>
-          </template>
-        </li>
-      </ul>
+      <section class="block" aria-labelledby="matches-title">
+        <h2 id="matches-title" class="section-title">
+          Your matches <span class="count soft">{{ matches.length }}</span>
+        </h2>
+        <div v-if="matches.length === 0" class="empty">
+          <EmptyTiles :names="['jo', 'lu', 'pia']" />
+          <strong>No matches yet</strong>
+          <p>A match happens when you both show interest. Discover is the place to start.</p>
+          <button class="btn quiet" type="button" @click="go('discover')">Go to Discover</button>
+        </div>
+        <TransitionGroup v-else tag="ul" name="row" class="rows">
+          <li v-for="(person, index) in matches" :key="person.user" class="rise" :class="{ confirming: confirming === person.user }" :style="{ '--i': index + incoming.length }">
+            <button type="button" class="who" @click="viewing = person.user">
+              <Avatar :username="person.user" :size="44" />
+              <span class="text">
+                <b>{{ nameOf(person.user) }}</b>
+                <small>{{ confirming === person.user ? "Unmatching closes your conversation." : summary(person.user) || "Matched" }}</small>
+              </span>
+            </button>
+            <span class="actions">
+              <template v-if="confirming === person.user">
+                <button class="btn quiet small" type="button" @click="confirming = null">Keep</button>
+                <button class="btn danger small" type="button" :disabled="working === person.user" @click="unmatch(person.user)">Unmatch</button>
+              </template>
+              <template v-else>
+                <button class="btn ghost small" type="button" @click="confirming = person.user">Unmatch</button>
+                <button class="btn small" type="button" @click="openChatWith(person.user)">
+                  <MessageCircle :size="15" aria-hidden="true" /> Message
+                </button>
+              </template>
+            </span>
+          </li>
+        </TransitionGroup>
+      </section>
     </template>
+
+    <ProfileSheet
+      v-if="viewing"
+      ref="sheet"
+      :user="viewing"
+      :interested="incoming.some((each) => each.user === viewing)"
+      @close="viewing = null"
+    >
+      <template v-if="incoming.some((each) => each.user === viewing)">
+        <button class="btn quiet large" type="button" @click="respondFromSheet(viewing!, false)"><X :size="17" aria-hidden="true" /> Pass</button>
+        <button class="btn large" type="button" @click="respondFromSheet(viewing!, true)"><Heart :size="17" aria-hidden="true" /> Show interest back</button>
+      </template>
+      <template v-else-if="matches.some((each) => each.user === viewing)">
+        <span></span>
+        <button class="btn large" type="button" @click="openChatWith(viewing!)"><MessageCircle :size="17" aria-hidden="true" /> Message</button>
+      </template>
+    </ProfileSheet>
+
+    <MatchMoment
+      v-if="matchWith"
+      :me="state.username ?? '?'"
+      :other="matchWith"
+      :other-name="nameOf(matchWith)"
+      @close="matchWith = null"
+      @message="messageMatch"
+    />
   </main>
 </template>
 
 <style scoped>
+.page {
+  max-width: 880px;
+}
 .section-title.first {
   margin-top: 0;
 }
-.list {
-  list-style: none;
-  padding: 0;
+.quiet {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+  background: var(--band);
+  color: var(--muted);
 }
-.person {
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--canvas);
+}
+.rows li {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
   flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  padding: 14px 18px;
+  transition: background var(--dur-fast) ease;
+}
+.rows li + li {
+  border-top: 1px solid var(--line);
+}
+.rows li.confirming {
+  background: var(--danger-tint);
 }
 .who {
   flex: 1;
-  font-size: var(--text-lg);
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
 }
-.ask {
+.text {
+  min-width: 0;
+}
+.text b {
+  display: block;
+  font-weight: 500;
+}
+.who:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.text small {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--muted);
   font-size: var(--text-sm);
+}
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.row-leave-active {
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s ease;
+}
+.row-leave-to {
+  opacity: 0;
+  transform: translateX(-24px);
+}
+@media (max-width: 560px) {
+  .actions {
+    width: 100%;
+    padding-left: 58px;
+  }
 }
 </style>

@@ -35,6 +35,9 @@ const messages: Record<string, Record<string, string>> = {
     NOT_FOUND: "Create your profile first.",
     INVALID_REQUEST: "Some profile details are invalid. Check them and try again.",
   },
+  "/profiles/view": {
+    NOT_FOUND: "This person hasn't published a profile.",
+  },
   "/recommendations/set-preferences": {
     INVALID_REQUEST: "Distance and hours must be zero or more, and preferences can't be blank.",
     NOT_FOUND: "Create your profile before setting preferences.",

@@ -1116,6 +1116,51 @@ then
   RequestBoundary.respond (error: "NO_PROFILE", requestId)
 ```
 
+### Profiles.Reads.View
+
+Authored path: `Profiles.Reads.View`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 121.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 132.
+
+```reaction
+when RequestBoundary.request (other, path: "/profiles/view", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Profiles.Reads.View:not-public#2
+
+Authored path: `Profiles.Reads.View`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 121.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 132.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
+where
+  earlier, RequestBoundary.request (other, path: "/profiles/view", requestId, session)
+  no ProfileSetting._getProfile (user: other) has (visible: true)
+then
+  RequestBoundary.respond (error: "PROFILE_NOT_PUBLIC", requestId)
+```
+
+### Profiles.Reads.View:visible#2
+
+Authored path: `Profiles.Reads.View`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 121.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 132.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
+where
+  earlier, RequestBoundary.request (other, path: "/profiles/view", requestId, session)
+  ProfileSetting._getProfile (user: other) has (availability, experience, graduationYear, interests, major, name, role, skills, university, visible: true)
+  whether ProfileSetting._getProfile (user: other) has (startupPitch)
+then
+  RequestBoundary.respond (availability, experience, graduationYear, interests, major, name, requestId, role, skills, startupPitch, university, user: other)
+```
+
 ### Profiles.Refreshing.RefreshOnPitch
 
 Authored path: `Profiles.Refreshing.RefreshOnPitch`.
@@ -1711,6 +1756,7 @@ not listed here have no explicit input contract.
 - `/profiles/publish` — fills `session` with "" when absent
 - `/profiles/set-pitch` — requires `pitch`; fills `session` with "" when absent
 - `/profiles/update` — requires `name`, `university`, `major`, `graduationYear`, `skills`, `experience`, `interests`, `location`, `latitude`, `longitude`, `availability`; fills `session` with "" when absent
+- `/profiles/view` — requires `other`; fills `session` with "" when absent
 - `/recommendations/feed` — fills `session` with "" when absent
 - `/recommendations/preferences` — fills `session` with "" when absent
 - `/recommendations/set-preferences` — requires `skills`, `interests`, `universities`; fills `availability` with null when absent; fills `distance` with null when absent; fills `session` with "" when absent

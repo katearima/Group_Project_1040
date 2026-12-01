@@ -11,6 +11,7 @@
   "dependencies": {
     "@mit-sdg/sync-engine": "1.1.0",
     "@mit-sdg/sync-engine-http": "1.1.0",
+    "lucide-vue-next": "^1.0.0",
     "vue": "^3.5.43"
   },
   "devDependencies": {
@@ -21,5 +22,5 @@
     "vite": "^8.3.2",
     "vue-tsc": "^3.3.12"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.4.2"
 }

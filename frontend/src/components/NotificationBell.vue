@@ -5,6 +5,7 @@ import { call } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
 import { ago } from "../state/format.ts";
 import { usePolling } from "../state/polling.ts";
+import { Bell, X } from "lucide-vue-next";
 
 interface Note {
   notification: string;
@@ -53,38 +54,59 @@ async function dismiss(note: Note) {
   await refresh();
 }
 
+function onKey(event: KeyboardEvent) {
+  if (event.key === "Escape") open.value = false;
+}
+
 function outside(event: MouseEvent) {
   if (open.value && root.value && !root.value.contains(event.target as Node)) open.value = false;
 }
-onMounted(() => document.addEventListener("click", outside));
-onUnmounted(() => document.removeEventListener("click", outside));
+onMounted(() => {
+  document.addEventListener("click", outside);
+  document.addEventListener("keydown", onKey);
+});
+onUnmounted(() => {
+  document.removeEventListener("click", outside);
+  document.removeEventListener("keydown", onKey);
+});
 </script>
 
 <template>
   <div ref="root" class="bell">
     <button
       type="button"
-      class="btn secondary small"
+      class="icon-btn"
+      :class="{ active: open }"
       :aria-expanded="open"
       aria-haspopup="true"
+      :aria-label="unread() > 0 ? `Notifications, ${unread()} unread` : 'Notifications'"
+      title="Notifications"
       @click="open = !open"
     >
-      Notifications
-      <span v-if="unread() > 0" class="count" :aria-label="`${unread()} unread`">{{ unread() }}</span>
+      <Bell :size="18" aria-hidden="true" />
+      <span v-if="unread() > 0" class="badge" aria-hidden="true">{{ unread() > 9 ? "9+" : unread() }}</span>
     </button>
-    <div v-if="open" class="panel card" role="region" aria-label="Notifications">
-      <p v-if="error" class="alert" role="alert">{{ error }}</p>
-      <p v-if="notes.length === 0" class="muted empty-note">Nothing yet. New interest, matches and messages show up here.</p>
-      <ul v-else>
-        <li v-for="note in notes" :key="note.notification" :class="{ unread: note.status === 'UNREAD' }">
-          <button type="button" class="open" @click="openNote(note)">
-            <span class="msg">{{ note.message }}</span>
-            <span class="time">{{ ago(note.createdAt) }}</span>
-          </button>
-          <button type="button" class="x" :aria-label="`Dismiss: ${note.message}`" @click="dismiss(note)">×</button>
-        </li>
-      </ul>
-    </div>
+    <Transition name="pop">
+      <div v-if="open" class="panel" role="region" aria-label="Notifications">
+        <header class="head">
+          <h2>Notifications</h2>
+          <span v-if="unread() > 0" class="count">{{ unread() }}</span>
+        </header>
+        <p v-if="error" class="alert" role="alert">{{ error }}</p>
+        <p v-if="notes.length === 0" class="muted empty-note">Nothing yet. New interest, matches and messages show up here.</p>
+        <ul v-else>
+          <li v-for="note in notes" :key="note.notification" :class="{ unread: note.status === 'UNREAD' }">
+            <button type="button" class="open" @click="openNote(note)">
+              <span class="msg">{{ note.message }}</span>
+              <span class="time mono">{{ ago(note.createdAt) }}</span>
+            </button>
+            <button type="button" class="x" :aria-label="`Dismiss: ${note.message}`" @click="dismiss(note)">
+              <X :size="15" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -92,71 +114,133 @@ onUnmounted(() => document.removeEventListener("click", outside));
 .bell {
   position: relative;
 }
-.count {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--color-orange);
+.icon-btn.active {
+  background: var(--band);
+}
+.badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 0 2px var(--canvas);
+  background: var(--spark-flame);
   color: #fff;
-  font-size: var(--text-xs);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  display: inline-grid;
+  place-items: center;
 }
 .panel {
   position: absolute;
   right: 0;
-  top: calc(100% + 8px);
-  width: min(340px, 90vw);
-  padding: var(--space-3);
-  z-index: 20;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+  top: calc(100% + 10px);
+  z-index: 40;
+  width: min(360px, calc(100vw - 24px));
+  padding: var(--space-2);
+  background: var(--canvas);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-float);
+  transform-origin: top right;
+}
+@media (max-width: 720px) {
+  .panel {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+  }
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
 }
 ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 340px;
+  max-height: 360px;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 li {
   display: flex;
   align-items: stretch;
   border-radius: var(--radius-sm);
+  transition: background var(--dur-fast) ease;
 }
+li:hover,
 li.unread {
-  background: #eef1fc;
+  background: var(--band);
 }
 .open {
+  position: relative;
   flex: 1;
-  text-align: left;
-  border: 0;
-  background: none;
-  padding: var(--space-3);
-  cursor: pointer;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+li.unread .open::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 19px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--spark-flame);
 }
 .msg {
-  font-weight: 500;
+  font-size: var(--text-sm);
 }
 li.unread .msg {
-  font-weight: 700;
+  font-weight: 600;
 }
 .time {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--muted);
 }
 .x {
-  border: 0;
-  background: none;
+  display: inline-grid;
+  place-items: center;
   padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--faint);
   cursor: pointer;
-  color: var(--color-text-muted);
-  font-size: var(--text-lg);
+}
+.x:hover {
+  color: var(--ink);
 }
 .empty-note {
-  margin: var(--space-2);
+  margin: var(--space-2) var(--space-3) var(--space-3);
+  font-size: var(--text-sm);
+}
+.pop-enter-active,
+.pop-leave-active {
+  transition:
+    opacity var(--dur-fast) ease,
+    transform 0.2s var(--ease-out);
+}
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
 }
 </style>
