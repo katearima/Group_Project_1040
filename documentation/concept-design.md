@@ -48,7 +48,7 @@ state
     a visible Flag
 
   Rule: A user has at most one profile.
-  Rule: A user has exactly one role, which never changes; BOTH means founder and builder at once.
+  Rule: A user has exactly one role; BOTH means founder and builder at once. A FOUNDER or BUILDER may later become BOTH, but a role never narrows.
   Rule: Only profiles with role FOUNDER or BOTH can have startup pitches.
   Rule: Availability cannot be negative.
   Rule: Graduation year is a positive whole number.
@@ -105,6 +105,21 @@ setStartupPitch(user: User, pitch: String)
     set startupPitch to pitch
 ```
 
+**becomeBoth**
+
+```text
+becomeBoth(user: User, pitch: String)
+  where user has a profile with role FOUNDER
+  then
+    set role to BOTH, keeping the existing startupPitch
+  where user has a profile with role BUILDER
+  and pitch is nonempty
+  then
+    set role to BOTH and startupPitch to pitch
+```
+
+A builder must supply a startup pitch in the same step, so a published profile stays complete. Becoming BOTH widens who the user is complementary to, so their recommendations are refreshed.
+
 **updateProfile**
 
 ```text
@@ -120,7 +135,7 @@ updateProfile(user: User, information: ProfileData)
     keep the owner, role, startupPitch, and visibility unchanged
 ```
 
-Here, `ProfileData` is a value containing `name: String`, `university: String`, `major: String`, `graduationYear: Number`, `skills: set of String`, `experience: String`, `interests: set of String`, `location: String`, `latitude: Number`, and `longitude: Number`. All these fields are supplied when updating a profile. It does not include owner, role, startup pitch, preferences, or visibility. Startup pitches are changed only through `setStartupPitch`.
+Here, `ProfileData` is a value containing `name: String`, `university: String`, `major: String`, `graduationYear: Number`, `skills: set of String`, `experience: String`, `interests: set of String`, `location: String`, `latitude: Number`, and `longitude: Number`. All these fields are supplied when updating a profile. It does not include owner, role, startup pitch, preferences, or visibility. Startup pitches are changed only through `setStartupPitch` and `becomeBoth`.
 
 **publishProfile**
 
@@ -678,6 +693,41 @@ _getMessages(
 Returns all messages in the conversation, ordered from oldest to newest, if the user is a participant. Returns no results if the conversation does not exist, has no messages, or the user is not a participant, including an unknown user. Messages sent at the same time may appear in any order.
 
 Participants can still view previous messages after a conversation is closed, but they cannot send new ones.
+
+## 6. Portraying
+
+### Purpose
+
+Let each person choose how they are pictured to others: one human emoji, in the gender and skin tone they pick, on a solid color circle. A portrait stands in for a photo without revealing what anyone looks like.
+
+### Operational Principle
+
+Keti has no portrait yet, so others see a default picture (her initial on a color). She picks a woman technologist with a medium skin tone on pale blue, and everyone now sees that. Bumba tries a laughing face and a couple with a heart; both are refused, because only single people can be portraits.
+
+### State
+
+```text
+a set of Portraits with
+  a unique owner User
+  an emoji PortraitEmoji
+  a color PortraitColor
+
+  Rule: The portrait catalogue includes only single human figures, shown as a portrait or full body (people, professions, gestures such as facepalming, activities such as climbing), in every gender form and skin tone. It excludes smileys and other faces, body parts, groups such as couples and families, and non-human figures such as zombies and fairies.
+  Rule: The color comes from a fixed palette.
+```
+
+### Actions
+
+```text
+setPortrait(user: User, emoji: PortraitEmoji, color: PortraitColor)
+  where emoji is in the catalogue and color is in the palette
+  then
+    set user's portrait to emoji and color, replacing any earlier one
+```
+
+### Queries
+
+`_getPortrait(user)` returns the user's emoji and color, or nothing when they have not chosen one. Any signed-in user can read anyone's portrait, and a portrait does not require a profile.
 
 ---
 

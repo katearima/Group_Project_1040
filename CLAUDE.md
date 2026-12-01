@@ -43,14 +43,21 @@ Run `bun install` in `frontend/` too. `bun run check` also type-checks the front
   `/api/...` on the page's own origin; the dev server forwards `/api` to :8080 unchanged.
   The look is "Eggshell" (`src/styles/tokens.css`): warm paper surfaces, hairlines, Geist
   300 headlines, Inter body, Geist Mono labels, black pill buttons. Strong color appears only
-  in visuals: each person's orb avatar (`src/state/identity.ts`, team palette from
-  `documentation/colors.png`), stickers (`Sticker.vue`), the sign-in ribbon and marquee.
+  in visuals: each person's avatar, stickers (`Sticker.vue`), the sign-in ribbon and marquee.
+  Avatars (`src/components/Avatar.vue`) show the person's chosen emoji on its color circle
+  (Portraying), or their orb with an initial (`src/state/identity.ts`, team palette from
+  `documentation/colors.png`) until they choose one. `src/state/portraits.ts` fetches each
+  username's portrait once per page load; the picker is `src/components/AvatarPicker.vue` on
+  the Profile tab. The emoji catalogue and palette live in `src/concepts/portraits.ts`,
+  imported by both the concept and the frontend (allowed in `frontend/vite.config.ts`
+  `server.fs.allow` and `tsconfig.app.json`).
   Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile), shared pieces in
   `src/components/`, and state in `src/state/` (session in `localStorage`, hash navigation,
   polling, toasts, `profiles.ts` caching `/profiles/view` per visit, `chats.ts` finding a
   match's conversation by username). `PersonProfile.vue` is the scrolling profile (shrinking
   header, progress line, sections that slide in) used by the Discover deck, `ProfileSheet.vue`
-  and the Profile page's "How others see you" preview. Discover is a deck: drag left or press ←
+  (someone else's profile, opened from Matches and Messages) and the Profile page's "How
+  others see you" preview. Discover is a deck: drag left or press ←
   to skip (skips last for the visit; passing from recommendations is deferred), Show interest
   is button-only, and people you showed interest in are hidden through `localStorage` until
   Reactions 4 and 5 exist. Icons come from `lucide-vue-next`. All motion respects
@@ -61,23 +68,26 @@ Run `bun install` in `frontend/` too. `bun run check` also type-checks the front
 ## Status (as of 2026-11-23)
 
 Implemented: MutualMatching, Notifying, Authenticating, Sessioning, ProfileSetting,
-Recommending, Chatting. Endpoints:
+Recommending, Chatting, Portraying. Endpoints:
 
 - `/accounts/register`, `/accounts/sign-in`, `/accounts/sign-out`
 - `/matching/show-interest`, `/matching/pass`, `/matching/unmatch`,
   `/matching/interested-in-you`, `/matching/matches`
 - `/notifications/list`, `/notifications/unread`, `/notifications/mark-read`,
   `/notifications/dismiss`
-- `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/publish`,
-  `/profiles/mine`, `/profiles/view` (another person's visible profile without location or
-  coordinates; hidden and missing both answer `PROFILE_NOT_PUBLIC`)
+- `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/become-both`, `/profiles/publish`,
+  `/profiles/mine`, `/profiles/view` (another person's visible profile, with the location name
+  but never coordinates; hidden and missing both answer `NO_PROFILE`)
 - `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`
 - `/chats/list`, `/chats/messages`, `/chats/send`
+- `/avatars/set`, `/avatars/get`
 
 Reactions 1 and 2 (create/update recommendations) are internal reactions in the
 `Refreshing` groups of `src/compositions/Profiles.ts` and `Recommendations.ts`; triggering
 endpoints answer after the flow settles (`.afterFlowSettles()`), because an endpoint-owned
-fan-out never answers when the candidate read is empty. Profiles carry an
+fan-out never answers when the candidate read is empty. Becoming BOTH (`becomeBoth`, the only
+role change: FOUNDER or BUILDER to BOTH, never back; a builder supplies a pitch in the same
+step) triggers the same refresh. Profiles carry an
 `availability` (hours/week) field. Work item:
 `.sync-engine/work/recommending/`.
 
@@ -103,7 +113,7 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
 ## Conventions and decisions
 
 - **Persistence.** Chatting stores its rows in MongoDB itself (`src/concepts/Chatting.ts`).
-  Authenticating, ProfileSetting, MutualMatching, Notifying and Recommending keep their logic
+  Authenticating, ProfileSetting, MutualMatching, Notifying, Recommending and Portraying keep their logic
   in memory and take an optional `persistence` (`src/persistence.ts`): after each change they
   save a snapshot of their whole state to one document in the `state` collection, and
   `openStores()` in `src/assembly.ts` loads it at startup (`src/main.ts` also flushes on

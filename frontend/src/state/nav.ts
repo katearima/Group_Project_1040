@@ -3,23 +3,26 @@ import { readonly, ref } from "vue";
 export type RouteName = "discover" | "matches" | "messages" | "profile";
 export interface Route {
   name: RouteName;
-  /** The conversation open in Messages, when there is one. */
+  /** The conversation open in Messages. */
   id?: string;
 }
 
 const NAMES: readonly RouteName[] = ["discover", "matches", "messages", "profile"];
 
 function parse(): Route {
-  const [name, id] = window.location.hash.replace(/^#\/?/, "").split("/");
-  return NAMES.includes(name as RouteName) ? { name: name as RouteName, id: id || undefined } : { name: "discover" };
+  const [name, raw] = window.location.hash.replace(/^#\/?/, "").split("/");
+  const id = raw ? decodeURIComponent(raw) : undefined;
+  return NAMES.includes(name as RouteName) ? { name: name as RouteName, id } : { name: "discover" };
 }
 
 const route = ref<Route>(parse());
-window.addEventListener("hashchange", () => (route.value = parse()));
+window.addEventListener("hashchange", () => {
+  route.value = parse();
+});
 
 /** Moves to a page by changing the URL hash, so the back button and a reload keep the place. */
 function go(name: RouteName, id?: string) {
-  window.location.hash = id ? `/${name}/${id}` : `/${name}`;
+  window.location.hash = id ? `/${name}/${encodeURIComponent(id)}` : `/${name}`;
 }
 
 /** Opens the page a notification's link points to (`/matches`, `/chats/<id>`, `/profile/<user>`). */

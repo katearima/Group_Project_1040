@@ -7,6 +7,7 @@ import { useNav } from "../state/nav.ts";
 import { useToast } from "../state/toast.ts";
 import { type PublicProfile, ROLE_LABEL } from "../state/profiles.ts";
 import Avatar from "../components/Avatar.vue";
+import AvatarPicker from "../components/AvatarPicker.vue";
 import PersonProfile from "../components/PersonProfile.vue";
 import PreferencesForm from "../components/PreferencesForm.vue";
 import ProfileForm, { type ProfileData } from "../components/ProfileForm.vue";
@@ -26,6 +27,10 @@ const pitch = ref("");
 const pitchError = ref<string | null>(null);
 const publishError = ref<string | null>(null);
 const busy = ref(false);
+/** Whether the "become both" confirmation is open, and the pitch a builder must add to confirm it. */
+const changingRole = ref(false);
+const rolePitch = ref("");
+const roleError = ref<string | null>(null);
 
 async function load() {
   const result = await call<Mine>("/profiles/mine", (session) => api.profiles.mine({ session }));
@@ -53,12 +58,11 @@ const missing = computed(() => {
   return list;
 });
 
-/** Your profile exactly as other people see it: no location, no coordinates. */
+/** Your profile exactly as other people see it: the location name, never the coordinates. */
 const preview = computed<PublicProfile | undefined>(() => {
   const profile = mine.value;
   if (!profile) return undefined;
   return {
-    user: state.username ?? "",
     role: profile.role,
     name: profile.name,
     university: profile.university,
@@ -67,6 +71,7 @@ const preview = computed<PublicProfile | undefined>(() => {
     skills: profile.skills,
     experience: profile.experience,
     interests: profile.interests,
+    location: profile.location,
     availability: profile.availability,
     startupPitch: profile.startupPitch,
   };
@@ -87,6 +92,27 @@ async function savePitch() {
     show("Pitch saved.");
     await load();
   } else pitchError.value = result.message;
+}
+
+function startRoleChange() {
+  changingRole.value = true;
+  rolePitch.value = "";
+  roleError.value = null;
+}
+
+/** Widens a founder or builder to both. A builder's pitch is saved in the same step. */
+async function becomeBoth() {
+  roleError.value = null;
+  busy.value = true;
+  const result = await call("/profiles/become-both", (session) =>
+    api.profiles["become-both"]({ session, pitch: mine.value?.role === "BUILDER" ? rolePitch.value : "" }),
+  );
+  busy.value = false;
+  if (result.ok) {
+    changingRole.value = false;
+    show("You're now both a founder and a builder. Your recommendations are updating.");
+    await load();
+  } else roleError.value = result.message;
 }
 
 async function publish() {
@@ -140,7 +166,7 @@ async function publish() {
               <h2>Details</h2>
               <p class="muted">
                 <span class="chip" :class="mine.visible ? 'good dot' : 'warn dot'">{{ mine.visible ? "Published" : "Draft" }}</span>
-                {{ ROLE_LABEL[mine.role] }}. Your location is only used for ranking and is never shown.
+                {{ ROLE_LABEL[mine.role] }}. Others see your location's name, never its exact coordinates.
               </p>
             </div>
             <button v-if="!editing" class="btn quiet small" type="button" @click="editing = true">
@@ -176,6 +202,49 @@ async function publish() {
           <div class="row">
             <button class="btn" type="button" :disabled="busy || !pitch.trim() || pitch === (mine.startupPitch ?? '')" @click="savePitch">Save pitch</button>
           </div>
+        </section>
+
+        <section v-if="mine.role !== 'BOTH'" class="card stack">
+          <template v-if="!changingRole">
+            <div class="section-head role-head">
+              <div>
+                <h2>{{ mine.role === "BUILDER" ? "Also a founder?" : "Also a builder?" }}</h2>
+                <p class="muted">
+                  {{ mine.role === "BUILDER" ? "Have a startup idea of your own?" : "Open to joining other startups too?" }}
+                  You can be both a founder and a builder.
+                </p>
+              </div>
+              <button class="btn quiet small" type="button" @click="startRoleChange">
+                {{ mine.role === "BUILDER" ? "Also become a founder" : "Also become a builder" }}
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <div>
+              <h2>Become a founder and a builder</h2>
+              <p class="muted">
+                You'll now be matched with both founders and builders. This change can't be undone.
+                <template v-if="mine.role === 'BUILDER'">As a founder you need a startup pitch, so add one to confirm.</template>
+              </p>
+            </div>
+            <div v-if="mine.role === 'BUILDER'" class="field">
+              <label for="role-pitch">Startup pitch: what are you building, and who do you need?</label>
+              <textarea id="role-pitch" v-model="rolePitch" placeholder="One or two sentences are enough."></textarea>
+            </div>
+            <p v-if="roleError" class="alert" role="alert">{{ roleError }}</p>
+            <div class="row">
+              <button class="btn quiet" type="button" :disabled="busy" @click="changingRole = false">Cancel</button>
+              <button class="btn" type="button" :disabled="busy || (mine.role === 'BUILDER' && !rolePitch.trim())" @click="becomeBoth">
+                Confirm
+              </button>
+            </div>
+          </template>
+        </section>
+
+        <section class="card">
+          <h2>Your avatar</h2>
+          <p class="muted">Pick the emoji people see next to your name. Until you do, you appear as your orb.</p>
+          <AvatarPicker />
         </section>
 
         <section class="card">
@@ -247,6 +316,9 @@ async function publish() {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+.role-head {
+  margin-bottom: 0;
 }
 .facts {
   display: grid;

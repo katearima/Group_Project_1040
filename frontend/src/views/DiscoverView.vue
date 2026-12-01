@@ -30,6 +30,7 @@ const interestedInMe = ref<Set<string>>(new Set());
 const loaded = ref(false);
 const error = ref<string | null>(null);
 const hasPublished = ref<boolean | null>(null);
+const publishing = ref(false);
 const working = ref(false);
 const matchWith = ref<string | null>(null);
 /** Which way the top card leaves, so the motion shows what happened to it. */
@@ -103,6 +104,24 @@ onMounted(async () => {
   hasPublished.value = mine.ok ? mine.data.visible : false;
 });
 usePolling(refresh, 10000);
+
+/**
+ * Publishes in one click when the profile is complete. Otherwise (no profile, or something missing) it opens
+ * the Profile page, which lists what to add, with the reason as a toast.
+ */
+async function publish() {
+  publishing.value = true;
+  const result = await call("/profiles/publish", (session) => api.profiles.publish({ session }));
+  publishing.value = false;
+  if (result.ok) {
+    hasPublished.value = true;
+    show("Your profile is live. Finding your first matches…");
+    await refresh();
+  } else {
+    show(result.message, "error");
+    if (result.error !== "UNAUTHORIZED") go("profile");
+  }
+}
 
 const deckEl = ref<HTMLElement | null>(null);
 /** Focus the new top card; the departing card is still in the DOM while it animates out. */
@@ -238,7 +257,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
       <template v-if="hasPublished === false">
         <strong>Publish your profile to get recommendations</strong>
         <p>Your queue fills in once your profile is live.</p>
-        <button class="btn" type="button" @click="go('profile')">Go to your profile</button>
+        <button class="btn" type="button" :disabled="publishing" @click="publish">{{ publishing ? "Publishing…" : "Publish profile" }}</button>
       </template>
       <template v-else>
         <strong>You're all caught up</strong>

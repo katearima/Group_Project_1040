@@ -129,6 +129,11 @@ const RefreshOnPitch = refreshAfter((user) =>
   ProfileSetting.setStartupPitch({ user } as any).responds({}),
 );
 
+/** Becoming both a founder and a builder widens the complementary roles, so refresh. */
+const RefreshOnBecomeBoth = refreshAfter((user) =>
+  ProfileSetting.becomeBoth({ user } as any).responds({}),
+);
+
 // ---------------------------------------------------------------------------------------
 // Endpoints
 // ---------------------------------------------------------------------------------------
@@ -196,6 +201,19 @@ const SetPitch = endpoint(
   { input: { required: ["pitch"], defaults: { session: "" } } },
 );
 
+const BecomeBoth = endpoint(
+  "/profiles/become-both",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "pitch"]);
+    return receive({ session: v.session, pitch: v.pitch })
+      .then(sessionUser(v))
+      .then(ProfileSetting.becomeBoth({ user: v.user, pitch: v.pitch }).responds({}))
+      .afterFlowSettles()
+      .then(respond({ role: "BOTH" }));
+  },
+  { input: { defaults: { session: "", pitch: "" } } },
+);
+
 const Publish = endpoint(
   "/profiles/publish",
   (bag) => {
@@ -233,18 +251,8 @@ const Mine = endpoint(
   { input: { defaults: { session: "" } } },
 );
 
-/** What other people may see of a profile: never the location name or the coordinates. */
-const PUBLIC_ROW = [
-  "role",
-  "name",
-  "university",
-  "major",
-  "graduationYear",
-  "skills",
-  "experience",
-  "interests",
-  "availability",
-] as const;
+/** What anyone may see of a visible profile: no identity, coordinates, or visibility flag. */
+const PUBLIC_ROW = ["role", ...PROFILE_FIELDS.filter((field) => field !== "latitude" && field !== "longitude")] as const;
 
 const View = endpoint(
   "/profiles/view",
@@ -258,18 +266,21 @@ const View = endpoint(
           ProfileSetting._getProfile({ user: v.other }).is({ ...row, visible: true } as any),
           whether(ProfileSetting._getProfile({ user: v.other }).is({ startupPitch: v.startupPitch })),
         )
-          .then(respond({ user: v.other, ...row, startupPitch: v.startupPitch }))
-          .named("visible"),
-        where(no(ProfileSetting._getProfile({ user: v.other }).is({ visible: true })))
-          .then(respond({ error: "PROFILE_NOT_PUBLIC" }))
-          .named("not-public"),
+          .then(respond({ ...row, startupPitch: v.startupPitch }))
+          .named("visible-profile"),
+        where(ProfileSetting._getProfile({ user: v.other }).is({ visible: false }))
+          .then(respond({ error: "NO_PROFILE" }))
+          .named("hidden-profile"),
+        where(no(ProfileSetting._getProfile({ user: v.other })))
+          .then(respond({ error: "NO_PROFILE" }))
+          .named("no-profile"),
       );
   },
-  { input: { required: ["other"], defaults: { session: "" } } },
+  { input: { defaults: { session: "", other: "" } } },
 );
 
 export const composition = {
-  Requests: { Create, Update, SetPitch, Publish },
+  Requests: { Create, Update, SetPitch, BecomeBoth, Publish },
   Reads: { Mine, View },
-  Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch },
+  Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch, RefreshOnBecomeBoth },
 };

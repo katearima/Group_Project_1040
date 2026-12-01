@@ -2,9 +2,8 @@ import { reactive, watch } from "vue";
 import { api } from "../api/client.ts";
 import { call, useSession } from "./session.ts";
 
-/** What `/profiles/view` answers about another person: never their location or coordinates. */
+/** What `/profiles/view` answers about another person: their location name, never coordinates. */
 export interface PublicProfile {
-  user: string;
   role: "FOUNDER" | "BUILDER" | "BOTH";
   name: string;
   university: string;
@@ -13,6 +12,7 @@ export interface PublicProfile {
   skills: string[];
   experience: string;
   interests: string[];
+  location: string;
   availability: number;
   startupPitch: string | null;
 }

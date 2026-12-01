@@ -55,7 +55,7 @@ async function save() {
 
 <template>
   <form class="stack" @submit.prevent="save">
-    <p class="hint">Tell us what you'd like in a teammate. Leave anything blank to not filter on it.</p>
+    <p class="hint">Matching preferences are used to find aspiring Founders and Builders who share your interests! A field that is left blank will not be filtered.</p>
     <TagInput id="pr-skills" v-model="skills" label="Skills you want" />
     <TagInput id="pr-interests" v-model="interests" label="Interests you want to share" />
     <TagInput id="pr-unis" v-model="universities" label="Preferred universities" />

@@ -11,5 +11,5 @@
       "@design/*": ["../design/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "../src/text.d.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "../src/text.d.ts", "../src/concepts/portraits.ts"]
 }

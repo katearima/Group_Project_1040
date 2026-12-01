@@ -142,7 +142,7 @@ defineExpose({ scroller });
           </div>
           <h2 class="name">{{ p?.name ?? user }}</h2>
           <p class="meta">
-            <template v-if="p">{{ user }}, {{ p.university }} {{ p.graduationYear }}</template>
+            <template v-if="p">{{ user }}, {{ p.university }} {{ p.graduationYear }}<template v-if="p.location.trim()"> · {{ p.location }}</template></template>
             <template v-else>{{ user }}</template>
           </p>
         </div>
