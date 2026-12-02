@@ -16,7 +16,7 @@ export default defineConfig({
     fs: {
       allow: [
         searchForWorkspaceRoot(process.cwd()),
-        ...["names", "portraits", "prompts", "skills"].map((name) =>
+        ...["names", "portraits", "prompts", "reasons", "skills"].map((name) =>
           fileURLToPath(new URL(`../src/concepts/${name}.ts`, import.meta.url)),
         ),
       ],

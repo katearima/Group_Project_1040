@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { ArrowDown, Check, ChevronLeft, ChevronRight, ExternalLink, Github, Globe, Linkedin, Users, X } from "lucide-vue-next";
+import { ArrowDown, Check, ChevronLeft, ChevronRight, ExternalLink, Github, Globe, Linkedin, Sparkles, Users, X } from "lucide-vue-next";
 import { COMMITMENTS, COMPENSATIONS, PROMPTS, STAGES, START_TIMES, WORK_MODES } from "../../../src/concepts/prompts.ts";
 import { SKILLS, hoursRange } from "../../../src/concepts/skills.ts";
+import { matchReasons } from "../../../src/concepts/reasons.ts";
 import { useMe } from "../state/me.ts";
 import { useSession } from "../state/session.ts";
 import { galleryOf, introductionOf, loadGallery, loadIntroduction, loadSlides, slidesOf } from "../state/extras.ts";
@@ -153,6 +154,8 @@ const needs = computed(() => {
     return { skill, fit: fit as "" | "have" | "related" };
   });
 });
+/** Why this person was recommended to you, in plain words (never on your own profile). */
+const reasons = computed(() => (viewerSkills.value && me.profile && p.value ? matchReasons(me.profile, p.value) : []));
 const needsYouHave = computed(() => needs.value.filter((need) => need.fit === "have").length);
 
 const experience = computed(() =>
@@ -289,6 +292,13 @@ defineExpose({ scroller });
       </div>
 
       <div v-else-if="p" class="body">
+        <section v-if="reasons.length" class="sec why" aria-label="Why you match">
+          <h3 class="label"><Sparkles :size="12" aria-hidden="true" /> Why you match</h3>
+          <ul class="reasons">
+            <li v-for="reason in reasons" :key="reason" class="reason">{{ reason }}</li>
+          </ul>
+        </section>
+
         <section v-if="isFounder && p.startupPitch" class="sec">
           <h3 class="label">Startup pitch</h3>
           <div class="pitch">
@@ -640,6 +650,28 @@ blockquote {
   line-height: 1.2;
   color: var(--ink);
   white-space: pre-line;
+}
+.why .label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.reason {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--success-tint);
+  color: var(--success);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
 }
 .carousel {
   margin-top: 12px;
