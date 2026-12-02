@@ -10,7 +10,7 @@ import { MutualMatchingConcept } from "./concepts/MutualMatching.ts";
 import { NotifyingConcept } from "./concepts/Notifying.ts";
 import { PicturingConcept } from "./concepts/Picturing.ts";
 import { PortrayingConcept } from "./concepts/Portraying.ts";
-import { type ProfileRow, ProfileSettingConcept } from "./concepts/ProfileSetting.ts";
+import { ProfileSettingConcept, type SavedProfileRow } from "./concepts/ProfileSetting.ts";
 import { RecommendingConcept } from "./concepts/Recommending.ts";
 import { db } from "./db.ts";
 import { openPersistence } from "./persistence.ts";
@@ -33,7 +33,7 @@ export interface AppStores {
 }
 
 /** Adds the pairs excluded by the old role rule and keeps decisions recorded before the change. */
-function* founderRecommendations(profiles: ProfileRow[], matching: MutualMatchingConcept) {
+function* founderRecommendations(profiles: SavedProfileRow[], matching: MutualMatchingConcept) {
   const founders = profiles.filter((profile) => profile.visible && profile.role === "FOUNDER");
   for (const viewer of founders) {
     for (const candidate of founders) {
@@ -158,6 +158,9 @@ export const appHttpPolicy = httpPolicy({
     ROLE_PROFILE_NOT_FOUND: "NOT_FOUND",
     ALREADY_BOTH: "CONFLICT",
     ROLE_PITCH_REQUIRED: "INVALID_REQUEST",
+    NEEDS_PROFILE_NOT_FOUND: "NOT_FOUND",
+    NEEDS_NOT_FOUNDER: "FORBIDDEN",
+    INVALID_NEEDED_SKILLS: "INVALID_REQUEST",
     // Recommending
     INVALID_PREFERENCES: "INVALID_REQUEST",
     PREFERENCES_NEED_PROFILE: "NOT_FOUND",

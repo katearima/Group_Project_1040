@@ -15,6 +15,9 @@ import {
   RoleProfileNotFound,
   UpdateProfileNotFound,
   UpdateWouldUnpublish,
+  InvalidNeededSkills,
+  NeedsNotFounder,
+  NeedsProfileNotFound,
   type ProfileFields,
   type Role,
 } from "./ProfileSetting.ts";
@@ -58,7 +61,7 @@ describe("createProfile", () => {
     const c = fresh();
     expect(create(c, "keti", "BUILDER")).toEqual({ profile: "p1" });
     expect(c._getProfile({ user: "keti" })).toEqual([
-      { profile: "p1", role: "BUILDER", ...fields(), displayName: "Keti A.", visible: false },
+      { profile: "p1", role: "BUILDER", ...fields(), displayName: "Keti A.", neededSkills: [], visible: false },
     ]);
     expect(c._getVisibleProfiles()).toEqual([]);
   });
@@ -236,6 +239,100 @@ describe("becomeBoth", () => {
   });
 });
 
+describe("setNeededSkills", () => {
+  test("a founder lists needed skills, which reads and candidate rows carry", () => {
+    const c = fresh();
+    create(c, "keti", "BUILDER");
+    create(c, "bumba", "FOUNDER");
+    c.setStartupPitch({ user: "bumba", pitch: "Pitch" });
+    expect(c.setNeededSkills({ user: "bumba", skills: ["iOS development", "machine learning"] })).toEqual({});
+    c.publishProfile({ user: "bumba" });
+    expect(c._getProfile({ user: "bumba" })[0]!.neededSkills).toEqual(["iOS development", "machine learning"]);
+    expect(c._recommendationData({ user: "bumba" })[0]!.neededSkills).toEqual([
+      "iOS development",
+      "machine learning",
+    ]);
+    expect(c._visibleCandidates({ user: "keti" })[0]!.neededSkills).toEqual([
+      "iOS development",
+      "machine learning",
+    ]);
+  });
+
+  test("replacing and clearing needed skills; a visible founder stays visible", () => {
+    const c = fresh();
+    create(c, "bumba", "FOUNDER");
+    c.setStartupPitch({ user: "bumba", pitch: "Pitch" });
+    c.publishProfile({ user: "bumba" });
+    c.setNeededSkills({ user: "bumba", skills: ["sales"] });
+    c.setNeededSkills({ user: "bumba", skills: [] });
+    const [row] = c._getProfile({ user: "bumba" });
+    expect(row!.neededSkills).toEqual([]);
+    expect(row!.visible).toBe(true);
+  });
+
+  test("a BOTH profile can list needed skills; becoming both keeps them", () => {
+    const c = fresh();
+    create(c, "bumba", "FOUNDER");
+    c.setNeededSkills({ user: "bumba", skills: ["design"] });
+    c.becomeBoth({ user: "bumba", pitch: "" });
+    expect(c._getProfile({ user: "bumba" })[0]!.neededSkills).toEqual(["design"]);
+    c.setNeededSkills({ user: "bumba", skills: ["design", "sales"] });
+    expect(c._getProfile({ user: "bumba" })[0]!.neededSkills).toEqual(["design", "sales"]);
+  });
+
+  test("updating the profile keeps needed skills", () => {
+    const c = fresh();
+    create(c, "bumba", "FOUNDER");
+    c.setNeededSkills({ user: "bumba", skills: ["design"] });
+    c.updateProfile({ user: "bumba", ...fields({ name: "Bumba B" }) });
+    expect(c._getProfile({ user: "bumba" })[0]!.neededSkills).toEqual(["design"]);
+  });
+
+  test("refuses missing profiles, builders, blank entries, and more than 8, without changes", () => {
+    const c = fresh();
+    expect(() => c.setNeededSkills({ user: "nobody", skills: [] })).toThrow(NeedsProfileNotFound);
+    create(c, "keti", "BUILDER");
+    expect(() => c.setNeededSkills({ user: "keti", skills: ["sales"] })).toThrow(NeedsNotFounder);
+    expect(c._getProfile({ user: "keti" })[0]!.neededSkills).toEqual([]);
+    create(c, "bumba", "FOUNDER");
+    c.setNeededSkills({ user: "bumba", skills: ["design"] });
+    expect(() => c.setNeededSkills({ user: "bumba", skills: ["sales", "  "] })).toThrow(InvalidNeededSkills);
+    const nine = Array.from({ length: 9 }, (_, i) => `skill ${i}`);
+    expect(() => c.setNeededSkills({ user: "bumba", skills: nine })).toThrow(InvalidNeededSkills);
+    expect(c.setNeededSkills({ user: "bumba", skills: nine.slice(0, 8) })).toEqual({});
+    expect(c._getProfile({ user: "bumba" })[0]!.neededSkills).toHaveLength(8);
+  });
+
+  test("profiles saved before needed skills existed load with none", () => {
+    const c = new ProfileSettingConcept({
+      initial: [
+        {
+          profile: "p1",
+          owner: "bumba",
+          role: "FOUNDER",
+          ...fields(),
+          startupPitch: "Pitch",
+          visible: true,
+        },
+      ],
+    });
+    expect(c._getProfile({ user: "bumba" })[0]!.neededSkills).toEqual([]);
+  });
+});
+
+describe("profile size limits", () => {
+  test("at most 15 skills and 10 interests", () => {
+    const c = fresh();
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `entry ${i}`);
+    expect(() => create(c, "keti", "BUILDER", { skills: many(16) })).toThrow(InvalidProfile);
+    expect(() => create(c, "keti", "BUILDER", { interests: many(11) })).toThrow(InvalidProfile);
+    create(c, "keti", "BUILDER", { skills: many(15), interests: many(10) });
+    expect(() => c.updateProfile({ user: "keti", ...fields({ skills: many(16) }) })).toThrow(
+      InvalidProfileUpdate,
+    );
+  });
+});
+
 describe("updateProfile", () => {
   test("replaces editable fields and keeps role, pitch, and visibility", () => {
     const c = fresh();
@@ -245,7 +342,15 @@ describe("updateProfile", () => {
     const next = fields({ name: "Bumba B", skills: ["sales", "design"], availability: 20 });
     expect(c.updateProfile({ user: "bumba", ...next })).toEqual({});
     expect(c._getProfile({ user: "bumba" })).toEqual([
-      { profile: "p1", role: "FOUNDER", ...next, displayName: "Bumba B.", startupPitch: "Pitch", visible: true },
+      {
+        profile: "p1",
+        role: "FOUNDER",
+        ...next,
+        displayName: "Bumba B.",
+        startupPitch: "Pitch",
+        neededSkills: [],
+        visible: true,
+      },
     ]);
   });
 
@@ -288,6 +393,7 @@ describe("reads", () => {
         role: "BUILDER",
         visible: false,
         skills: ["software engineering"],
+        neededSkills: [],
         interests: ["data tools"],
         university: "MIT",
         latitude: 42.36,
@@ -319,6 +425,7 @@ describe("reads", () => {
     expect(c._visibleCandidates({ user: "keti" })[0]).toEqual({
       candidate: "bumba",
       skills: ["software engineering"],
+      neededSkills: [],
       interests: ["data tools"],
       university: "MIT",
       latitude: 42.36,

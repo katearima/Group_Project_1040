@@ -13,7 +13,8 @@ engineering", interest "data tools", location "MIT campus" at 42.36, -71.09, and
 week of availability. It starts hidden. She publishes it, and it becomes visible. Bumba
 creates a profile that is both a founder and a builder. Like Keti, he enters his builder information,
 but is barred from publishing his profile until he sets a startup pitch because he is also a founder.
-He sets a pitch, "A data tool for solo travelers". After that he publishes his profile.
+He sets a pitch, "A data tool for solo travelers", and says the skills he needs: "iOS development" and
+"machine learning". After that he publishes his profile. Keti, a builder, cannot list needed skills.
 Later Keti decides to start something of her own as well: she becomes both a founder and a builder,
 supplying her pitch "Shared notes for lab groups" in the same step, and her profile stays visible.
 Later Keti adds the skill "data engineering" with an update; her role, visibility, and lack of a
@@ -48,10 +49,13 @@ a seq of Profiles with
   a longitude Number
   an availability Number
   an optional startupPitch String
+  a neededSkills set of String
   a visible Flag
 
 Rule: A User has at most one Profile. Its role changes only through becomeBoth, from FOUNDER or BUILDER to BOTH; it never narrows, and never changes between FOUNDER and BUILDER.
 Rule: Only a Profile whose role is FOUNDER or BOTH has a startupPitch, and a present startupPitch is nonempty.
+Rule: neededSkills are the skills a founder is looking for in teammates. Only a Profile whose role is FOUNDER or BOTH has nonempty neededSkills; they are optional and not part of being complete. There are at most 8, each nonempty after trimming, stored exactly as supplied.
+Rule: A Profile has at most 15 skills and at most 10 interests.
 Rule: Two roles are compatible unless both are BUILDER; FOUNDER with FOUNDER is compatible (co-founders), BOTH is compatible with every role, and BUILDER with BUILDER is not compatible.
 Rule: graduationYear is a positive whole number; availability, in hours per week, is a nonnegative number.
 Rule: latitude is between -90 and 90 and longitude is between -180 and 180, inclusive, in degrees, even while the Profile is hidden.
@@ -60,7 +64,7 @@ Rule: Text containing only whitespace counts as empty.
 Rule: A Profile is complete when its name and location are nonempty, its skills and its interests each have at least one entry, and, when its role is FOUNDER or BOTH, its startupPitch is present.
 Rule: Every visible Profile is complete.
 Rule: Profiles are kept in creation order.
-Rule: The profile data is invalid when graduationYear is not a positive whole number, latitude or longitude is out of range, availability is negative, or any skills or interests entry is empty after trimming.
+Rule: The profile data is invalid when graduationYear is not a positive whole number, latitude or longitude is out of range, availability is negative, any skills or interests entry is empty after trimming, or there are more than 15 skills or more than 10 interests.
 Rule: Each action checks and changes a Profile atomically, so concurrent requests cannot create two Profiles for one User or leave a visible Profile incomplete.
 ```
 
@@ -76,7 +80,7 @@ createProfile (user: User, role: Role, name: String, university: String, major: 
     refuses INVALID_PROFILE "Graduation year, coordinates, availability, skills, and interests must be valid."
   where no Profile with owner user exists and the profile data is valid
   then
-    append a Profile with owner user and the supplied role, name, university, major, graduationYear, skills, experience, interests, location, latitude, longitude, and availability, no startupPitch, and visible false
+    append a Profile with owner user and the supplied role, name, university, major, graduationYear, skills, experience, interests, location, latitude, longitude, and availability, no startupPitch, no neededSkills, and visible false
     bind profile to that Profile
     returns profile
 
@@ -95,6 +99,22 @@ setStartupPitch (user: User, pitch: String) : returns ()
     set that Profile's startupPitch to pitch
     returns
 
+setNeededSkills (user: User, skills: Entries) : returns ()
+  where no Profile with owner user exists
+  then
+    refuses NEEDS_PROFILE_NOT_FOUND "Create a profile first."
+  where the Profile with owner user has role BUILDER
+  then
+    refuses NEEDS_NOT_FOUNDER "Only founders can list the skills they need."
+  where the Profile with owner user has role FOUNDER or BOTH and skills has more than 8 entries or an entry that is empty after trimming
+  then
+    refuses INVALID_NEEDED_SKILLS "List at most 8 needed skills, none of them empty."
+  where the Profile with owner user has role FOUNDER or BOTH and skills has at most 8 entries, none empty after trimming
+  then
+    set that Profile's neededSkills to skills
+    keep its other fields and visible unchanged
+    returns
+
 updateProfile (user: User, name: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number) : returns ()
   where no Profile with owner user exists
   then
@@ -108,7 +128,7 @@ updateProfile (user: User, name: String, university: String, major: String, grad
   where a Profile with owner user exists, the supplied profile data is valid, and the Profile is hidden or would stay complete
   then
     replace that Profile's name, university, major, graduationYear, skills, experience, interests, location, latitude, longitude, and availability with the supplied values
-    keep its owner, role, startupPitch, and visible unchanged
+    keep its owner, role, startupPitch, neededSkills, and visible unchanged
     returns
 
 publishProfile (user: User) : returns ()
@@ -157,7 +177,7 @@ hideProfile (user: User) : returns ()
 ## Queries
 
 ```queries
-_getProfile (user: User) : optional (profile: Profile, role: Role, name: String, displayName: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number, startupPitch?: String, visible: Flag)
+_getProfile (user: User) : optional (profile: Profile, role: Role, name: String, displayName: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number, startupPitch?: String, neededSkills: Entries, visible: Flag)
   answers the Profile whose owner is user, with all its fields, and displayName: the name's first word followed by the first letter of its last word and a period (the whole name when it is one word)
   answers no row when user has no Profile, including for an unknown user
 
@@ -166,11 +186,11 @@ _getVisibleProfiles () : many (profile: Profile, owner: User)
   answers no rows when no Profile is visible
   orders rows by Profile creation order, oldest first
 
-_recommendationData (user: User) : optional (role: Role, visible: Flag, skills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)
+_recommendationData (user: User) : optional (role: Role, visible: Flag, skills: Entries, neededSkills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)
   answers the role, visibility, and recommendation data of the Profile whose owner is user
   answers no row when user has no Profile, including for an unknown user
 
-_visibleCandidates (user: User) : many (candidate: User, skills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)
+_visibleCandidates (user: User) : many (candidate: User, skills: Entries, neededSkills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)
   answers the owner and recommendation data of each visible Profile, other than user's own, whose role is compatible with the role of user's Profile
   answers no rows when user has no Profile, including for an unknown user, or when no such Profile is visible
   orders rows by Profile creation order, oldest first

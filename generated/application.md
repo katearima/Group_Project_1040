@@ -191,6 +191,10 @@ Defined in [ProfileSetting](../design/concepts/ProfileSetting.md), line 1.
   - Refuses `PITCH_PROFILE_NOT_FOUND`: Create a profile first.
   - Refuses `PITCH_NOT_FOUNDER`: Only founders can have a startup pitch.
   - Refuses `EMPTY_PITCH`: A startup pitch must not be empty.
+- `setNeededSkills(user: User, skills: Entries) : returns ()`
+  - Refuses `NEEDS_PROFILE_NOT_FOUND`: Create a profile first.
+  - Refuses `NEEDS_NOT_FOUNDER`: Only founders can list the skills they need.
+  - Refuses `INVALID_NEEDED_SKILLS`: List at most 8 needed skills, none of them empty.
 - `updateProfile(user: User, name: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number) : returns ()`
   - Refuses `UPDATE_PROFILE_NOT_FOUND`: Create a profile first.
   - Refuses `INVALID_PROFILE_UPDATE`: Graduation year, coordinates, availability, skills, and interests must be valid.
@@ -207,10 +211,10 @@ Defined in [ProfileSetting](../design/concepts/ProfileSetting.md), line 1.
 
 #### Queries
 
-- `_getProfile(user: User) : optional (profile: Profile, role: Role, name: String, displayName: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number, startupPitch?: String, visible: Flag)`
+- `_getProfile(user: User) : optional (profile: Profile, role: Role, name: String, displayName: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number, startupPitch?: String, neededSkills: Entries, visible: Flag)`
 - `_getVisibleProfiles() : many (profile: Profile, owner: User)`
-- `_recommendationData(user: User) : optional (role: Role, visible: Flag, skills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)`
-- `_visibleCandidates(user: User) : many (candidate: User, skills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)`
+- `_recommendationData(user: User) : optional (role: Role, visible: Flag, skills: Entries, neededSkills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)`
+- `_visibleCandidates(user: User) : many (candidate: User, skills: Entries, neededSkills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)`
 
 #### Instances
 

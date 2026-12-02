@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MongoClient } from "mongodb";
 import type { AppStores } from "./assembly.ts";
-import type { ProfileRow } from "./concepts/ProfileSetting.ts";
+import type { SavedProfileRow } from "./concepts/ProfileSetting.ts";
 import {
   checkHealth,
   createApplicationHttpHandler,
@@ -52,7 +52,7 @@ describe("HTTP policy limits", () => {
 });
 
 test("restored founders get missing recommendations without reviving earlier decisions", async () => {
-  const founder = (owner: string): ProfileRow => ({
+  const founder = (owner: string): SavedProfileRow => ({
     owner, profile: owner, role: "FOUNDER", visible: true, name: owner, startupPitch: "A data tool",
     university: "MIT", major: "CS", graduationYear: 2028, skills: ["code"], experience: "",
     interests: ["data"], location: "Cambridge", latitude: 42.36, longitude: -71.09, availability: 10,
