@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { ArrowDown, Github, Globe, Linkedin, X } from "lucide-vue-next";
+import { ArrowDown, Check, Github, Globe, Linkedin, X } from "lucide-vue-next";
 import { COMMITMENTS, PROMPTS, STAGES, START_TIMES } from "../../../src/concepts/prompts.ts";
+import { SKILLS } from "../../../src/concepts/skills.ts";
+import { useMe } from "../state/me.ts";
+import { useSession } from "../state/session.ts";
 import { type GalleryPhoto, galleryOf, introductionOf, loadGallery, loadIntroduction } from "../state/extras.ts";
 import { type ProfileState, ROLE_LABEL } from "../state/profiles.ts";
 import { percent } from "../state/format.ts";
@@ -94,6 +97,26 @@ function closeLightbox() {
   enlarged.value = null;
 }
 watch(activeUser, closeLightbox);
+
+// Needed skills, marked by how the viewer fits them (never on your own profile).
+const me = useMe();
+const { state: session } = useSession();
+const viewerSkills = computed(() =>
+  props.user === session.username || !me.profile ? null : me.profile.skills,
+);
+const needs = computed(() => {
+  const needed = p.value?.neededSkills ?? [];
+  const mine = viewerSkills.value;
+  if (!mine) return needed.map((skill) => ({ skill, fit: "" as const }));
+  const have = new Set(mine.map((skill) => SKILLS.canonical(skill)));
+  const groups = new Set(mine.map((skill) => SKILLS.groupOf(skill)).filter((group) => group !== undefined));
+  return needed.map((skill) => {
+    const group = SKILLS.groupOf(skill);
+    const fit = have.has(SKILLS.canonical(skill)) ? "have" : group !== undefined && groups.has(group) ? "related" : "";
+    return { skill, fit: fit as "" | "have" | "related" };
+  });
+});
+const needsYouHave = computed(() => needs.value.filter((need) => need.fit === "have").length);
 
 const experience = computed(() =>
   (p.value?.experience ?? "")
@@ -235,6 +258,26 @@ defineExpose({ scroller });
             <Sticker kind="bulb" tone="sun" :size="44" :rotate="12" :delay="0.3" class="pitch-sticker" />
             <blockquote>{{ p.startupPitch }}</blockquote>
           </div>
+        </section>
+
+        <section v-if="isFounder && needs.length" class="sec">
+          <h3 class="label">Skills {{ firstName }} needs</h3>
+          <div class="tags">
+            <span
+              v-for="need in needs"
+              :key="need.skill"
+              class="tag need"
+              :class="need.fit"
+              :title="need.fit === 'have' ? 'You have this skill' : need.fit === 'related' ? 'You have a related skill' : undefined"
+            >
+              <Check v-if="need.fit === 'have'" :size="13" aria-hidden="true" />
+              {{ need.skill }}
+              <span v-if="need.fit" class="visually-hidden">({{ need.fit === "have" ? "you have this" : "you have something related" }})</span>
+            </span>
+          </div>
+          <p v-if="viewerSkills" class="need-note muted">
+            {{ needsYouHave ? `You have ${needsYouHave} of the ${needs.length}.` : "You don't list any of these yet." }}
+          </p>
         </section>
 
         <section v-if="lookingFor.length" class="sec">
@@ -658,6 +701,22 @@ blockquote {
 .tag.outline {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.tag.need {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.tag.need.have {
+  background: var(--success-tint);
+  box-shadow: none;
+  color: var(--success);
+}
+.tag.need.related {
+  box-shadow: inset 0 0 0 1px var(--success);
+}
+.need-note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
 }
 .prompts {
   display: grid;

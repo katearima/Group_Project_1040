@@ -8,6 +8,8 @@ import { useToast } from "../state/toast.ts";
 import { type PublicProfile, ROLE_LABEL } from "../state/profiles.ts";
 import { type MissingItem, listInWords, missingForPublish } from "../state/publishing.ts";
 import { shortName } from "../../../src/concepts/names.ts";
+import { MAX_NEEDED_SKILLS } from "../../../src/concepts/skills.ts";
+import { refreshMe } from "../state/me.ts";
 import Avatar from "../components/Avatar.vue";
 import AboutForm from "../components/AboutForm.vue";
 import PersonProfile from "../components/PersonProfile.vue";
@@ -15,9 +17,10 @@ import GalleryEditor from "../components/GalleryEditor.vue";
 import ProfilePicture from "../components/ProfilePicture.vue";
 import PreferencesForm from "../components/PreferencesForm.vue";
 import ProfileForm, { type ProfileData } from "../components/ProfileForm.vue";
+import SkillPicker from "../components/SkillPicker.vue";
 import Sticker from "../components/Sticker.vue";
 
-type Mine = ProfileData & { profile: string; startupPitch: string | null; visible: boolean };
+type Mine = ProfileData & { profile: string; startupPitch: string | null; neededSkills: string[]; visible: boolean };
 
 const { go } = useNav();
 const { show } = useToast();
@@ -29,6 +32,8 @@ const error = ref<string | null>(null);
 const editing = ref(false);
 const pitch = ref("");
 const pitchError = ref<string | null>(null);
+const needed = ref<string[]>([]);
+const neededError = ref<string | null>(null);
 const publishError = ref<string | null>(null);
 const busy = ref(false);
 /** Whether the "become both" confirmation is open, and the pitch a builder must add to confirm it. */
@@ -41,6 +46,7 @@ async function load() {
   if (result.ok) {
     mine.value = result.data;
     pitch.value = result.data.startupPitch ?? "";
+    needed.value = [...result.data.neededSkills];
   } else if (result.error === "NOT_FOUND") mine.value = null;
   else error.value = result.message;
   loaded.value = true;
@@ -85,13 +91,31 @@ const preview = computed<PublicProfile | undefined>(() => {
     location: profile.location,
     availability: profile.availability,
     startupPitch: profile.startupPitch,
+    neededSkills: profile.neededSkills,
   };
 });
 
 async function saved() {
   editing.value = false;
   show("Profile saved.");
-  await load();
+  await Promise.all([load(), refreshMe()]);
+}
+
+const neededChanged = computed(
+  () => mine.value !== null && JSON.stringify(needed.value) !== JSON.stringify(mine.value.neededSkills),
+);
+
+async function saveNeeded() {
+  neededError.value = null;
+  busy.value = true;
+  const result = await call("/profiles/set-needed-skills", (session) =>
+    api.profiles["set-needed-skills"]({ session, skills: needed.value }),
+  );
+  busy.value = false;
+  if (result.ok) {
+    show("Needed skills saved. Your recommendations are updating.");
+    await load();
+  } else neededError.value = result.message;
 }
 
 async function savePitch() {
@@ -234,6 +258,19 @@ async function publish() {
           <div class="row">
             <button class="btn" type="button" :disabled="busy || !pitch.trim() || pitch === (mine.startupPitch ?? '')" @click="savePitch">Save pitch</button>
           </div>
+          <hr class="rule" />
+          <SkillPicker
+            id="needed-skills"
+            v-model="needed"
+            kind="skills"
+            label="Skills you need on your team"
+            :max="MAX_NEEDED_SKILLS"
+            hint="Builders see these on your pitch, and people who have them rank higher in your feed."
+          />
+          <p v-if="neededError" class="alert" role="alert">{{ neededError }}</p>
+          <div class="row">
+            <button class="btn" type="button" :disabled="busy || !neededChanged" @click="saveNeeded">Save needed skills</button>
+          </div>
         </section>
 
         <section v-if="mine.role !== 'BOTH'" class="card stack">
@@ -305,6 +342,11 @@ async function publish() {
 </template>
 
 <style scoped>
+.rule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: var(--space-2) 0;
+}
 .todo {
   display: flex;
   flex-wrap: wrap;
