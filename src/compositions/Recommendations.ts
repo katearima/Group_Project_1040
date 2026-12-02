@@ -155,6 +155,10 @@ const FeedRows = former("the feed of (viewer)", ({ viewer }, { candidate, score 
   each(Recommending._getFeed({ viewer }).is({ candidate, score })).form({ user: candidate, score }),
 );
 
+const SavedRows = former("the saved candidates of (viewer)", ({ viewer }, { candidate, score }) =>
+  each(Recommending._getSeeLater({ viewer }).is({ candidate, score })).form({ user: candidate, score }),
+);
+
 const Feed = endpoint(
   "/recommendations/feed",
   (bag) => {
@@ -166,9 +170,44 @@ const Feed = endpoint(
   { input: { defaults: { session: "" } } },
 );
 
+const Saved = endpoint(
+  "/recommendations/saved",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time"]);
+    return receive({ session: v.session })
+      .then(sessionUser(v))
+      .then(respond({ saved: SavedRows({ viewer: v.user }) }));
+  },
+  { input: { defaults: { session: "" } } },
+);
+
+const SeeLater = endpoint(
+  "/recommendations/see-later",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "candidate"]);
+    return receive({ session: v.session, candidate: v.candidate })
+      .then(sessionUser(v))
+      .then(Recommending.seeLater({ viewer: v.user, candidate: v.candidate }).responds({}))
+      .then(respond({ saved: true }));
+  },
+  { input: { required: ["candidate"], defaults: { session: "" } } },
+);
+
+const ReturnToFeed = endpoint(
+  "/recommendations/return-to-feed",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "candidate"]);
+    return receive({ session: v.session, candidate: v.candidate })
+      .then(sessionUser(v))
+      .then(Recommending.returnToFeed({ viewer: v.user, candidate: v.candidate }).responds({}))
+      .then(respond({ returned: true }));
+  },
+  { input: { required: ["candidate"], defaults: { session: "" } } },
+);
+
 export const composition = {
-  Requests: { SetPreferences },
-  Reads: { Preferences, Feed },
+  Requests: { SetPreferences, SeeLater, ReturnToFeed },
+  Reads: { Preferences, Feed, Saved },
   Refreshing: { RefreshOnPreferences },
   Unmatching: { PassForward, PassBack },
 };

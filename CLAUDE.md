@@ -112,7 +112,8 @@ Recommending, Chatting, Portraying, Picturing, Introducing. Endpoints:
   `/profiles/mine`, `/profiles/view` (another person's visible profile, or a matched person's
   hidden profile, with the location name but never coordinates; unmatched hidden and missing
   both answer `NO_PROFILE`)
-- `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`
+- `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`,
+  `/recommendations/see-later`, `/recommendations/return-to-feed`, `/recommendations/saved`
 - `/chats/list`, `/chats/messages`, `/chats/send`
 - `/avatars/set`, `/avatars/get` (figure and, when uploaded, the profile photo as `image`)
 - `/photos/set-profile`, `/photos/remove-profile`, `/photos/profile`, `/photos/add`,
@@ -156,8 +157,7 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
 
 - The ProfileSetting guard on show interest (visible profiles, compatible roles), which will
   also stop interest in nonexistent accounts.
-- See Later and Begin Browsing endpoints.
-- Reactions 4 and 5.
+- Reactions 4 and 5 (and passing from recommendations).
 - Persistence of sessions (deliberately not kept: a restart signs everyone out).
 
 ## Conventions and decisions

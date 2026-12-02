@@ -242,6 +242,8 @@ Defined in [Recommending](../design/concepts/Recommending.md), line 1.
   - Refuses `INVALID_RECOMMENDATION_DATA`: Recommendation data must have nonempty entries, valid coordinates, and nonnegative availability.
 - `seeLater(viewer: User, candidate: User) : returns ()`
   - Refuses `NOT_IN_FEED`: This person is not in your current feed.
+- `returnToFeed(viewer: User, candidate: User) : returns ()`
+  - Refuses `NOT_SAVED`: This person is not in your saved list.
 - `markPassed(viewer: User, candidate: User) : returns ()`
   - Refuses `PASS_RECOMMENDATION_NOT_FOUND`: There is no recommendation of this person.
 - `markInterested(viewer: User, candidate: User) : returns ()`
@@ -254,6 +256,7 @@ Defined in [Recommending](../design/concepts/Recommending.md), line 1.
 #### Queries
 
 - `_getFeed(viewer: User) : many (candidate: User, score: Number)`
+- `_getSeeLater(viewer: User) : many (candidate: User, score: Number)`
 - `_getPreferences(user: User) : optional (skills: Entries, interests: Entries, universities: Entries, distance?: Number, availability?: Number)`
 - `_recommendation(viewer: User, candidate: User) : optional (score: Number, status: RecommendationStatus, eligible: Flag)`
 
@@ -376,6 +379,16 @@ Former "the pitch slides of (user)" — inputs (user); bindings (slide, image, c
       caption
       image
       slide
+```
+
+### the saved candidates of (viewer)
+
+```former
+Former "the saved candidates of (viewer)" — inputs (viewer); bindings (candidate, score); promises exactly one record — forms:
+  each Recommending._getSeeLater (viewer) has (candidate, score)
+    form a record of
+      score
+      user: candidate
 ```
 
 ### the unread notifications of (user)
@@ -2747,6 +2760,34 @@ then
   RequestBoundary.respond (availability, distance, interests, requestId, skills, universities)
 ```
 
+### Recommendations.Reads.Saved
+
+Authored path: `Recommendations.Reads.Saved`.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 81.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 92.
+
+```reaction
+when RequestBoundary.request (path: "/recommendations/saved", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Recommendations.Reads.Saved#2
+
+Authored path: `Recommendations.Reads.Saved`.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 81.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 92.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Recommendations.Reads.Saved
+where
+  earlier, RequestBoundary.request (path: "/recommendations/saved", requestId, session)
+then
+  RequestBoundary.respond (requestId, saved: former "the saved candidates of (viewer)" with (viewer: user))
+```
+
 ### Recommendations.Refreshing.RefreshOnPreferences
 
 Authored path: `Recommendations.Refreshing.RefreshOnPreferences`.
@@ -2773,6 +2814,90 @@ where
   ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, neededSkills: candidateNeededSkillsBack, skills: candidateSkillsBack, university: candidateUniversityBack)
 then
   Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
+```
+
+### Recommendations.Requests.ReturnToFeed
+
+Authored path: `Recommendations.Requests.ReturnToFeed`.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 85.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 91.
+
+```reaction
+when RequestBoundary.request (candidate, path: "/recommendations/return-to-feed", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Recommendations.Requests.ReturnToFeed#2
+
+Authored path: `Recommendations.Requests.ReturnToFeed`.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 85.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 91.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Recommendations.Requests.ReturnToFeed
+where
+  earlier, RequestBoundary.request (candidate, path: "/recommendations/return-to-feed", requestId, session)
+then
+  Recommending.returnToFeed (candidate, viewer: user)
+```
+
+### Recommendations.Requests.ReturnToFeed#3
+
+Authored path: `Recommendations.Requests.ReturnToFeed`.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 85.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 91.
+
+```reaction
+when Recommending.returnToFeed (candidate, viewer: user), asked by Recommendations.Requests.ReturnToFeed#2
+where
+  earlier, RequestBoundary.request (candidate, path: "/recommendations/return-to-feed", requestId, session)
+then
+  RequestBoundary.respond (requestId, returned: true)
+```
+
+### Recommendations.Requests.SeeLater
+
+Authored path: `Recommendations.Requests.SeeLater`.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 76.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 90.
+
+```reaction
+when RequestBoundary.request (candidate, path: "/recommendations/see-later", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Recommendations.Requests.SeeLater#2
+
+Authored path: `Recommendations.Requests.SeeLater`.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 76.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 90.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Recommendations.Requests.SeeLater
+where
+  earlier, RequestBoundary.request (candidate, path: "/recommendations/see-later", requestId, session)
+then
+  Recommending.seeLater (candidate, viewer: user)
+```
+
+### Recommendations.Requests.SeeLater#3
+
+Authored path: `Recommendations.Requests.SeeLater`.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 76.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 90.
+
+```reaction
+when Recommending.seeLater (candidate, viewer: user), asked by Recommendations.Requests.SeeLater#2
+where
+  earlier, RequestBoundary.request (candidate, path: "/recommendations/see-later", requestId, session)
+then
+  RequestBoundary.respond (requestId, saved: true)
 ```
 
 ### Recommendations.Requests.SetPreferences
@@ -2963,7 +3088,7 @@ then
 ### Recommendations.Unmatching.PassBack
 
 Authored path: `Recommendations.Unmatching.PassBack`.
-- Covered by [Recommendations](../design/compositions/Recommendations.md), line 79.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 100.
 
 ```reaction
 when MutualMatching.unmatch (other, user)
@@ -2977,7 +3102,7 @@ then
 ### Recommendations.Unmatching.PassForward
 
 Authored path: `Recommendations.Unmatching.PassForward`.
-- Covered by [Recommendations](../design/compositions/Recommendations.md), line 78.
+- Covered by [Recommendations](../design/compositions/Recommendations.md), line 99.
 
 ```reaction
 when MutualMatching.unmatch (other, user)
@@ -3038,4 +3163,7 @@ not listed here have no explicit input contract.
 - `/profiles/view` — fills `other` with "" when absent; fills `session` with "" when absent
 - `/recommendations/feed` — fills `session` with "" when absent
 - `/recommendations/preferences` — fills `session` with "" when absent
+- `/recommendations/return-to-feed` — requires `candidate`; fills `session` with "" when absent
+- `/recommendations/saved` — fills `session` with "" when absent
+- `/recommendations/see-later` — requires `candidate`; fills `session` with "" when absent
 - `/recommendations/set-preferences` — requires `skills`, `interests`, `universities`; fills `availability` with null when absent; fills `distance` with null when absent; fills `session` with "" when absent

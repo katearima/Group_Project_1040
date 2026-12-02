@@ -51,6 +51,12 @@ const messages: Record<string, Record<string, string>> = {
     INVALID_REQUEST: "Distance and hours must be zero or more, and preferences can't be blank.",
     NOT_FOUND: "Create your profile before setting preferences.",
   },
+  "/recommendations/see-later": {
+    NOT_FOUND: "This person is no longer in your feed.",
+  },
+  "/recommendations/return-to-feed": {
+    NOT_FOUND: "This person is no longer in your saved list.",
+  },
   "/matching/show-interest": {
     CONFLICT: "You already responded to this person.",
     INVALID_REQUEST: "You can't show interest in yourself.",

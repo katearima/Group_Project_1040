@@ -196,7 +196,7 @@ When Keti sees a profile, she can choose:
 
 - **Show Interest:** She wants to connect with that person.
 - **Pass:** She is not interested and doesn't want to see that profile again.
-- **See Later:** She is not sure yet, so the profile is removed from her current feed but may be recommended again in a future browsing session.
+- **See Later:** She is not sure yet, so the profile is removed from her current feed and moved to a separate saved area where she can return to decide or restore it to the feed.
 
 The feed changes as users update their preferences, new people join, and users make decisions about the profiles they see.
 
@@ -308,6 +308,17 @@ seeLater(viewer: User, candidate: User)
     change its status to SEE_LATER
 ```
 
+**returnToFeed**
+
+```text
+returnToFeed(viewer: User, candidate: User)
+  where a recommendation exists for this viewer-candidate pair
+  and it is eligible
+  and its status is SEE_LATER
+  then
+    change its status to AVAILABLE
+```
+
 **markPassed**
 
 ```text
@@ -359,7 +370,16 @@ _getFeed(viewer: User):
 
 Returns only recommendations whose viewer is the supplied viewer, where `eligible` is true and status is `AVAILABLE`, ordered from highest to lowest score. Equal scores may appear in any order. If the viewer has no available recommendations, including an unknown viewer, the query returns no results.
 
-Profiles marked `PASSED` or `INTERESTED` are excluded from the feed. Profiles marked `SEE_LATER` are excluded until a new browsing session. A new browsing session begins when the user opens discovery after leaving it; refreshing the current feed does not start a new session.
+Profiles marked `PASSED` or `INTERESTED` are excluded from the feed. Profiles marked `SEE_LATER` are excluded from the feed and appear in `_getSeeLater` until the user decides, returns them to the feed, or starts a new browsing session.
+
+**\_getSeeLater**
+
+```text
+_getSeeLater(viewer: User):
+  many (candidate: User, score: Number)
+```
+
+Returns only recommendations whose viewer is the supplied viewer, where `eligible` is true and status is `SEE_LATER`, ordered from highest to lowest score. Equal scores may appear in any order. Returns no results when there are none, including for an unknown viewer.
 
 **\_getPreferences**
 

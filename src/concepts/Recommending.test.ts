@@ -6,6 +6,7 @@ import {
   InvalidPreferences,
   InvalidRecommendationData,
   NotInFeed,
+  NotSaved,
   PassRecommendationNotFound,
   RecommendationAlreadyDecided,
   RecommendingConcept,
@@ -384,6 +385,38 @@ describe("status actions and feed", () => {
     expect(c._getFeed({ viewer: "keti" })).toEqual([{ candidate: "bumba", score: 1 }]);
     c.deactivateRecommendation({ viewer: "keti", candidate: "bumba" });
     expect(() => c.seeLater({ viewer: "keti", candidate: "bumba" })).toThrow(NotInFeed);
+  });
+
+  test("_getSeeLater lists eligible SEE_LATER by score, and returnToFeed restores one candidate", () => {
+    const c = new RecommendingConcept();
+    prefs(c, "keti", { universities: ["MIT"] });
+    refresh(c, "keti", "low", data(), data({ university: "BU" }));
+    refresh(c, "keti", "first", data(), data());
+    refresh(c, "keti", "second", data(), data());
+    c.seeLater({ viewer: "keti", candidate: "low" });
+    c.seeLater({ viewer: "keti", candidate: "first" });
+    c.seeLater({ viewer: "keti", candidate: "second" });
+    expect(c._getSeeLater({ viewer: "keti" })).toEqual([
+      { candidate: "first", score: 1 },
+      { candidate: "second", score: 1 },
+      { candidate: "low", score: 0.9 },
+    ]);
+    expect(c._getSeeLater({ viewer: "nobody" })).toEqual([]);
+
+    // Deactivating hides from _getSeeLater and blocks returnToFeed.
+    c.deactivateRecommendation({ viewer: "keti", candidate: "second" });
+    expect(c._getSeeLater({ viewer: "keti" })).toEqual([
+      { candidate: "first", score: 1 },
+      { candidate: "low", score: 0.9 },
+    ]);
+    expect(() => c.returnToFeed({ viewer: "keti", candidate: "second" })).toThrow(NotSaved);
+
+    // Restoring one candidate returns only that candidate to the feed.
+    expect(c.returnToFeed({ viewer: "keti", candidate: "first" })).toEqual({});
+    expect(c._getSeeLater({ viewer: "keti" })).toEqual([{ candidate: "low", score: 0.9 }]);
+    expect(c._getFeed({ viewer: "keti" })).toEqual([{ candidate: "first", score: 1 }]);
+    expect(() => c.returnToFeed({ viewer: "keti", candidate: "first" })).toThrow(NotSaved);
+    expect(() => c.returnToFeed({ viewer: "keti", candidate: "nobody" })).toThrow(NotSaved);
   });
 
   test("startNewSession only restores SEE_LATER for that viewer", () => {

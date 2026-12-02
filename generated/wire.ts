@@ -633,6 +633,38 @@ export type AppWire = {
     };
     error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
+  "/recommendations/return-to-feed": {
+    input: {
+      "candidate": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Recommending"]["returnToFeed"]>[0], ["candidate"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "returned": true;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SAVED" | "UNKNOWN_SESSION" };
+  };
+  "/recommendations/saved": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "saved": {
+        "score": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Recommending"]["_getSeeLater"]>>>, ["score"]>>;
+        "user": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Recommending"]["_getSeeLater"]>>>, ["candidate"]>>;
+      }[];
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
+  };
+  "/recommendations/see-later": {
+    input: {
+      "candidate": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Recommending"]["seeLater"]>[0], ["candidate"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "saved": true;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_IN_FEED" | "UNKNOWN_SESSION" };
+  };
   "/recommendations/set-preferences": {
     input: {
       "availability"?: Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Recommending"]["setPreferences"]>[0], ["availability"]>, AtPath<Parameters<(typeof ApplicationConceptSet.computations)["numberSupplied"]["fn"]>[0], ["value"]>]>>;
@@ -1270,6 +1302,38 @@ export type AppWireHttp = {
       "universities": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Recommending"]["_getPreferences"]>>>, ["universities"]>>;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/recommendations/return-to-feed": {
+    input: {
+      "candidate": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Recommending"]["returnToFeed"]>[0], ["candidate"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "returned": true;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/recommendations/saved": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "saved": {
+        "score": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Recommending"]["_getSeeLater"]>>>, ["score"]>>;
+        "user": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Recommending"]["_getSeeLater"]>>>, ["candidate"]>>;
+      }[];
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/recommendations/see-later": {
+    input: {
+      "candidate": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Recommending"]["seeLater"]>[0], ["candidate"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "saved": true;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/recommendations/set-preferences": {
     input: {

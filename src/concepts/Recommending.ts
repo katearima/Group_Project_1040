@@ -48,6 +48,7 @@ export const SELF_RECOMMENDATION_DETAIL = "A person cannot be recommended to the
 export const INVALID_RECOMMENDATION_DATA_DETAIL =
   "Recommendation data must have nonempty entries, valid coordinates, and nonnegative availability.";
 export const NOT_IN_FEED_DETAIL = "This person is not in your current feed.";
+export const NOT_SAVED_DETAIL = "This person is not in your saved list.";
 export const PASS_RECOMMENDATION_NOT_FOUND_DETAIL = "There is no recommendation of this person.";
 export const INTEREST_RECOMMENDATION_NOT_FOUND_DETAIL = "There is no recommendation of this person.";
 export const RECOMMENDATION_ALREADY_DECIDED_DETAIL =
@@ -63,6 +64,8 @@ export class SelfRecommendation extends Error {}
 export class InvalidRecommendationData extends Error {}
 /** Refusal NOT_IN_FEED. */
 export class NotInFeed extends Error {}
+/** Refusal NOT_SAVED. */
+export class NotSaved extends Error {}
 /** Refusal PASS_RECOMMENDATION_NOT_FOUND. */
 export class PassRecommendationNotFound extends Error {}
 /** Refusal INTEREST_RECOMMENDATION_NOT_FOUND. */
@@ -405,6 +408,16 @@ export class RecommendingConcept {
     return {};
   }
 
+  returnToFeed({ viewer, candidate }: { viewer: User; candidate: User }): Record<string, never> {
+    const row = this.#byPair.get(pairKey(viewer, candidate));
+    if (row === undefined || !row.eligible || row.status !== "SEE_LATER") {
+      throw new NotSaved(NOT_SAVED_DETAIL);
+    }
+    row.status = "AVAILABLE";
+    this.#changed();
+    return {};
+  }
+
   markPassed({ viewer, candidate }: { viewer: User; candidate: User }): Record<string, never> {
     const row = this.#byPair.get(pairKey(viewer, candidate));
     if (row === undefined) throw new PassRecommendationNotFound(PASS_RECOMMENDATION_NOT_FOUND_DETAIL);
@@ -457,12 +470,20 @@ export class RecommendingConcept {
     });
   }
 
-  _getFeed({ viewer }: { viewer: User }): Array<{ candidate: User; score: number }> {
+  #listByStatus(viewer: User, status: RecommendationStatus): Array<{ candidate: User; score: number }> {
     // Array.prototype.sort is stable, so equal scores keep creation order.
     return this.#recommendations
-      .filter((row) => row.viewer === viewer && row.eligible && row.status === "AVAILABLE")
+      .filter((row) => row.viewer === viewer && row.eligible && row.status === status)
       .map((row) => ({ candidate: row.candidate, score: row.score }))
       .sort((a, b) => b.score - a.score);
+  }
+
+  _getFeed({ viewer }: { viewer: User }): Array<{ candidate: User; score: number }> {
+    return this.#listByStatus(viewer, "AVAILABLE");
+  }
+
+  _getSeeLater({ viewer }: { viewer: User }): Array<{ candidate: User; score: number }> {
+    return this.#listByStatus(viewer, "SEE_LATER");
   }
 
   _getPreferences({ user }: { user: User }): PreferencesQueryRow[] {
