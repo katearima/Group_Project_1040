@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue";
-import { Pencil, X } from "lucide-vue-next";
+import { EyeOff, Pencil, X } from "lucide-vue-next";
 import { api } from "../api/client.ts";
 import { call, useSession } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
@@ -166,6 +166,17 @@ async function publish() {
     go("discover");
   } else publishError.value = result.message;
 }
+
+async function hide() {
+  publishError.value = null;
+  busy.value = true;
+  const result = await call("/profiles/hide", (session) => api.profiles.hide({ session }));
+  busy.value = false;
+  if (result.ok) {
+    show("Your profile is hidden from Discover. Existing matches can still view it.");
+    await load();
+  } else show(result.message, "error");
+}
 </script>
 
 <template>
@@ -193,7 +204,7 @@ async function publish() {
       <div class="column">
         <section v-if="!mine.visible" class="publish">
           <Sticker kind="rocket" tone="flame" :size="54" :rotate="14" :delay="0.3" style="right: 18px; top: -18px" />
-          <h2>Your profile is a draft</h2>
+          <h2>{{ missing.length ? "Your profile is a draft" : "Your profile is hidden" }}</h2>
           <template v-if="missing.length">
             <p>Before you can publish, add {{ listInWords(missing) }}.</p>
             <div class="todo">
@@ -202,7 +213,7 @@ async function publish() {
               </button>
             </div>
           </template>
-          <p v-else>Everything is in place. Publishing makes you visible to founders and builders looking for someone like you.</p>
+          <p v-else>Everything is in place. Publishing makes you visible in Discover; existing matches can always view your profile.</p>
           <p v-if="publishError" class="alert" role="alert">{{ publishError }}</p>
           <button class="btn" type="button" :disabled="busy || missing.length > 0" @click="publish">Publish profile</button>
         </section>
@@ -212,13 +223,18 @@ async function publish() {
             <div>
               <h2>Details</h2>
               <p class="muted">
-                <span class="chip" :class="mine.visible ? 'good dot' : 'warn dot'">{{ mine.visible ? "Published" : "Draft" }}</span>
+                <span class="chip" :class="mine.visible ? 'good dot' : 'warn dot'">{{ mine.visible ? "Published" : "Hidden" }}</span>
                 {{ ROLE_LABEL[mine.role] }}. Others see your location's name, never its exact coordinates.
               </p>
             </div>
-            <button v-if="!editing" class="btn quiet small" type="button" @click="editing = true">
-              <Pencil :size="14" aria-hidden="true" /> Edit
-            </button>
+            <div v-if="!editing" class="row wrap">
+              <button v-if="mine.visible" class="btn quiet small" type="button" :disabled="busy" @click="hide">
+                <EyeOff :size="14" aria-hidden="true" /> Unpublish profile
+              </button>
+              <button class="btn quiet small" type="button" @click="editing = true">
+                <Pencil :size="14" aria-hidden="true" /> Edit
+              </button>
+            </div>
             <button v-else class="icon-btn" type="button" aria-label="Cancel editing" @click="editing = false">
               <X :size="18" aria-hidden="true" />
             </button>

@@ -108,24 +108,25 @@ Recommending, Chatting, Portraying, Picturing, Introducing. Endpoints:
 - `/notifications/list`, `/notifications/unread`, `/notifications/mark-read`,
   `/notifications/dismiss`
 - `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/set-needed-skills`
-  (founders only), `/profiles/become-both`, `/profiles/publish`,
-  `/profiles/mine`, `/profiles/view` (another person's visible profile, with the location name
-  but never coordinates; hidden and missing both answer `NO_PROFILE`)
+  (founders only), `/profiles/become-both`, `/profiles/publish`, `/profiles/hide`,
+  `/profiles/mine`, `/profiles/view` (another person's visible profile, or a matched person's
+  hidden profile, with the location name but never coordinates; unmatched hidden and missing
+  both answer `NO_PROFILE`)
 - `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`
 - `/chats/list`, `/chats/messages`, `/chats/send`
 - `/avatars/set`, `/avatars/get` (figure and, when uploaded, the profile photo as `image`)
 - `/photos/set-profile`, `/photos/remove-profile`, `/photos/profile`, `/photos/add`,
-  `/photos/remove`, `/photos/my-gallery`, `/photos/gallery` (others' only while their profile
-  is visible), `/photos/add-slide` (founders only), `/photos/remove-slide`,
+  `/photos/remove`, `/photos/my-gallery`, `/photos/gallery` (others' while visible or
+  matched), `/photos/add-slide` (founders only), `/photos/remove-slide`,
   `/photos/my-slides`, `/photos/slides` (same visibility rule as the gallery)
-- `/about/set`, `/about/set-pitch` (founders only), `/about/mine`, `/about/view` (others' only
-  while their profile is visible)
+- `/about/set`, `/about/set-pitch` (founders only), `/about/mine`, `/about/view` (others'
+  while visible or matched)
 
 Names: other people only ever receive `shortName(name)` ("Lena O.", `src/concepts/names.ts`)
 through ProfileSetting `_getProfile`'s `displayName`; only `/profiles/mine` has the full name.
 Photos are not moderated (nobody reviews uploads).
 
-Reactions 1 and 2 (create/update recommendations) are internal reactions in the
+Reactions 1, 2, and 3 (create/update/deactivate recommendations) are internal reactions in the
 `Refreshing` groups of `src/compositions/Profiles.ts` and `Recommendations.ts`; triggering
 endpoints answer after the flow settles (`.afterFlowSettles()`), because an endpoint-owned
 fan-out never answers when the candidate read is empty. Becoming BOTH (`becomeBoth`, the only
@@ -155,8 +156,7 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
 
 - The ProfileSetting guard on show interest (visible profiles, compatible roles), which will
   also stop interest in nonexistent accounts.
-- `/profiles/hide` and Reaction 3; viewing a matched person's profile after they hide it; See
-  Later and Begin Browsing endpoints.
+- See Later and Begin Browsing endpoints.
 - Reactions 4 and 5.
 - Persistence of sessions (deliberately not kept: a restart signs everyone out).
 

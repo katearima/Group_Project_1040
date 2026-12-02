@@ -3,7 +3,31 @@ import { each, former, is, no, where } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
 import { sessionUser, take } from "./Profiles.ts";
 
-const { Picturing, ProfileSetting } = concepts;
+const { MutualMatching, Picturing, ProfileSetting } = concepts;
+
+/** Branches for reading another person's photos/slides: visible profile or active match. */
+function viewableBranches(user: any, other: any, payload: Record<string, unknown>) {
+  return [
+    where(ProfileSetting._getProfile({ user: other }).is({ visible: true }))
+      .then(respond(payload))
+      .named("visible-profile"),
+    where(
+      ProfileSetting._getProfile({ user: other }).is({ visible: false }),
+      MutualMatching._getMatches({ user }).is({ other }),
+    )
+      .then(respond(payload))
+      .named("matched-hidden-profile"),
+    where(
+      ProfileSetting._getProfile({ user: other }).is({ visible: false }),
+      no(MutualMatching._getMatches({ user }).is({ other })),
+    )
+      .then(respond({ error: "NO_PROFILE" }))
+      .named("hidden-profile"),
+    where(no(ProfileSetting._getProfile({ user: other })))
+      .then(respond({ error: "NO_PROFILE" }))
+      .named("no-profile"),
+  ] as const;
+}
 
 const GalleryRows = former("the gallery photos of (user)", ({ user }, { photo, image, caption }) =>
   each(Picturing._getGallery({ user }).is({ photo, image, caption })).form({ photo, image, caption }),
@@ -100,24 +124,17 @@ const MyGallery = endpoint(
   { input: { defaults: { session: "" } } },
 );
 
-/** Another person's gallery, only while their profile is visible (like /profiles/view). */
+/** Another person's gallery, while their profile is visible or they are an active match. */
 const Gallery = endpoint(
   "/photos/gallery",
   (bag) => {
     const v = take(bag, ["session", "user", "time", "other"]);
+    const [visible, matchedHidden, hidden, missing] = viewableBranches(v.user, v.other, {
+      photos: GalleryRows({ user: v.other }),
+    });
     return receive({ session: v.session, other: v.other })
       .then(sessionUser(v))
-      .then(
-        where(ProfileSetting._getProfile({ user: v.other }).is({ visible: true }))
-          .then(respond({ photos: GalleryRows({ user: v.other }) }))
-          .named("visible-profile"),
-        where(ProfileSetting._getProfile({ user: v.other }).is({ visible: false }))
-          .then(respond({ error: "NO_PROFILE" }))
-          .named("hidden-profile"),
-        where(no(ProfileSetting._getProfile({ user: v.other })))
-          .then(respond({ error: "NO_PROFILE" }))
-          .named("no-profile"),
-      );
+      .then(visible, matchedHidden, hidden, missing);
   },
   { input: { required: ["other"], defaults: { session: "" } } },
 );
@@ -174,24 +191,17 @@ const MySlides = endpoint(
   { input: { defaults: { session: "" } } },
 );
 
-/** Another person's pitch slides, only while their profile is visible (like /photos/gallery). */
+/** Another person's pitch slides, while their profile is visible or they are an active match. */
 const Slides = endpoint(
   "/photos/slides",
   (bag) => {
     const v = take(bag, ["session", "user", "time", "other"]);
+    const [visible, matchedHidden, hidden, missing] = viewableBranches(v.user, v.other, {
+      slides: SlideRows({ user: v.other }),
+    });
     return receive({ session: v.session, other: v.other })
       .then(sessionUser(v))
-      .then(
-        where(ProfileSetting._getProfile({ user: v.other }).is({ visible: true }))
-          .then(respond({ slides: SlideRows({ user: v.other }) }))
-          .named("visible-profile"),
-        where(ProfileSetting._getProfile({ user: v.other }).is({ visible: false }))
-          .then(respond({ error: "NO_PROFILE" }))
-          .named("hidden-profile"),
-        where(no(ProfileSetting._getProfile({ user: v.other })))
-          .then(respond({ error: "NO_PROFILE" }))
-          .named("no-profile"),
-      );
+      .then(visible, matchedHidden, hidden, missing);
   },
   { input: { required: ["other"], defaults: { session: "" } } },
 );

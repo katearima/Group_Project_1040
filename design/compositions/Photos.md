@@ -37,9 +37,10 @@ a photo that is not theirs or does not exist is refused alike (`PHOTO_NOT_FOUND`
 
 A signed-in user may [read their own gallery](reaction:Photos.Reads.MyGallery) at any time,
 whether or not they have a profile. They may [read another person's gallery](reaction:Photos.Reads.Gallery)
-by naming that account as `other` only while ProfileSetting `_getProfile` shows that person's
-profile visible, the same condition as viewing the profile; otherwise the endpoint returns
-`NO_PROFILE`, so a hidden profile's gallery is indistinguishable from a missing one. Both
+by naming that account as `other` while ProfileSetting `_getProfile` shows that person's
+profile visible, or while it is hidden and MutualMatching `_getMatches` shows an active match
+with the session user, the same condition as viewing the profile; otherwise the endpoint returns
+`NO_PROFILE`, so an unmatched hidden profile's gallery is indistinguishable from a missing one. Both
 answer `photos`, each with its `photo`, `image`, and `caption`, oldest first. Reading changes
 no state.
 
@@ -64,8 +65,9 @@ slide that is not theirs or does not exist is refused alike (`PHOTO_NOT_FOUND`).
 
 A signed-in user may [read their own slides](reaction:Photos.Reads.MySlides) at any time. They
 may [read another person's slides](reaction:Photos.Reads.Slides) by naming that account as
-`other` under the same visibility condition as the gallery: only while ProfileSetting
-`_getProfile` shows that person's profile visible, and otherwise `NO_PROFILE`. Both answer
+`other` under the same visibility condition as the gallery: while ProfileSetting
+`_getProfile` shows that person's profile visible, or while it is hidden and MutualMatching
+`_getMatches` shows an active match with the session user, and otherwise `NO_PROFILE`. Both answer
 `slides`, each with its `slide`, `image`, and `caption`, oldest first. Reading changes no state.
 Slides are display only and change no score.
 

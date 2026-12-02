@@ -252,4 +252,33 @@ describe("introductions", () => {
     expect((await post("/about/mine", { session: bumba })).body).toMatchObject(pitch);
     expect((await post("/about/set-pitch", { session: "invented", ...pitch })).status).toBe(401);
   });
+
+  test("matched users can still read gallery, slides, and introduction after a profile is hidden", async () => {
+    const keti = await register("keti");
+    const bumba = await register("bumba");
+    const ana = await register("ana");
+    await publishedProfile(keti, true, "BUILDER");
+    await publishedProfile(bumba, false, "FOUNDER");
+    await post("/profiles/set-pitch", { session: bumba, pitch: "Soil sensors" });
+    await post("/profiles/publish", { session: bumba });
+    await publishedProfile(ana, true, "BUILDER");
+
+    await post("/photos/add", { session: bumba, image: jpeg(32, 1), caption: "Hardware" });
+    await post("/photos/add-slide", { session: bumba, image: jpeg(32, 2), caption: "Deck" });
+    await post("/about/set", { session: bumba, ...intro });
+    await post("/about/set-pitch", { session: bumba, ...pitch });
+
+    await post("/matching/show-interest", { session: keti, other: "bumba" });
+    await post("/matching/show-interest", { session: bumba, other: "keti" });
+    await post("/profiles/hide", { session: bumba });
+
+    // Matched Keti still sees gallery, slides, and introduction; unmatched Ana gets 404.
+    expect((await post("/photos/gallery", { session: keti, other: "bumba" })).body.photos).toHaveLength(1);
+    expect((await post("/photos/slides", { session: keti, other: "bumba" })).body.slides).toHaveLength(1);
+    expect((await post("/about/view", { session: keti, other: "bumba" })).body).toEqual({ ...intro, ...pitch });
+
+    expect((await post("/photos/gallery", { session: ana, other: "bumba" })).status).toBe(404);
+    expect((await post("/photos/slides", { session: ana, other: "bumba" })).status).toBe(404);
+    expect((await post("/about/view", { session: ana, other: "bumba" })).status).toBe(404);
+  });
 });

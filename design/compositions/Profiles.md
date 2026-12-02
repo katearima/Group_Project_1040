@@ -139,6 +139,25 @@ previously hidden profile keeps every earlier recommendation status.
 Profiles.Requests.Publish at /profiles/publish
 ```
 
+## Hide profile
+
+A signed-in user with a visible profile may [hide their profile](reaction:Profiles.Requests.Hide).
+ProfileSetting `hideProfile` refuses a missing or already-hidden profile (`PROFILE_NOT_VISIBLE`)
+without changes. On success the profile becomes hidden (`visible` is false), Reaction 3
+deactivates its active recommendations in both directions, and the endpoint returns success
+only after its flow settles.
+
+When ProfileSetting `hideProfile` succeeds (Reaction 3), two internal reactions deactivate
+every eligible recommendation involving the user: [from the user to each visible compatible candidate](reaction:Profiles.Refreshing.DeactivateForwardOnHide)
+and [from each visible compatible candidate to the user](reaction:Profiles.Refreshing.DeactivateBackOnHide).
+Each reads ProfileSetting `_visibleCandidates` and Recommending `_recommendation` with `eligible`
+true, then calls Recommending `deactivateRecommendation` (preserving `status`). Publishing
+again later (`RefreshOnPublish`) sets `eligible` back to true while keeping earlier statuses.
+
+```endpoints
+Profiles.Requests.Hide at /profiles/hide
+```
+
 ## Read own profile
 
 A signed-in user may [read their own profile](reaction:Profiles.Reads.Mine). ProfileSetting
@@ -154,16 +173,20 @@ Profiles.Reads.Mine at /profiles/mine
 ## View another profile
 
 A signed-in user may [view another person's profile](reaction:Profiles.Reads.View) by
-naming that person's account as `other`. Only a visible profile can be viewed: when
-ProfileSetting `_getProfile` for `other` returns a visible profile, the endpoint returns
-its role, display name (first name and last initial, from `displayName`) as `name`, university, major, graduation year, skills, experience, interests,
-location, weekly availability, needed skills (empty for builders), and startup pitch when there is one. It never returns the
-latitude and longitude, which only the owner sees, the full name (only `/profiles/mine`
-answers it), the profile identity, or the visibility flag. When `other` has no profile, or has one that is hidden, the endpoint returns
-`NO_PROFILE`, so a hidden profile is indistinguishable from a missing one. A user may view
-their own visible profile this way. Viewing is not limited to matches, because every
-visible profile is already shown to people with a compatible role. Reading changes no
-state.
+naming that person's account as `other`. A profile can be viewed when ProfileSetting
+`_getProfile` for `other` shows `visible: true`, or when it shows `visible: false` and
+MutualMatching `_getMatches` shows an active match between the session user and `other`
+(so matched users can still see a partner's profile after they hide it). In either case the
+endpoint returns its role, display name (first name and last initial, from `displayName`) as
+`name`, university, major, graduation year, skills, experience, interests, location, weekly
+availability, needed skills (empty for builders), and startup pitch when there is one. It
+never returns the latitude and longitude, which only the owner sees, the full name (only
+`/profiles/mine` answers it), the profile identity, or the visibility flag. When `other` has
+no profile, or has one that is hidden and not matched with the session user, the endpoint
+returns `NO_PROFILE`, so an unmatched hidden profile is indistinguishable from a missing one.
+A user may view their own visible profile this way. Viewing visible profiles is not limited
+to matches, because every visible profile is already shown to people with a compatible role.
+Reading changes no state.
 
 ```endpoints
 Profiles.Reads.View at /profiles/view
@@ -171,8 +194,4 @@ Profiles.Reads.View at /profiles/view
 
 ## Deferred
 
-- Hiding a profile and Reaction 3 (deactivating its recommendations). ProfileSetting
-  `hideProfile` exists, but no endpoint calls it, so a published profile stays visible.
-- Viewing a matched person's profile after they hide it (hiding has no endpoint yet).
-- The ProfileSetting guard on Show Interest and the sender's name in interest
-  notifications (see Matching).
+- The ProfileSetting guard on Show Interest (see Matching).

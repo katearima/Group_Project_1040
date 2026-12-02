@@ -3,7 +3,7 @@ import { is, no, where } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
 import { sessionUser, take } from "./Profiles.ts";
 
-const { Introducing, ProfileSetting } = concepts;
+const { Introducing, MutualMatching, ProfileSetting } = concepts;
 
 /** The introduction proper, written by /about/set. */
 const INTRO_FIELDS = [
@@ -110,27 +110,39 @@ const Mine = endpoint(
   { input: { defaults: { session: "" } } },
 );
 
-/** Another person's introduction, only while their profile is visible (like /profiles/view). */
+/** Another person's introduction, while their profile is visible or they are an active match. */
 const View = endpoint(
   "/about/view",
   (bag) => {
     const v = take(bag, ["session", "user", "time", "other", ...FIELDS]);
+    const [visWith, visWithout, matchWith, matchWithout] = [
+      { name: "visible", guard: [ProfileSetting._getProfile({ user: v.other }).is({ visible: true })] as const },
+      {
+        name: "matched-hidden",
+        guard: [
+          ProfileSetting._getProfile({ user: v.other }).is({ visible: false }),
+          MutualMatching._getMatches({ user: v.user }).is({ other: v.other }),
+        ] as const,
+      },
+    ].flatMap(({ name, guard }) => [
+      where(...guard, Introducing._getIntroduction({ user: v.other }).is(fieldsOf(v) as any))
+        .then(respond(fieldsOf(v)))
+        .named(`${name}-with-introduction`),
+      where(...guard, no(Introducing._getIntroduction({ user: v.other })))
+        .then(respond({ error: "NO_INTRODUCTION" }))
+        .named(`${name}-without-introduction`),
+    ]);
     return receive({ session: v.session, other: v.other })
       .then(sessionUser(v))
       .then(
+        visWith,
+        visWithout,
+        matchWith,
+        matchWithout,
         where(
-          ProfileSetting._getProfile({ user: v.other }).is({ visible: true }),
-          Introducing._getIntroduction({ user: v.other }).is(fieldsOf(v) as any),
+          ProfileSetting._getProfile({ user: v.other }).is({ visible: false }),
+          no(MutualMatching._getMatches({ user: v.user }).is({ other: v.other })),
         )
-          .then(respond(fieldsOf(v)))
-          .named("visible-with-introduction"),
-        where(
-          ProfileSetting._getProfile({ user: v.other }).is({ visible: true }),
-          no(Introducing._getIntroduction({ user: v.other })),
-        )
-          .then(respond({ error: "NO_INTRODUCTION" }))
-          .named("visible-without-introduction"),
-        where(ProfileSetting._getProfile({ user: v.other }).is({ visible: false }))
           .then(respond({ error: "NO_PROFILE" }))
           .named("hidden-profile"),
         where(no(ProfileSetting._getProfile({ user: v.other })))

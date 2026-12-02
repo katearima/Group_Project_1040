@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { Heart, X } from "lucide-vue-next";
 import { api } from "../api/client.ts";
 import { call, useSession } from "../state/session.ts";
@@ -93,6 +93,7 @@ async function refresh() {
     call<{ interested: { user: string }[] }>("/matching/interested-in-you", (session) =>
       api.matching["interested-in-you"]({ session }),
     ),
+    loadMine(),
   ]);
   if (matches.ok) matched.value = new Set(matches.data.matches.map((each) => each.user));
   if (incoming.ok) interestedInMe.value = new Set(incoming.data.interested.map((each) => each.user));
@@ -109,7 +110,6 @@ async function loadMine() {
   hasPublished.value = mine.ok ? mine.data.visible : false;
   missing.value = mine.ok ? missingForPublish(mine.data) : [];
 }
-onMounted(loadMine);
 usePolling(refresh, 10000);
 
 /**
@@ -276,7 +276,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
       </template>
       <template v-else-if="hasPublished === false">
         <strong>Publish your profile to get recommendations</strong>
-        <p>Everything is in place. Your queue fills in once your profile is live.</p>
+        <p>Your profile is currently hidden. Publish it to appear in Discover and see matches.</p>
         <button class="btn" type="button" :disabled="publishing" @click="publish">{{ publishing ? "Publishing…" : "Publish profile" }}</button>
       </template>
       <template v-else>

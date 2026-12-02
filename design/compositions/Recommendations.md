@@ -93,7 +93,6 @@ stays if `markPassed` faults.
 - Reaction 4 (`markInterested` after Show Interest), Reaction 5 (`markPassed` after a pass),
   and passing from the feed.
 - See Later and Begin Browsing (`seeLater`, `startNewSession`) endpoints.
-- Reaction 3 (deactivating recommendations on hide), awaiting a hide endpoint.
 
 These integrations are not linked. Until Reactions 4 and 5 exist, showing interest in or
 passing on someone does not remove them from the feed.
