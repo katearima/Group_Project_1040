@@ -1,12 +1,14 @@
-import { type Collection, type Db, MongoServerError, ObjectId } from "mongodb";
+import { type Collection, type Db, type IndexDescription, MongoServerError, ObjectId } from "mongodb";
 import { db as projectDatabase } from "../db.ts";
 
 export type User = string;
 export type GalleryPhoto = string;
+export type PitchSlide = string;
 
 /** Largest decoded image Picturing keeps; the browser shrinks photos well below this. */
 export const MAX_IMAGE_BYTES = 360_000;
 export const MAX_GALLERY_PHOTOS = 4;
+export const MAX_PITCH_SLIDES = 6;
 export const MAX_CAPTION_LENGTH = 140;
 
 export const INVALID_IMAGE_DETAIL = "Choose a JPEG, PNG, or WebP image under 350 KB.";
@@ -14,6 +16,7 @@ export const INVALID_GALLERY_IMAGE_DETAIL =
   "Choose a JPEG, PNG, or WebP image under 350 KB, with a caption of at most 140 characters.";
 export const NO_PROFILE_PHOTO_DETAIL = "You have no profile photo.";
 export const GALLERY_FULL_DETAIL = "You can have up to 4 gallery photos. Remove one first.";
+export const PITCH_FULL_DETAIL = "You can have up to 6 pitch slides. Remove one first.";
 export const PHOTO_NOT_FOUND_DETAIL = "No such photo.";
 
 /** Refusal INVALID_IMAGE. */
@@ -22,6 +25,8 @@ export class InvalidImage extends Error {}
 export class NoProfilePhoto extends Error {}
 /** Refusal GALLERY_FULL. */
 export class GalleryFull extends Error {}
+/** Refusal PITCH_FULL. */
+export class PitchFull extends Error {}
 /** Refusal PHOTO_NOT_FOUND. */
 export class PhotoNotFound extends Error {}
 
@@ -53,9 +58,9 @@ interface ProfilePhotoDocument {
   uploadedAt: Date;
 }
 
-/** `_id` is an ObjectId's hex string, so sorting by `_id` keeps upload order. */
-interface GalleryPhotoDocument {
-  _id: GalleryPhoto;
+/** A gallery photo or pitch slide. `_id` is an ObjectId's hex string, so sorting by `_id` keeps upload order. */
+interface CaptionedDocument {
+  _id: string;
   owner: User;
   slot?: number;
   image: string;
@@ -63,10 +68,11 @@ interface GalleryPhotoDocument {
   uploadedAt: Date;
 }
 
-/** Lets each person show a profile photo and a small gallery. Images live in MongoDB, not in a snapshot. */
+/** Lets each person show a profile photo, a small gallery, and pitch slides. Images live in MongoDB, not in a snapshot. */
 export class PicturingConcept {
   readonly #profile: Collection<ProfilePhotoDocument>;
-  readonly #gallery: Collection<GalleryPhotoDocument>;
+  readonly #gallery: Collection<CaptionedDocument>;
+  readonly #slides: Collection<CaptionedDocument>;
   #indexes: Promise<unknown> | undefined;
 
   /** Defaults to the project database in `src/db.ts`; tests pass their own (keeps arity zero). */
@@ -74,6 +80,7 @@ export class PicturingConcept {
     const prefix = name.toLowerCase();
     this.#profile = database.collection(`${prefix}.profile`);
     this.#gallery = database.collection(`${prefix}.gallery`);
+    this.#slides = database.collection(`${prefix}.slides`);
   }
 
   async setProfilePhoto({ user, image, uploadedAt }: { user: User; image: string; uploadedAt: Date }): Promise<Record<string, never>> {
@@ -88,43 +95,24 @@ export class PicturingConcept {
     return {};
   }
 
-  async addGalleryPhoto({
-    user,
-    image,
-    caption,
-    uploadedAt,
-  }: {
-    user: User;
-    image: string;
-    caption: string;
-    uploadedAt: Date;
-  }): Promise<{ photo: GalleryPhoto }> {
-    if (!validImage(image) || typeof caption !== "string" || caption.trim().length > MAX_CAPTION_LENGTH) {
-      throw new InvalidImage(INVALID_GALLERY_IMAGE_DETAIL);
-    }
-    await this.#ready();
-    const existing = await this.#gallery.find({ owner: user }, { projection: { slot: 1 } }).toArray();
-    if (existing.length >= MAX_GALLERY_PHOTOS) throw new GalleryFull(GALLERY_FULL_DETAIL);
-    // Earlier uploads have no slot. Reserve the first slots for them until they are removed.
-    const legacyCount = existing.filter((row) => row.slot === undefined).length;
-    const occupied = new Set(existing.map((row) => row.slot));
-    const photo = new ObjectId().toHexString();
-    const document = { _id: photo, owner: user, image, caption: caption.trim(), uploadedAt: new Date(uploadedAt.getTime()) };
-    for (let slot = legacyCount; slot < MAX_GALLERY_PHOTOS; slot += 1) {
-      if (occupied.has(slot)) continue;
-      try {
-        await this.#gallery.insertOne({ ...document, slot });
-        return { photo };
-      } catch (error) {
-        // A concurrent upload claimed this slot. Try the next one.
-        if (!(error instanceof MongoServerError && error.code === 11000 && error.keyPattern?.slot === 1)) throw error;
-      }
-    }
-    throw new GalleryFull(GALLERY_FULL_DETAIL);
+  async addGalleryPhoto(input: { user: User; image: string; caption: string; uploadedAt: Date }): Promise<{ photo: GalleryPhoto }> {
+    const photo = await this.#append(this.#gallery, MAX_GALLERY_PHOTOS, () => new GalleryFull(GALLERY_FULL_DETAIL), input);
+    return { photo };
   }
 
   async removeGalleryPhoto({ user, photo }: { user: User; photo: GalleryPhoto }): Promise<Record<string, never>> {
     const { deletedCount } = await this.#gallery.deleteOne({ _id: photo, owner: user });
+    if (deletedCount === 0) throw new PhotoNotFound(PHOTO_NOT_FOUND_DETAIL);
+    return {};
+  }
+
+  async addPitchSlide(input: { user: User; image: string; caption: string; uploadedAt: Date }): Promise<{ slide: PitchSlide }> {
+    const slide = await this.#append(this.#slides, MAX_PITCH_SLIDES, () => new PitchFull(PITCH_FULL_DETAIL), input);
+    return { slide };
+  }
+
+  async removePitchSlide({ user, slide }: { user: User; slide: PitchSlide }): Promise<Record<string, never>> {
+    const { deletedCount } = await this.#slides.deleteOne({ _id: slide, owner: user });
     if (deletedCount === 0) throw new PhotoNotFound(PHOTO_NOT_FOUND_DETAIL);
     return {};
   }
@@ -139,11 +127,51 @@ export class PicturingConcept {
     return found.map((row) => ({ photo: row._id, image: row.image, caption: row.caption }));
   }
 
+  async _getPitchSlides({ user }: { user: User }): Promise<{ slide: PitchSlide; image: string; caption: string }[]> {
+    const found = await this.#slides.find({ owner: user }).sort({ _id: 1 }).toArray();
+    return found.map((row) => ({ slide: row._id, image: row.image, caption: row.caption }));
+  }
+
+  /**
+   * Appends a captioned image to `collection`, refusing with `full()` once the owner has `max`. Each row takes a
+   * free slot under a unique (owner, slot) index, so simultaneous uploads cannot exceed `max`.
+   */
+  async #append(
+    collection: Collection<CaptionedDocument>,
+    max: number,
+    full: () => Error,
+    { user, image, caption, uploadedAt }: { user: User; image: string; caption: string; uploadedAt: Date },
+  ): Promise<string> {
+    if (!validImage(image) || typeof caption !== "string" || caption.trim().length > MAX_CAPTION_LENGTH) {
+      throw new InvalidImage(INVALID_GALLERY_IMAGE_DETAIL);
+    }
+    await this.#ready();
+    const existing = await collection.find({ owner: user }, { projection: { slot: 1 } }).toArray();
+    if (existing.length >= max) throw full();
+    // Earlier gallery uploads have no slot. Reserve the first slots for them until they are removed.
+    const legacyCount = existing.filter((row) => row.slot === undefined).length;
+    const occupied = new Set(existing.map((row) => row.slot));
+    const id = new ObjectId().toHexString();
+    const document = { _id: id, owner: user, image, caption: caption.trim(), uploadedAt: new Date(uploadedAt.getTime()) };
+    for (let slot = legacyCount; slot < max; slot += 1) {
+      if (occupied.has(slot)) continue;
+      try {
+        await collection.insertOne({ ...document, slot });
+        return id;
+      } catch (error) {
+        // A concurrent upload claimed this slot. Try the next one.
+        if (!(error instanceof MongoServerError && error.code === 11000 && error.keyPattern?.slot === 1)) throw error;
+      }
+    }
+    throw full();
+  }
+
   #ready(): Promise<unknown> {
-    this.#indexes ??= this.#gallery.createIndexes([
+    const indexes: IndexDescription[] = [
       { key: { owner: 1, _id: 1 } },
       { key: { owner: 1, slot: 1 }, unique: true, partialFilterExpression: { slot: { $exists: true } } },
-    ]).catch((error) => {
+    ];
+    this.#indexes ??= Promise.all([this.#gallery.createIndexes(indexes), this.#slides.createIndexes(indexes)]).catch((error) => {
       this.#indexes = undefined;
       throw error;
     });

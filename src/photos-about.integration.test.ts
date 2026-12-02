@@ -27,10 +27,10 @@ async function register(username: string): Promise<string> {
   return (await post("/accounts/register", { username, password: "correct-horse" })).body.session;
 }
 
-async function publishedProfile(session: string, publish = true) {
+async function publishedProfile(session: string, publish = true, role = "BUILDER") {
   await post("/profiles/create", {
     session,
-    role: "BUILDER",
+    role,
     name: "Keti Abashidze",
     university: "MIT",
     major: "CS",
@@ -107,6 +107,39 @@ describe("photos", () => {
     });
   });
 
+  test("pitch slides: founders only, six at most, hidden profiles conceal them", async () => {
+    const keti = await register("keti");
+    const bumba = await register("bumba");
+    expect(await post("/photos/add-slide", { session: bumba, image: jpeg() })).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+    await publishedProfile(keti);
+    expect(await post("/photos/add-slide", { session: keti, image: jpeg() })).toEqual({ status: 403, body: { error: "FORBIDDEN" } });
+    expect((await post("/photos/my-slides", { session: keti })).body).toEqual({ slides: [] });
+
+    await publishedProfile(bumba, false, "FOUNDER");
+    const ids: string[] = [];
+    for (let index = 0; index < 6; index += 1) {
+      ids.push((await post("/photos/add-slide", { session: bumba, image: jpeg(32, index + 1), caption: `Slide ${index + 1}` })).body.slide);
+    }
+    expect(await post("/photos/add-slide", { session: bumba, image: jpeg() })).toEqual({ status: 409, body: { error: "CONFLICT" } });
+    expect((await post("/photos/add-slide", { session: bumba, image: "nope" })).status).toBe(400);
+    expect((await post("/photos/my-slides", { session: bumba })).body.slides).toHaveLength(6);
+    // Slides are not gallery photos.
+    expect((await post("/photos/my-gallery", { session: bumba })).body).toEqual({ photos: [] });
+
+    expect((await post("/photos/slides", { session: keti, other: "bumba" })).status).toBe(404);
+    await post("/profiles/set-pitch", { session: bumba, pitch: "Soil sensors" });
+    await post("/profiles/publish", { session: bumba });
+    expect((await post("/photos/slides", { session: keti, other: "bumba" })).body.slides[0]).toEqual({
+      slide: ids[0],
+      image: jpeg(32, 1),
+      caption: "Slide 1",
+    });
+
+    expect((await post("/photos/remove-slide", { session: keti, slide: ids[0] })).status).toBe(404);
+    expect((await post("/photos/remove-slide", { session: bumba, slide: ids[0] })).body).toEqual({ removed: true });
+    expect((await post("/photos/slides", { session: keti, other: "bumba" })).body.slides.map((row: Json) => row.slide)).toEqual(ids.slice(1));
+  });
+
   test("an invalid session can neither upload nor read", async () => {
     expect((await post("/photos/set-profile", { session: "invented", image: jpeg() })).status).toBe(401);
     expect((await post("/photos/profile", { session: "invented", user: "keti" })).status).toBe(401);
@@ -124,6 +157,17 @@ describe("introductions", () => {
     commitment: "PART_TIME",
     start: "THIS_SEMESTER",
     stage: "PROTOTYPE",
+    workMode: "HYBRID",
+    compensation: "EQUITY",
+  };
+  const noPitch = { problem: "", solution: "", traction: "", teamSize: 0, rolesOpen: [], deckLink: "" };
+  const pitch = {
+    problem: "Small farms overwater.",
+    solution: "Cheap soil sensors.",
+    traction: "3 pilot farms",
+    teamSize: 2,
+    rolesOpen: ["iOS engineer"],
+    deckLink: "https://docs.google.com/presentation/d/abc",
   };
 
   test("set and read your own; others read it only while your profile is visible", async () => {
@@ -131,11 +175,11 @@ describe("introductions", () => {
     const bumba = await register("bumba");
     expect((await post("/about/mine", { session: keti })).status).toBe(404);
     expect((await post("/about/set", { session: keti, ...intro })).body).toEqual({ saved: true });
-    expect((await post("/about/mine", { session: keti })).body).toEqual(intro);
+    expect((await post("/about/mine", { session: keti })).body).toEqual({ ...intro, ...noPitch });
 
     expect((await post("/about/view", { session: bumba, other: "keti" })).status).toBe(404);
     await publishedProfile(keti);
-    expect((await post("/about/view", { session: bumba, other: "keti" })).body).toEqual(intro);
+    expect((await post("/about/view", { session: bumba, other: "keti" })).body).toEqual({ ...intro, ...noPitch });
     await publishedProfile(bumba);
     expect(await post("/about/view", { session: keti, other: "bumba" })).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
   });
@@ -153,11 +197,51 @@ describe("introductions", () => {
       commitment: "NONE",
       start: "NONE",
       stage: "NONE",
+      workMode: "NONE",
+      compensation: "NONE",
+      ...noPitch,
     });
     expect(await post("/about/set", { session: keti, website: "http://insecure.example" })).toEqual({
       status: 400,
       body: { error: "INVALID_REQUEST" },
     });
     expect((await post("/about/mine", { session: keti })).body.pronouns).toBe("they/them");
+  });
+
+  test("a founder sets pitch details, which keep and are kept by the introduction", async () => {
+    const bumba = await register("bumba");
+    const keti = await register("keti");
+    await publishedProfile(bumba, false, "FOUNDER");
+    expect((await post("/about/set-pitch", { session: bumba, ...pitch })).body).toEqual({ saved: true });
+    expect((await post("/about/mine", { session: bumba })).body).toMatchObject({ ...pitch, pronouns: "", stage: "NONE" });
+    await post("/about/set", { session: bumba, ...intro });
+    expect((await post("/about/mine", { session: bumba })).body).toEqual({ ...intro, ...pitch });
+    await post("/profiles/set-pitch", { session: bumba, pitch: "Soil sensors" });
+    await post("/profiles/publish", { session: bumba });
+    expect((await post("/about/view", { session: keti, other: "bumba" })).body).toEqual({ ...intro, ...pitch });
+    // Fields left out clear: an empty set-pitch clears every pitch detail.
+    await post("/about/set-pitch", { session: bumba });
+    expect((await post("/about/mine", { session: bumba })).body).toEqual({ ...intro, ...noPitch });
+  });
+
+  test("builders, missing profiles, and invalid pitch details are refused without changes", async () => {
+    const keti = await register("keti");
+    expect(await post("/about/set-pitch", { session: keti, ...pitch })).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+    await publishedProfile(keti);
+    expect(await post("/about/set-pitch", { session: keti, ...pitch })).toEqual({ status: 403, body: { error: "FORBIDDEN" } });
+    expect((await post("/about/mine", { session: keti })).status).toBe(404);
+    const bumba = await register("bumba");
+    await publishedProfile(bumba, false, "FOUNDER");
+    await post("/about/set-pitch", { session: bumba, ...pitch });
+    expect(await post("/about/set-pitch", { session: bumba, ...pitch, deckLink: "http://x.io" })).toEqual({
+      status: 400,
+      body: { error: "INVALID_REQUEST" },
+    });
+    expect(await post("/about/set-pitch", { session: bumba, ...pitch, teamSize: 99 })).toEqual({
+      status: 400,
+      body: { error: "INVALID_REQUEST" },
+    });
+    expect((await post("/about/mine", { session: bumba })).body).toMatchObject(pitch);
+    expect((await post("/about/set-pitch", { session: "invented", ...pitch })).status).toBe(401);
   });
 });

@@ -10,7 +10,7 @@ import { MutualMatchingConcept } from "./concepts/MutualMatching.ts";
 import { NotifyingConcept } from "./concepts/Notifying.ts";
 import { PicturingConcept } from "./concepts/Picturing.ts";
 import { PortrayingConcept } from "./concepts/Portraying.ts";
-import { type ProfileRow, ProfileSettingConcept } from "./concepts/ProfileSetting.ts";
+import { ProfileSettingConcept, type SavedProfileRow } from "./concepts/ProfileSetting.ts";
 import { RecommendingConcept } from "./concepts/Recommending.ts";
 import { db } from "./db.ts";
 import { openPersistence } from "./persistence.ts";
@@ -33,7 +33,7 @@ export interface AppStores {
 }
 
 /** Adds the pairs excluded by the old role rule and keeps decisions recorded before the change. */
-function* founderRecommendations(profiles: ProfileRow[], matching: MutualMatchingConcept) {
+function* founderRecommendations(profiles: SavedProfileRow[], matching: MutualMatchingConcept) {
   const founders = profiles.filter((profile) => profile.visible && profile.role === "FOUNDER");
   for (const viewer of founders) {
     for (const candidate of founders) {
@@ -43,12 +43,14 @@ function* founderRecommendations(profiles: ProfileRow[], matching: MutualMatchin
           viewer: viewer.owner,
           candidate: candidate.owner,
           viewerSkills: viewer.skills,
+          viewerNeededSkills: viewer.neededSkills ?? [],
           viewerInterests: viewer.interests,
           viewerUniversity: viewer.university,
           viewerLatitude: viewer.latitude,
           viewerLongitude: viewer.longitude,
           viewerAvailability: viewer.availability,
           candidateSkills: candidate.skills,
+          candidateNeededSkills: candidate.neededSkills ?? [],
           candidateInterests: candidate.interests,
           candidateUniversity: candidate.university,
           candidateLatitude: candidate.latitude,
@@ -59,6 +61,24 @@ function* founderRecommendations(profiles: ProfileRow[], matching: MutualMatchin
       };
     }
   }
+}
+
+/** Each saved profile's current recommendation data, for rescoring saved recommendations at startup. */
+function currentRecommendationData(profiles: SavedProfileRow[]) {
+  const byOwner = new Map(profiles.map((profile) => [profile.owner, profile]));
+  return (user: string) => {
+    const profile = byOwner.get(user);
+    if (profile === undefined) return undefined;
+    return {
+      skills: profile.skills,
+      neededSkills: profile.neededSkills ?? [],
+      interests: profile.interests,
+      university: profile.university,
+      latitude: profile.latitude,
+      longitude: profile.longitude,
+      availability: profile.availability,
+    };
+  };
 }
 
 /** Loads each concept's saved state from MongoDB. Call `flush` before the process exits. */
@@ -88,6 +108,7 @@ export async function openStores(database: Db = db): Promise<{ stores: AppStores
  */
 export function assembleApplication({ database = db, stores = {} }: { database?: Db; stores?: AppStores } = {}) {
   const matching = new MutualMatchingConcept({ persistence: stores.MutualMatching });
+  const savedProfiles = stores.ProfileSetting?.initial?.profiles ?? [];
   return assemble({
     conceptSet: applicationConceptSet,
     instances: {
@@ -104,7 +125,8 @@ export function assembleApplication({ database = db, stores = {} }: { database?:
       ...(stores.Notifying && { Notifying: new NotifyingConcept({ persistence: stores.Notifying }) }),
       Recommending: new RecommendingConcept({
         persistence: stores.Recommending,
-        missingRecommendations: founderRecommendations(stores.ProfileSetting?.initial?.profiles ?? [], matching),
+        missingRecommendations: founderRecommendations(savedProfiles, matching),
+        currentData: currentRecommendationData(savedProfiles),
       }),
       ...(stores.Portraying && { Portraying: new PortrayingConcept({ persistence: stores.Portraying }) }),
       ...(stores.Introducing && { Introducing: new IntroducingConcept({ persistence: stores.Introducing }) }),
@@ -158,6 +180,9 @@ export const appHttpPolicy = httpPolicy({
     ROLE_PROFILE_NOT_FOUND: "NOT_FOUND",
     ALREADY_BOTH: "CONFLICT",
     ROLE_PITCH_REQUIRED: "INVALID_REQUEST",
+    NEEDS_PROFILE_NOT_FOUND: "NOT_FOUND",
+    NEEDS_NOT_FOUNDER: "FORBIDDEN",
+    INVALID_NEEDED_SKILLS: "INVALID_REQUEST",
     // Recommending
     INVALID_PREFERENCES: "INVALID_REQUEST",
     PREFERENCES_NEED_PROFILE: "NOT_FOUND",
@@ -182,10 +207,14 @@ export const appHttpPolicy = httpPolicy({
     INVALID_IMAGE: "INVALID_REQUEST",
     NO_PROFILE_PHOTO: "NOT_FOUND",
     GALLERY_FULL: "CONFLICT",
+    PITCH_FULL: "CONFLICT",
     PHOTO_NOT_FOUND: "NOT_FOUND",
     NO_PHOTO: "NOT_FOUND",
     // Introducing
     INVALID_INTRODUCTION: "INVALID_REQUEST",
+    INVALID_PITCH_DETAILS: "INVALID_REQUEST",
+    PITCH_DETAILS_NOT_FOUNDER: "FORBIDDEN",
+    SLIDES_NOT_FOUNDER: "FORBIDDEN",
     NO_INTRODUCTION: "NOT_FOUND",
   },
 });

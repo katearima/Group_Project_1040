@@ -12,11 +12,12 @@ publication rule. The composition forwards its refusals without separate checks.
 
 ## Recommendation refresh
 
-Publishing (Reaction 1), updating a profile, setting a startup pitch (Reaction 2), and
+Publishing (Reaction 1), updating a profile, setting a startup pitch or needed skills (Reaction 2), and
 becoming both a founder and a builder each cause the same recommendation refresh, owned by
 one internal reaction per trigger: a successful ProfileSetting `publishProfile` [refreshes the user's recommendations](reaction:Profiles.Refreshing.RefreshOnPublish),
 as do a successful `updateProfile` [after an update](reaction:Profiles.Refreshing.RefreshOnUpdate),
 a successful `setStartupPitch` [after a new pitch](reaction:Profiles.Refreshing.RefreshOnPitch),
+a successful `setNeededSkills` [after new needed skills](reaction:Profiles.Refreshing.RefreshOnNeeds),
 and a successful `becomeBoth` [after a role change](reaction:Profiles.Refreshing.RefreshOnBecomeBoth).
 Becoming BOTH only widens the compatible roles, so the refresh adds recommendations with
 people who were not candidates before and keeps every existing one.
@@ -97,6 +98,19 @@ any score.
 Profiles.Requests.SetPitch at /profiles/set-pitch
 ```
 
+## Set needed skills
+
+A signed-in founder, whose role is FOUNDER or BOTH, may [set the skills they need](reaction:Profiles.Requests.SetNeededSkills)
+in teammates, supplying the whole list (an empty list clears it). ProfileSetting
+`setNeededSkills` refuses a missing profile (`NEEDS_PROFILE_NOT_FOUND`), a BUILDER profile
+(`NEEDS_NOT_FOUNDER`), and more than 8 entries or an empty entry (`INVALID_NEEDED_SKILLS`),
+without changes. On success the recommendation refresh runs and the endpoint returns
+success. Needed skills are optional, so publishing never requires them.
+
+```endpoints
+Profiles.Requests.SetNeededSkills at /profiles/set-needed-skills
+```
+
 ## Become both a founder and a builder
 
 A signed-in founder or builder may [become both](reaction:Profiles.Requests.BecomeBoth),
@@ -128,7 +142,8 @@ Profiles.Requests.Publish at /profiles/publish
 ## Read own profile
 
 A signed-in user may [read their own profile](reaction:Profiles.Reads.Mine). ProfileSetting
-`_getProfile` supplies every field, including the coordinates, which only the owner sees.
+`_getProfile` supplies every field, including the coordinates, which only the owner sees,
+and the needed skills (empty for builders).
 When the session user has no profile, the endpoint returns `NO_PROFILE`. Reading changes
 no state.
 
@@ -142,7 +157,7 @@ A signed-in user may [view another person's profile](reaction:Profiles.Reads.Vie
 naming that person's account as `other`. Only a visible profile can be viewed: when
 ProfileSetting `_getProfile` for `other` returns a visible profile, the endpoint returns
 its role, display name (first name and last initial, from `displayName`) as `name`, university, major, graduation year, skills, experience, interests,
-location, weekly availability, and startup pitch when there is one. It never returns the
+location, weekly availability, needed skills (empty for builders), and startup pitch when there is one. It never returns the
 latitude and longitude, which only the owner sees, the full name (only `/profiles/mine`
 answers it), the profile identity, or the visibility flag. When `other` has no profile, or has one that is hidden, the endpoint returns
 `NO_PROFILE`, so a hidden profile is indistinguishable from a missing one. A user may view

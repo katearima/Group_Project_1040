@@ -70,12 +70,14 @@ Defined in [Introducing](../design/concepts/Introducing.md), line 1.
 
 #### Actions
 
-- `setIntroduction(user: User, pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, commitment: Commitment, start: StartTime, stage: Stage) : returns ()`
+- `setIntroduction(user: User, pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, commitment: Commitment, start: StartTime, stage: Stage, workMode: WorkMode, compensation: Compensation) : returns ()`
   - Refuses `INVALID_INTRODUCTION`: Check your introduction: links must be https, prompts can't repeat, and answers must fit.
+- `setPitchDetails(user: User, problem: String, solution: String, traction: String, teamSize: Number, rolesOpen: Entries, deckLink: String) : returns ()`
+  - Refuses `INVALID_PITCH_DETAILS`: Check your pitch: each answer must fit, list at most 4 roles, and the deck link must be https.
 
 #### Queries
 
-- `_getIntroduction(user: User) : optional (pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, commitment: Commitment, start: StartTime, stage: Stage)`
+- `_getIntroduction(user: User) : optional (pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, commitment: Commitment, start: StartTime, stage: Stage, workMode: WorkMode, compensation: Compensation, problem: String, solution: String, traction: String, teamSize: Number, rolesOpen: Entries, deckLink: String)`
 
 #### Instances
 
@@ -149,11 +151,17 @@ Defined in [Picturing](../design/concepts/Picturing.md), line 1.
   - Refuses `GALLERY_FULL`: You can have up to 4 gallery photos. Remove one first.
 - `removeGalleryPhoto(user: User, photo: GalleryPhoto) : returns ()`
   - Refuses `PHOTO_NOT_FOUND`: No such photo.
+- `addPitchSlide(user: User, image: Image, caption: String, uploadedAt: DateTime) : returns (slide: PitchSlide)`
+  - Refuses `INVALID_IMAGE`: Choose a JPEG, PNG, or WebP image under 350 KB, with a caption of at most 140 characters.
+  - Refuses `PITCH_FULL`: You can have up to 6 pitch slides. Remove one first.
+- `removePitchSlide(user: User, slide: PitchSlide) : returns ()`
+  - Refuses `PHOTO_NOT_FOUND`: No such photo.
 
 #### Queries
 
 - `_getProfilePhoto(user: User) : optional (image: Image)`
 - `_getGallery(user: User) : many (photo: GalleryPhoto, image: Image, caption: String)`
+- `_getPitchSlides(user: User) : many (slide: PitchSlide, image: Image, caption: String)`
 
 #### Instances
 
@@ -191,6 +199,10 @@ Defined in [ProfileSetting](../design/concepts/ProfileSetting.md), line 1.
   - Refuses `PITCH_PROFILE_NOT_FOUND`: Create a profile first.
   - Refuses `PITCH_NOT_FOUNDER`: Only founders can have a startup pitch.
   - Refuses `EMPTY_PITCH`: A startup pitch must not be empty.
+- `setNeededSkills(user: User, skills: Entries) : returns ()`
+  - Refuses `NEEDS_PROFILE_NOT_FOUND`: Create a profile first.
+  - Refuses `NEEDS_NOT_FOUNDER`: Only founders can list the skills they need.
+  - Refuses `INVALID_NEEDED_SKILLS`: List at most 8 needed skills, none of them empty.
 - `updateProfile(user: User, name: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number) : returns ()`
   - Refuses `UPDATE_PROFILE_NOT_FOUND`: Create a profile first.
   - Refuses `INVALID_PROFILE_UPDATE`: Graduation year, coordinates, availability, skills, and interests must be valid.
@@ -207,10 +219,10 @@ Defined in [ProfileSetting](../design/concepts/ProfileSetting.md), line 1.
 
 #### Queries
 
-- `_getProfile(user: User) : optional (profile: Profile, role: Role, name: String, displayName: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number, startupPitch?: String, visible: Flag)`
+- `_getProfile(user: User) : optional (profile: Profile, role: Role, name: String, displayName: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number, startupPitch?: String, neededSkills: Entries, visible: Flag)`
 - `_getVisibleProfiles() : many (profile: Profile, owner: User)`
-- `_recommendationData(user: User) : optional (role: Role, visible: Flag, skills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)`
-- `_visibleCandidates(user: User) : many (candidate: User, skills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)`
+- `_recommendationData(user: User) : optional (role: Role, visible: Flag, skills: Entries, neededSkills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)`
+- `_visibleCandidates(user: User) : many (candidate: User, skills: Entries, neededSkills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)`
 
 #### Instances
 
@@ -225,7 +237,7 @@ Defined in [Recommending](../design/concepts/Recommending.md), line 1.
 
 - `setPreferences(user: User, skills: Entries, interests: Entries, universities: Entries, distance?: Number, availability?: Number) : returns ()`
   - Refuses `INVALID_PREFERENCES`: Preferred distance and availability must be nonnegative, and preferred entries must not be empty.
-- `refreshRecommendation(viewer: User, candidate: User, viewerSkills: Entries, viewerInterests: Entries, viewerUniversity: String, viewerLatitude: Number, viewerLongitude: Number, viewerAvailability: Number, candidateSkills: Entries, candidateInterests: Entries, candidateUniversity: String, candidateLatitude: Number, candidateLongitude: Number, candidateAvailability: Number) : returns (score: Number)`
+- `refreshRecommendation(viewer: User, candidate: User, viewerSkills: Entries, viewerNeededSkills: Entries, viewerInterests: Entries, viewerUniversity: String, viewerLatitude: Number, viewerLongitude: Number, viewerAvailability: Number, candidateSkills: Entries, candidateNeededSkills: Entries, candidateInterests: Entries, candidateUniversity: String, candidateLatitude: Number, candidateLongitude: Number, candidateAvailability: Number) : returns (score: Number)`
   - Refuses `SELF_RECOMMENDATION`: A person cannot be recommended to themselves.
   - Refuses `INVALID_RECOMMENDATION_DATA`: Recommendation data must have nonempty entries, valid coordinates, and nonnegative availability.
 - `seeLater(viewer: User, candidate: User) : returns ()`
@@ -355,6 +367,17 @@ Former "the notifications of (user)" — inputs (user); bindings (notification, 
       status
 ```
 
+### the pitch slides of (user)
+
+```former
+Former "the pitch slides of (user)" — inputs (user); bindings (slide, image, caption); promises exactly one record — forms:
+  each Picturing._getPitchSlides (user) has (caption, image, slide)
+    form a record of
+      caption
+      image
+      slide
+```
+
 ### the unread notifications of (user)
 
 ```former
@@ -383,8 +406,8 @@ Former "the users interested in (user)" — inputs (user); bindings (from); prom
 ### About.Reads.Mine
 
 Authored path: `About.Reads.Mine`.
-- Covered by [About](../design/compositions/About.md), line 24.
-- Covered by [About](../design/compositions/About.md), line 33.
+- Covered by [About](../design/compositions/About.md), line 41.
+- Covered by [About](../design/compositions/About.md), line 50.
 
 ```reaction
 when RequestBoundary.request (path: "/about/mine", requestId, session)
@@ -397,23 +420,23 @@ then
 ### About.Reads.Mine:has-introduction#2
 
 Authored path: `About.Reads.Mine`.
-- Covered by [About](../design/compositions/About.md), line 24.
-- Covered by [About](../design/compositions/About.md), line 33.
+- Covered by [About](../design/compositions/About.md), line 41.
+- Covered by [About](../design/compositions/About.md), line 50.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.Mine
 where
-  Introducing._getIntroduction (user) has (commitment, github, languages, linkedin, prompts, pronouns, stage, start, website)
+  Introducing._getIntroduction (user) has (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
   earlier, RequestBoundary.request (path: "/about/mine", requestId, session)
 then
-  RequestBoundary.respond (commitment, github, languages, linkedin, prompts, pronouns, requestId, stage, start, website)
+  RequestBoundary.respond (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, requestId, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
 ```
 
 ### About.Reads.Mine:no-introduction#2
 
 Authored path: `About.Reads.Mine`.
-- Covered by [About](../design/compositions/About.md), line 24.
-- Covered by [About](../design/compositions/About.md), line 33.
+- Covered by [About](../design/compositions/About.md), line 41.
+- Covered by [About](../design/compositions/About.md), line 50.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.Mine
@@ -427,8 +450,8 @@ then
 ### About.Reads.View
 
 Authored path: `About.Reads.View`.
-- Covered by [About](../design/compositions/About.md), line 26.
-- Covered by [About](../design/compositions/About.md), line 34.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when RequestBoundary.request (other, path: "/about/view", requestId, session)
@@ -441,8 +464,8 @@ then
 ### About.Reads.View:hidden-profile#2
 
 Authored path: `About.Reads.View`.
-- Covered by [About](../design/compositions/About.md), line 26.
-- Covered by [About](../design/compositions/About.md), line 34.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
@@ -456,8 +479,8 @@ then
 ### About.Reads.View:no-profile#2
 
 Authored path: `About.Reads.View`.
-- Covered by [About](../design/compositions/About.md), line 26.
-- Covered by [About](../design/compositions/About.md), line 34.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
@@ -471,24 +494,24 @@ then
 ### About.Reads.View:visible-with-introduction#2
 
 Authored path: `About.Reads.View`.
-- Covered by [About](../design/compositions/About.md), line 26.
-- Covered by [About](../design/compositions/About.md), line 34.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
 where
   earlier, RequestBoundary.request (other, path: "/about/view", requestId, session)
   ProfileSetting._getProfile (user: other) has (visible: true)
-  Introducing._getIntroduction (user: other) has (commitment, github, languages, linkedin, prompts, pronouns, stage, start, website)
+  Introducing._getIntroduction (user: other) has (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
 then
-  RequestBoundary.respond (commitment, github, languages, linkedin, prompts, pronouns, requestId, stage, start, website)
+  RequestBoundary.respond (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, requestId, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
 ```
 
 ### About.Reads.View:visible-without-introduction#2
 
 Authored path: `About.Reads.View`.
-- Covered by [About](../design/compositions/About.md), line 26.
-- Covered by [About](../design/compositions/About.md), line 34.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
@@ -504,10 +527,10 @@ then
 
 Authored path: `About.Requests.Set`.
 - Covered by [About](../design/compositions/About.md), line 12.
-- Covered by [About](../design/compositions/About.md), line 19.
+- Covered by [About](../design/compositions/About.md), line 20.
 
 ```reaction
-when RequestBoundary.request (commitment, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website)
+when RequestBoundary.request (commitment, compensation, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
 where
   time is the current flow's instant
 then
@@ -518,28 +541,102 @@ then
 
 Authored path: `About.Requests.Set`.
 - Covered by [About](../design/compositions/About.md), line 12.
-- Covered by [About](../design/compositions/About.md), line 19.
+- Covered by [About](../design/compositions/About.md), line 20.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Requests.Set
 where
-  earlier, RequestBoundary.request (commitment, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website)
+  earlier, RequestBoundary.request (commitment, compensation, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
 then
-  Introducing.setIntroduction (commitment, github, languages, linkedin, prompts, pronouns, stage, start, user, website)
+  Introducing.setIntroduction (commitment, compensation, github, languages, linkedin, prompts, pronouns, stage, start, user, website, workMode)
 ```
 
 ### About.Requests.Set#3
 
 Authored path: `About.Requests.Set`.
 - Covered by [About](../design/compositions/About.md), line 12.
-- Covered by [About](../design/compositions/About.md), line 19.
+- Covered by [About](../design/compositions/About.md), line 20.
 
 ```reaction
-when Introducing.setIntroduction (commitment, github, languages, linkedin, prompts, pronouns, stage, start, user, website), asked by About.Requests.Set#2
+when Introducing.setIntroduction (commitment, compensation, github, languages, linkedin, prompts, pronouns, stage, start, user, website, workMode), asked by About.Requests.Set#2
 where
-  earlier, RequestBoundary.request (commitment, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website)
+  earlier, RequestBoundary.request (commitment, compensation, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
 then
   RequestBoundary.respond (requestId, saved: true)
+```
+
+### About.Requests.SetPitch
+
+Authored path: `About.Requests.SetPitch`.
+- Covered by [About](../design/compositions/About.md), line 26.
+- Covered by [About](../design/compositions/About.md), line 36.
+
+```reaction
+when RequestBoundary.request (deckLink, path: "/about/set-pitch", problem, requestId, rolesOpen, session, solution, teamSize, traction)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### About.Requests.SetPitch:builder#2
+
+Authored path: `About.Requests.SetPitch`.
+- Covered by [About](../design/compositions/About.md), line 26.
+- Covered by [About](../design/compositions/About.md), line 36.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by About.Requests.SetPitch
+where
+  ProfileSetting._getProfile (user) has (role: "BUILDER")
+  earlier, RequestBoundary.request (deckLink, path: "/about/set-pitch", problem, requestId, rolesOpen, session, solution, teamSize, traction)
+then
+  RequestBoundary.respond (error: "PITCH_DETAILS_NOT_FOUNDER", requestId)
+```
+
+### About.Requests.SetPitch:founder#2
+
+Authored path: `About.Requests.SetPitch`.
+- Covered by [About](../design/compositions/About.md), line 26.
+- Covered by [About](../design/compositions/About.md), line 36.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by About.Requests.SetPitch
+where
+  ProfileSetting._getProfile (user) has (role)
+  role is among ["FOUNDER", "BOTH"]
+  earlier, RequestBoundary.request (deckLink, path: "/about/set-pitch", problem, requestId, rolesOpen, session, solution, teamSize, traction)
+then
+  Introducing.setPitchDetails (deckLink, problem, rolesOpen, solution, teamSize, traction, user)
+```
+
+### About.Requests.SetPitch:founder#3
+
+Authored path: `About.Requests.SetPitch`.
+- Covered by [About](../design/compositions/About.md), line 26.
+- Covered by [About](../design/compositions/About.md), line 36.
+
+```reaction
+when Introducing.setPitchDetails (deckLink, problem, rolesOpen, solution, teamSize, traction, user), asked by About.Requests.SetPitch:founder#2
+where
+  earlier, RequestBoundary.request (deckLink, path: "/about/set-pitch", problem, requestId, rolesOpen, session, solution, teamSize, traction)
+then
+  RequestBoundary.respond (requestId, saved: true)
+```
+
+### About.Requests.SetPitch:no-profile#2
+
+Authored path: `About.Requests.SetPitch`.
+- Covered by [About](../design/compositions/About.md), line 26.
+- Covered by [About](../design/compositions/About.md), line 36.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by About.Requests.SetPitch
+where
+  no ProfileSetting._getProfile (user)
+  earlier, RequestBoundary.request (deckLink, path: "/about/set-pitch", problem, requestId, rolesOpen, session, solution, teamSize, traction)
+then
+  RequestBoundary.respond (error: "NO_PROFILE", requestId)
 ```
 
 ### Accounts.Sessions.Register
@@ -1403,6 +1500,34 @@ then
   RequestBoundary.respond (photos: former "the gallery photos of (user)" with (user), requestId)
 ```
 
+### Photos.Reads.MySlides
+
+Authored path: `Photos.Reads.MySlides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 65.
+- Covered by [Photos](../design/compositions/Photos.md), line 75.
+
+```reaction
+when RequestBoundary.request (path: "/photos/my-slides", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Photos.Reads.MySlides#2
+
+Authored path: `Photos.Reads.MySlides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 65.
+- Covered by [Photos](../design/compositions/Photos.md), line 75.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.MySlides
+where
+  earlier, RequestBoundary.request (path: "/photos/my-slides", requestId, session)
+then
+  RequestBoundary.respond (requestId, slides: former "the pitch slides of (user)" with (user))
+```
+
 ### Photos.Reads.Profile
 
 Authored path: `Photos.Reads.Profile`.
@@ -1447,6 +1572,65 @@ then
   RequestBoundary.respond (error: "NO_PHOTO", requestId)
 ```
 
+### Photos.Reads.Slides
+
+Authored path: `Photos.Reads.Slides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 66.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
+
+```reaction
+when RequestBoundary.request (other, path: "/photos/slides", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Photos.Reads.Slides:hidden-profile#2
+
+Authored path: `Photos.Reads.Slides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 66.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Slides
+where
+  earlier, RequestBoundary.request (other, path: "/photos/slides", requestId, session)
+  ProfileSetting._getProfile (user: other) has (visible: false)
+then
+  RequestBoundary.respond (error: "NO_PROFILE", requestId)
+```
+
+### Photos.Reads.Slides:no-profile#2
+
+Authored path: `Photos.Reads.Slides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 66.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Slides
+where
+  earlier, RequestBoundary.request (other, path: "/photos/slides", requestId, session)
+  no ProfileSetting._getProfile (user: other)
+then
+  RequestBoundary.respond (error: "NO_PROFILE", requestId)
+```
+
+### Photos.Reads.Slides:visible-profile#2
+
+Authored path: `Photos.Reads.Slides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 66.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Slides
+where
+  earlier, RequestBoundary.request (other, path: "/photos/slides", requestId, session)
+  ProfileSetting._getProfile (user: other) has (visible: true)
+then
+  RequestBoundary.respond (requestId, slides: former "the pitch slides of (user)" with (user: other))
+```
+
 ### Photos.Requests.Add
 
 Authored path: `Photos.Requests.Add`.
@@ -1487,6 +1671,80 @@ where
   earlier, RequestBoundary.request (caption, image, path: "/photos/add", requestId, session)
 then
   RequestBoundary.respond (photo, requestId)
+```
+
+### Photos.Requests.AddSlide
+
+Authored path: `Photos.Requests.AddSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 56.
+- Covered by [Photos](../design/compositions/Photos.md), line 73.
+
+```reaction
+when RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Photos.Requests.AddSlide:builder#2
+
+Authored path: `Photos.Requests.AddSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 56.
+- Covered by [Photos](../design/compositions/Photos.md), line 73.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.AddSlide
+where
+  ProfileSetting._getProfile (user) has (role: "BUILDER")
+  earlier, RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
+then
+  RequestBoundary.respond (error: "SLIDES_NOT_FOUNDER", requestId)
+```
+
+### Photos.Requests.AddSlide:founder#2
+
+Authored path: `Photos.Requests.AddSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 56.
+- Covered by [Photos](../design/compositions/Photos.md), line 73.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.AddSlide
+where
+  ProfileSetting._getProfile (user) has (role)
+  role is among ["FOUNDER", "BOTH"]
+  earlier, RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
+then
+  Picturing.addPitchSlide (caption, image, uploadedAt: time, user)
+```
+
+### Photos.Requests.AddSlide:founder#3
+
+Authored path: `Photos.Requests.AddSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 56.
+- Covered by [Photos](../design/compositions/Photos.md), line 73.
+
+```reaction
+when Picturing.addPitchSlide (caption, image, uploadedAt: time, user, slide), asked by Photos.Requests.AddSlide:founder#2
+where
+  earlier, RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
+then
+  RequestBoundary.respond (requestId, slide)
+```
+
+### Photos.Requests.AddSlide:no-profile#2
+
+Authored path: `Photos.Requests.AddSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 56.
+- Covered by [Photos](../design/compositions/Photos.md), line 73.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.AddSlide
+where
+  no ProfileSetting._getProfile (user)
+  earlier, RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
+then
+  RequestBoundary.respond (error: "NO_PROFILE", requestId)
 ```
 
 ### Photos.Requests.Remove
@@ -1567,6 +1825,48 @@ Authored path: `Photos.Requests.RemoveProfile`.
 when Picturing.removeProfilePhoto (user), asked by Photos.Requests.RemoveProfile#2
 where
   earlier, RequestBoundary.request (path: "/photos/remove-profile", requestId, session)
+then
+  RequestBoundary.respond (removed: true, requestId)
+```
+
+### Photos.Requests.RemoveSlide
+
+Authored path: `Photos.Requests.RemoveSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 62.
+- Covered by [Photos](../design/compositions/Photos.md), line 74.
+
+```reaction
+when RequestBoundary.request (path: "/photos/remove-slide", requestId, session, slide)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Photos.Requests.RemoveSlide#2
+
+Authored path: `Photos.Requests.RemoveSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 62.
+- Covered by [Photos](../design/compositions/Photos.md), line 74.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.RemoveSlide
+where
+  earlier, RequestBoundary.request (path: "/photos/remove-slide", requestId, session, slide)
+then
+  Picturing.removePitchSlide (slide, user)
+```
+
+### Photos.Requests.RemoveSlide#3
+
+Authored path: `Photos.Requests.RemoveSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 62.
+- Covered by [Photos](../design/compositions/Photos.md), line 74.
+
+```reaction
+when Picturing.removePitchSlide (slide, user), asked by Photos.Requests.RemoveSlide#2
+where
+  earlier, RequestBoundary.request (path: "/photos/remove-slide", requestId, session, slide)
 then
   RequestBoundary.respond (removed: true, requestId)
 ```
@@ -1720,8 +2020,8 @@ then
 ### Profiles.Reads.Mine
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 130.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 136.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/mine", requestId, session)
@@ -1734,24 +2034,24 @@ then
 ### Profiles.Reads.Mine:has-profile#2
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 130.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 136.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.Mine
 where
-  ProfileSetting._getProfile (user) has (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, profile, role, skills, university, visible)
+  ProfileSetting._getProfile (user) has (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, neededSkills, profile, role, skills, university, visible)
   whether ProfileSetting._getProfile (user) has (startupPitch)
   earlier, RequestBoundary.request (path: "/profiles/mine", requestId, session)
 then
-  RequestBoundary.respond (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, profile, requestId, role, skills, startupPitch, university, visible)
+  RequestBoundary.respond (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, neededSkills, profile, requestId, role, skills, startupPitch, university, visible)
 ```
 
 ### Profiles.Reads.Mine:no-profile#2
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 130.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 136.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.Mine
@@ -1765,8 +2065,8 @@ then
 ### Profiles.Reads.View
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
 
 ```reaction
 when RequestBoundary.request (other, path: "/profiles/view", requestId, session)
@@ -1779,8 +2079,8 @@ then
 ### Profiles.Reads.View:hidden-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
@@ -1794,8 +2094,8 @@ then
 ### Profiles.Reads.View:no-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
@@ -1809,45 +2109,73 @@ then
 ### Profiles.Reads.View:visible-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
 where
   earlier, RequestBoundary.request (other, path: "/profiles/view", requestId, session)
-  ProfileSetting._getProfile (user: other) has (availability, displayName, experience, graduationYear, interests, location, major, role, skills, university, visible: true)
+  ProfileSetting._getProfile (user: other) has (availability, displayName, experience, graduationYear, interests, location, major, neededSkills, role, skills, university, visible: true)
   whether ProfileSetting._getProfile (user: other) has (startupPitch)
 then
-  RequestBoundary.respond (availability, experience, graduationYear, interests, location, major, name: displayName, requestId, role, skills, startupPitch, university)
+  RequestBoundary.respond (availability, experience, graduationYear, interests, location, major, name: displayName, neededSkills, requestId, role, skills, startupPitch, university)
 ```
 
 ### Profiles.Refreshing.RefreshOnBecomeBoth
 
 Authored path: `Profiles.Refreshing.RefreshOnBecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 20.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 21.
 
 ```reaction
 when ProfileSetting.becomeBoth (user)
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, skills: candidateSkillsForward, university: candidateUniversityForward)
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, neededSkills: userNeededSkillsForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, neededSkills: candidateNeededSkillsForward, skills: candidateSkillsForward, university: candidateUniversityForward)
 then
-  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
+  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
 ```
 
 ### Profiles.Refreshing.RefreshOnBecomeBoth#2
 
 Authored path: `Profiles.Refreshing.RefreshOnBecomeBoth`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 21.
+
+```reaction
+when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnBecomeBoth
+where
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, neededSkills: userNeededSkillsBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, neededSkills: candidateNeededSkillsBack, skills: candidateSkillsBack, university: candidateUniversityBack)
+then
+  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
+```
+
+### Profiles.Refreshing.RefreshOnNeeds
+
+Authored path: `Profiles.Refreshing.RefreshOnNeeds`.
 - Covered by [Profiles](../design/compositions/Profiles.md), line 20.
 
 ```reaction
-when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnBecomeBoth
+when ProfileSetting.setNeededSkills (user)
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, skills: candidateSkillsBack, university: candidateUniversityBack)
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, neededSkills: userNeededSkillsForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, neededSkills: candidateNeededSkillsForward, skills: candidateSkillsForward, university: candidateUniversityForward)
 then
-  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
+  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
+```
+
+### Profiles.Refreshing.RefreshOnNeeds#2
+
+Authored path: `Profiles.Refreshing.RefreshOnNeeds`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 20.
+
+```reaction
+when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnNeeds
+where
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, neededSkills: userNeededSkillsBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, neededSkills: candidateNeededSkillsBack, skills: candidateSkillsBack, university: candidateUniversityBack)
+then
+  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
 ```
 
 ### Profiles.Refreshing.RefreshOnPitch
@@ -1858,10 +2186,10 @@ Authored path: `Profiles.Refreshing.RefreshOnPitch`.
 ```reaction
 when ProfileSetting.setStartupPitch (user)
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, skills: candidateSkillsForward, university: candidateUniversityForward)
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, neededSkills: userNeededSkillsForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, neededSkills: candidateNeededSkillsForward, skills: candidateSkillsForward, university: candidateUniversityForward)
 then
-  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
+  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
 ```
 
 ### Profiles.Refreshing.RefreshOnPitch#2
@@ -1870,12 +2198,12 @@ Authored path: `Profiles.Refreshing.RefreshOnPitch`.
 - Covered by [Profiles](../design/compositions/Profiles.md), line 19.
 
 ```reaction
-when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnPitch
+when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnPitch
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, skills: candidateSkillsBack, university: candidateUniversityBack)
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, neededSkills: userNeededSkillsBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, neededSkills: candidateNeededSkillsBack, skills: candidateSkillsBack, university: candidateUniversityBack)
 then
-  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
+  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
 ```
 
 ### Profiles.Refreshing.RefreshOnPublish
@@ -1886,10 +2214,10 @@ Authored path: `Profiles.Refreshing.RefreshOnPublish`.
 ```reaction
 when ProfileSetting.publishProfile (user)
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, skills: candidateSkillsForward, university: candidateUniversityForward)
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, neededSkills: userNeededSkillsForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, neededSkills: candidateNeededSkillsForward, skills: candidateSkillsForward, university: candidateUniversityForward)
 then
-  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
+  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
 ```
 
 ### Profiles.Refreshing.RefreshOnPublish#2
@@ -1898,12 +2226,12 @@ Authored path: `Profiles.Refreshing.RefreshOnPublish`.
 - Covered by [Profiles](../design/compositions/Profiles.md), line 17.
 
 ```reaction
-when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnPublish
+when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnPublish
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, skills: candidateSkillsBack, university: candidateUniversityBack)
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, neededSkills: userNeededSkillsBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, neededSkills: candidateNeededSkillsBack, skills: candidateSkillsBack, university: candidateUniversityBack)
 then
-  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
+  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
 ```
 
 ### Profiles.Refreshing.RefreshOnUpdate
@@ -1914,10 +2242,10 @@ Authored path: `Profiles.Refreshing.RefreshOnUpdate`.
 ```reaction
 when ProfileSetting.updateProfile (user)
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, skills: candidateSkillsForward, university: candidateUniversityForward)
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, neededSkills: userNeededSkillsForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, neededSkills: candidateNeededSkillsForward, skills: candidateSkillsForward, university: candidateUniversityForward)
 then
-  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
+  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
 ```
 
 ### Profiles.Refreshing.RefreshOnUpdate#2
@@ -1926,19 +2254,19 @@ Authored path: `Profiles.Refreshing.RefreshOnUpdate`.
 - Covered by [Profiles](../design/compositions/Profiles.md), line 18.
 
 ```reaction
-when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnUpdate
+when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnUpdate
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, skills: candidateSkillsBack, university: candidateUniversityBack)
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, neededSkills: userNeededSkillsBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, neededSkills: candidateNeededSkillsBack, skills: candidateSkillsBack, university: candidateUniversityBack)
 then
-  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
+  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
 ```
 
 ### Profiles.Requests.BecomeBoth
 
 Authored path: `Profiles.Requests.BecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 102.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 112.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 116.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 126.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/become-both", pitch, requestId, session)
@@ -1951,8 +2279,8 @@ then
 ### Profiles.Requests.BecomeBoth#2
 
 Authored path: `Profiles.Requests.BecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 102.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 112.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 116.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 126.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.BecomeBoth
@@ -1965,8 +2293,8 @@ then
 ### Profiles.Requests.BecomeBoth#3
 
 Authored path: `Profiles.Requests.BecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 102.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 112.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 116.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 126.
 
 ```reaction
 when ProfileSetting.becomeBoth (pitch, user), asked by Profiles.Requests.BecomeBoth#2
@@ -1980,8 +2308,8 @@ then
 ### Profiles.Requests.Create
 
 Authored path: `Profiles.Requests.Create`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 64.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 72.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 65.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 73.
 
 ```reaction
 when RequestBoundary.request (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, path: "/profiles/create", requestId, role, session, skills, university)
@@ -1994,8 +2322,8 @@ then
 ### Profiles.Requests.Create#2
 
 Authored path: `Profiles.Requests.Create`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 64.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 72.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 65.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 73.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Create
@@ -2008,8 +2336,8 @@ then
 ### Profiles.Requests.Create#3
 
 Authored path: `Profiles.Requests.Create`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 64.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 72.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 65.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 73.
 
 ```reaction
 when ProfileSetting.createProfile (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, role, skills, university, user, profile), asked by Profiles.Requests.Create#2
@@ -2022,8 +2350,8 @@ then
 ### Profiles.Requests.Publish
 
 Authored path: `Profiles.Requests.Publish`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 117.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 125.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 131.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 139.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/publish", requestId, session)
@@ -2036,8 +2364,8 @@ then
 ### Profiles.Requests.Publish#2
 
 Authored path: `Profiles.Requests.Publish`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 117.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 125.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 131.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 139.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Publish
@@ -2048,8 +2376,8 @@ then
 ### Profiles.Requests.Publish#3
 
 Authored path: `Profiles.Requests.Publish`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 117.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 125.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 131.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 139.
 
 ```reaction
 when ProfileSetting.publishProfile (user), asked by Profiles.Requests.Publish#2
@@ -2060,11 +2388,54 @@ then
   RequestBoundary.respond (published: true, requestId)
 ```
 
+### Profiles.Requests.SetNeededSkills
+
+Authored path: `Profiles.Requests.SetNeededSkills`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 103.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 111.
+
+```reaction
+when RequestBoundary.request (path: "/profiles/set-needed-skills", requestId, session, skills)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Profiles.Requests.SetNeededSkills#2
+
+Authored path: `Profiles.Requests.SetNeededSkills`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 103.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 111.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.SetNeededSkills
+where
+  earlier, RequestBoundary.request (path: "/profiles/set-needed-skills", requestId, session, skills)
+then
+  ProfileSetting.setNeededSkills (skills, user)
+```
+
+### Profiles.Requests.SetNeededSkills#3
+
+Authored path: `Profiles.Requests.SetNeededSkills`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 103.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 111.
+
+```reaction
+when ProfileSetting.setNeededSkills (skills, user), asked by Profiles.Requests.SetNeededSkills#2
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (path: "/profiles/set-needed-skills", requestId, session, skills)
+then
+  RequestBoundary.respond (neededSkillsSet: true, requestId)
+```
+
 ### Profiles.Requests.SetPitch
 
 Authored path: `Profiles.Requests.SetPitch`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 90.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 97.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 91.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 98.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/set-pitch", pitch, requestId, session)
@@ -2077,8 +2448,8 @@ then
 ### Profiles.Requests.SetPitch#2
 
 Authored path: `Profiles.Requests.SetPitch`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 90.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 97.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 91.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 98.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.SetPitch
@@ -2091,8 +2462,8 @@ then
 ### Profiles.Requests.SetPitch#3
 
 Authored path: `Profiles.Requests.SetPitch`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 90.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 97.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 91.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 98.
 
 ```reaction
 when ProfileSetting.setStartupPitch (pitch, user), asked by Profiles.Requests.SetPitch#2
@@ -2106,8 +2477,8 @@ then
 ### Profiles.Requests.Update
 
 Authored path: `Profiles.Requests.Update`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 77.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 85.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 78.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 86.
 
 ```reaction
 when RequestBoundary.request (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, path: "/profiles/update", requestId, session, skills, university)
@@ -2120,8 +2491,8 @@ then
 ### Profiles.Requests.Update#2
 
 Authored path: `Profiles.Requests.Update`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 77.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 85.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 78.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 86.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Update
@@ -2134,8 +2505,8 @@ then
 ### Profiles.Requests.Update#3
 
 Authored path: `Profiles.Requests.Update`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 77.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 85.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 78.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 86.
 
 ```reaction
 when ProfileSetting.updateProfile (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, skills, university, user), asked by Profiles.Requests.Update#2
@@ -2228,10 +2599,10 @@ Authored path: `Recommendations.Refreshing.RefreshOnPreferences`.
 ```reaction
 when Recommending.setPreferences (user)
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, skills: candidateSkillsForward, university: candidateUniversityForward)
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, neededSkills: userNeededSkillsForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, neededSkills: candidateNeededSkillsForward, skills: candidateSkillsForward, university: candidateUniversityForward)
 then
-  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
+  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
 ```
 
 ### Recommendations.Refreshing.RefreshOnPreferences#2
@@ -2240,12 +2611,12 @@ Authored path: `Recommendations.Refreshing.RefreshOnPreferences`.
 - Covered by [Recommendations](../design/compositions/Recommendations.md), line 29.
 
 ```reaction
-when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Recommendations.Refreshing.RefreshOnPreferences
+when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Recommendations.Refreshing.RefreshOnPreferences
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, skills: candidateSkillsBack, university: candidateUniversityBack)
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, neededSkills: userNeededSkillsBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, neededSkills: candidateNeededSkillsBack, skills: candidateSkillsBack, university: candidateUniversityBack)
 then
-  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
+  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
 ```
 
 ### Recommendations.Requests.SetPreferences
@@ -2469,7 +2840,8 @@ the path or missing key. A declared default fills an absent key. Endpoints
 not listed here have no explicit input contract.
 
 - `/about/mine` — fills `session` with "" when absent
-- `/about/set` — fills `commitment` with "NONE" when absent; fills `github` with "" when absent; fills `languages` with [] when absent; fills `linkedin` with "" when absent; fills `prompts` with [] when absent; fills `pronouns` with "" when absent; fills `session` with "" when absent; fills `stage` with "NONE" when absent; fills `start` with "NONE" when absent; fills `website` with "" when absent
+- `/about/set` — fills `commitment` with "NONE" when absent; fills `compensation` with "NONE" when absent; fills `github` with "" when absent; fills `languages` with [] when absent; fills `linkedin` with "" when absent; fills `prompts` with [] when absent; fills `pronouns` with "" when absent; fills `session` with "" when absent; fills `stage` with "NONE" when absent; fills `start` with "NONE" when absent; fills `website` with "" when absent; fills `workMode` with "NONE" when absent
+- `/about/set-pitch` — fills `deckLink` with "" when absent; fills `problem` with "" when absent; fills `rolesOpen` with [] when absent; fills `session` with "" when absent; fills `solution` with "" when absent; fills `teamSize` with 0 when absent; fills `traction` with "" when absent
 - `/about/view` — requires `other`; fills `session` with "" when absent
 - `/accounts/register` — requires `username`, `password`
 - `/accounts/sign-in` — requires `username`, `password`
@@ -2489,16 +2861,21 @@ not listed here have no explicit input contract.
 - `/notifications/mark-read` — requires `notification`; fills `session` with "" when absent
 - `/notifications/unread` — fills `session` with "" when absent
 - `/photos/add` — requires `image`; fills `caption` with "" when absent; fills `session` with "" when absent
+- `/photos/add-slide` — requires `image`; fills `caption` with "" when absent; fills `session` with "" when absent
 - `/photos/gallery` — requires `other`; fills `session` with "" when absent
 - `/photos/my-gallery` — fills `session` with "" when absent
+- `/photos/my-slides` — fills `session` with "" when absent
 - `/photos/profile` — requires `user`; fills `session` with "" when absent
 - `/photos/remove` — requires `photo`; fills `session` with "" when absent
 - `/photos/remove-profile` — fills `session` with "" when absent
+- `/photos/remove-slide` — requires `slide`; fills `session` with "" when absent
 - `/photos/set-profile` — requires `image`; fills `session` with "" when absent
+- `/photos/slides` — requires `other`; fills `session` with "" when absent
 - `/profiles/become-both` — fills `pitch` with "" when absent; fills `session` with "" when absent
 - `/profiles/create` — requires `role`, `name`, `university`, `major`, `graduationYear`, `skills`, `experience`, `interests`, `location`, `latitude`, `longitude`, `availability`; fills `session` with "" when absent
 - `/profiles/mine` — fills `session` with "" when absent
 - `/profiles/publish` — fills `session` with "" when absent
+- `/profiles/set-needed-skills` — requires `skills`; fills `session` with "" when absent
 - `/profiles/set-pitch` — requires `pitch`; fills `session` with "" when absent
 - `/profiles/update` — requires `name`, `university`, `major`, `graduationYear`, `skills`, `experience`, `interests`, `location`, `latitude`, `longitude`, `availability`; fills `session` with "" when absent
 - `/profiles/view` — fills `other` with "" when absent; fills `session` with "" when absent

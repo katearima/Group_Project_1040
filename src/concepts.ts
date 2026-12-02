@@ -31,8 +31,8 @@ import {
   ConversationWithSelf,
   EmptyChatMessage,
 } from "./concepts/Chatting.ts";
-import { IntroducingConcept, InvalidIntroduction } from "./concepts/Introducing.ts";
-import { GalleryFull, InvalidImage, NoProfilePhoto, PhotoNotFound, PicturingConcept } from "./concepts/Picturing.ts";
+import { IntroducingConcept, InvalidIntroduction, InvalidPitchDetails } from "./concepts/Introducing.ts";
+import { GalleryFull, InvalidImage, NoProfilePhoto, PhotoNotFound, PicturingConcept, PitchFull } from "./concepts/Picturing.ts";
 import { InvalidPortrait, PortrayingConcept } from "./concepts/Portraying.ts";
 import {
   InterestAlreadyDecided,
@@ -55,7 +55,10 @@ import {
   EmptyPitch,
   AlreadyBoth,
   InvalidProfile,
+  InvalidNeededSkills,
   InvalidProfileUpdate,
+  NeedsNotFounder,
+  NeedsProfileNotFound,
   PitchNotFounder,
   PitchProfileNotFound,
   ProfileAlreadyExists,
@@ -137,6 +140,9 @@ const profileSetting = registerConcept({
     ROLE_PROFILE_NOT_FOUND: RoleProfileNotFound,
     ALREADY_BOTH: AlreadyBoth,
     ROLE_PITCH_REQUIRED: RolePitchRequired,
+    NEEDS_PROFILE_NOT_FOUND: NeedsProfileNotFound,
+    NEEDS_NOT_FOUNDER: NeedsNotFounder,
+    INVALID_NEEDED_SKILLS: InvalidNeededSkills,
     UPDATE_PROFILE_NOT_FOUND: UpdateProfileNotFound,
     INVALID_PROFILE_UPDATE: InvalidProfileUpdate,
     UPDATE_WOULD_UNPUBLISH: UpdateWouldUnpublish,
@@ -188,6 +194,7 @@ const picturing = registerConcept({
     INVALID_IMAGE: InvalidImage,
     NO_PROFILE_PHOTO: NoProfilePhoto,
     GALLERY_FULL: GalleryFull,
+    PITCH_FULL: PitchFull,
     PHOTO_NOT_FOUND: PhotoNotFound,
   },
 });
@@ -195,7 +202,7 @@ const picturing = registerConcept({
 const introducing = registerConcept({
   class: IntroducingConcept,
   spec: introducingSpec,
-  refusals: { INVALID_INTRODUCTION: InvalidIntroduction },
+  refusals: { INVALID_INTRODUCTION: InvalidIntroduction, INVALID_PITCH_DETAILS: InvalidPitchDetails },
 });
 
 /** Computations declared by the approved design documents. */

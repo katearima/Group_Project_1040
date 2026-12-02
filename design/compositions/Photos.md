@@ -49,3 +49,29 @@ Photos.Requests.Remove at /photos/remove
 Photos.Reads.MyGallery at /photos/my-gallery
 Photos.Reads.Gallery at /photos/gallery
 ```
+
+## Pitch slides
+
+A signed-in founder, whose profile role is FOUNDER or BOTH, may
+[add a pitch slide](reaction:Photos.Requests.AddSlide) with an `image` and a `caption` (empty
+for none); on success the endpoint returns the new `slide`. The endpoint reads ProfileSetting
+`_getProfile` first: a session user without a profile gets `NO_PROFILE`, and a BUILDER gets
+`SLIDES_NOT_FOUNDER`, both without changes. Picturing refuses an invalid image or a caption
+over 140 characters (`INVALID_IMAGE`) and a seventh slide (`PITCH_FULL`). Pitch slides are
+separate from the gallery and do not count toward its four photos. A signed-in user may
+[remove one of their slides](reaction:Photos.Requests.RemoveSlide) whatever their role; a
+slide that is not theirs or does not exist is refused alike (`PHOTO_NOT_FOUND`).
+
+A signed-in user may [read their own slides](reaction:Photos.Reads.MySlides) at any time. They
+may [read another person's slides](reaction:Photos.Reads.Slides) by naming that account as
+`other` under the same visibility condition as the gallery: only while ProfileSetting
+`_getProfile` shows that person's profile visible, and otherwise `NO_PROFILE`. Both answer
+`slides`, each with its `slide`, `image`, and `caption`, oldest first. Reading changes no state.
+Slides are display only and change no score.
+
+```endpoints
+Photos.Requests.AddSlide at /photos/add-slide
+Photos.Requests.RemoveSlide at /photos/remove-slide
+Photos.Reads.MySlides at /photos/my-slides
+Photos.Reads.Slides at /photos/slides
+```

@@ -96,6 +96,7 @@ describe("profiles", () => {
       profile: id,
       role: "BUILDER",
       ...profile(),
+      neededSkills: [],
       visible: false,
       startupPitch: null,
     });
@@ -173,6 +174,7 @@ describe("viewing another profile", () => {
       role: "FOUNDER",
       ...shown,
       name: "Bumba B.",
+      neededSkills: [],
       startupPitch: "A data tool for solo travelers",
     });
     // The owner still sees their full name.
@@ -191,6 +193,49 @@ describe("viewing another profile", () => {
     await refused("/profiles/view", { session: bumba, other: "nobody" }, 404, "NOT_FOUND");
     await ok("/profiles/publish", { session: bumba });
     await refused("/profiles/view", { session: "invented", other: "bumba" }, 401, "UNAUTHORIZED");
+  });
+});
+
+describe("needed skills", () => {
+  test("a founder sets needed skills; mine and view show them", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    expect(
+      await ok("/profiles/set-needed-skills", { session: bumba, skills: ["iOS development", "Machine learning"] }),
+    ).toEqual({ neededSkillsSet: true });
+    expect((await ok("/profiles/mine", { session: bumba })).neededSkills).toEqual([
+      "iOS development",
+      "Machine learning",
+    ]);
+    await ok("/profiles/publish", { session: bumba });
+    expect((await ok("/profiles/view", { session: keti, other: "bumba" })).neededSkills).toEqual([
+      "iOS development",
+      "Machine learning",
+    ]);
+    await ok("/profiles/set-needed-skills", { session: bumba, skills: [] });
+    expect((await ok("/profiles/mine", { session: bumba })).neededSkills).toEqual([]);
+  });
+
+  test("builders, bad lists, missing profiles and sessions are refused without changes", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    await refused("/profiles/set-needed-skills", { session: keti, skills: ["Sales"] }, 403, "FORBIDDEN");
+    await ok("/profiles/set-needed-skills", { session: bumba, skills: ["Sales"] });
+    const nine = Array.from({ length: 9 }, (_, i) => `skill ${i}`);
+    await refused("/profiles/set-needed-skills", { session: bumba, skills: nine }, 400, "INVALID_REQUEST");
+    await refused("/profiles/set-needed-skills", { session: bumba, skills: [" "] }, 400, "INVALID_REQUEST");
+    await refused("/profiles/set-needed-skills", { session: bumba }, 400, "INVALID_REQUEST");
+    expect((await ok("/profiles/mine", { session: bumba })).neededSkills).toEqual(["Sales"]);
+    const nobody = await register("nobody");
+    await refused("/profiles/set-needed-skills", { session: nobody, skills: [] }, 404, "NOT_FOUND");
+    await refused("/profiles/set-needed-skills", { session: "invented", skills: [] }, 401, "UNAUTHORIZED");
+  });
+
+  test("setting needed skills on a visible founder keeps the feed", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    await ok("/profiles/publish", { session: keti });
+    await ok("/profiles/publish", { session: bumba });
+    await ok("/profiles/set-needed-skills", { session: bumba, skills: ["Sales"] });
+    expect((await feedOf(keti)).map((row) => row.user)).toEqual(["bumba"]);
+    expect((await feedOf(bumba)).map((row) => row.user)).toEqual(["keti"]);
   });
 });
 
@@ -257,12 +302,15 @@ describe("Reaction 1: publishing creates recommendations", () => {
     });
     await ok("/profiles/set-pitch", { session: dato, pitch: "Games" });
     for (const session of [dato, keti, ana, bumba]) await ok("/profiles/publish", { session });
+    // Weights: skills 0.45, interests 0.2, availability 0.15, proximity 0.1, university 0.1.
+    // Keti's "data tools" vs Dato's "games": no shared or related interest → 1 - 0.2 = 0.8.
     expect(await feedOf(keti)).toEqual([
       { user: "bumba", score: 1 },
       { user: "dato", score: 0.8 },
     ]);
+    // Ana's "music" and Dato's "games" are related interests (half credit) → 0.9.
     expect(await feedOf(ana)).toEqual([
-      { user: "dato", score: 0.8 },
+      { user: "dato", score: 0.9 },
       { user: "bumba", score: 0.8 },
     ]);
     // Founders see builders and other founders (co-founders).
@@ -280,6 +328,28 @@ describe("Reaction 1: publishing creates recommendations", () => {
 });
 
 describe("Reaction 2: changes recalculate recommendations", () => {
+  test("a founder's needed skills rank builders who have them first", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    const ana = await register("ana");
+    await ok("/profiles/create", { session: ana, role: "BUILDER", ...profile({ name: "Ana C", skills: ["iOS development"] }) });
+    for (const session of [keti, ana, bumba]) await ok("/profiles/publish", { session });
+    await ok("/profiles/set-needed-skills", { session: bumba, skills: ["iOS development", "Software engineering"] });
+    // Each builder covers one of the two needed skills → 1 - 0.45 × 0.5 = 0.775 for both.
+    expect(await feedOf(bumba)).toEqual([
+      { user: "keti", score: 0.775 },
+      { user: "ana", score: 0.775 },
+    ]);
+    await ok("/profiles/set-needed-skills", { session: bumba, skills: ["ios"] });
+    // "ios" is an alias of "iOS development": Ana covers it fully and moves to the top.
+    expect(await feedOf(bumba)).toEqual([
+      { user: "ana", score: 1 },
+      { user: "keti", score: 0.55 },
+    ]);
+    // The builders' feeds use the same needs.
+    expect(await feedOf(ana)).toEqual([{ user: "bumba", score: 1 }]);
+    expect(await feedOf(keti)).toEqual([{ user: "bumba", score: 0.55 }]);
+  });
+
   test("Keti's preferences change her score for Bumba", async () => {
     const { keti, bumba } = await ketiAndBumba();
     await ok("/profiles/publish", { session: keti });
@@ -292,8 +362,8 @@ describe("Reaction 2: changes recalculate recommendations", () => {
         universities: ["MIT"],
       }),
     ).toEqual({ saved: true });
-    // interests 0.5 (one of two), university 0 (BU) → (1 + 0.5 + 0 + 1 + 1) / 5 = 0.7.
-    expect(await feedOf(keti)).toEqual([{ user: "bumba", score: 0.7 }]);
+    // interests 0.5 (one of two), university 0 (BU) → 1 - 0.2 × 0.5 - 0.1 = 0.8.
+    expect(await feedOf(keti)).toEqual([{ user: "bumba", score: 0.8 }]);
     expect(await feedOf(bumba)).toEqual([{ user: "keti", score: 1 }]);
   });
 
@@ -307,10 +377,10 @@ describe("Reaction 2: changes recalculate recommendations", () => {
       interests: [],
       universities: [],
     });
-    // Bumba→Keti: Bumba prefers 2 skills, Keti has 1 → 0.5; Keti prefers none → 1; skills 0.75.
-    // Keti→Bumba: Bumba prefers 2, Keti has 1 → 0.5; Keti's side 1; skills 0.75.
-    expect(await feedOf(bumba)).toEqual([{ user: "keti", score: 0.95 }]);
-    expect(await feedOf(keti)).toEqual([{ user: "bumba", score: 0.95 }]);
+    // Only Bumba wants skills: 2 wanted, Keti has 1 → skills 0.5 in both directions,
+    // so 1 - 0.45 × 0.5 = 0.775.
+    expect(await feedOf(bumba)).toEqual([{ user: "keti", score: 0.775 }]);
+    expect(await feedOf(keti)).toEqual([{ user: "bumba", score: 0.775 }]);
     await ok("/profiles/update", {
       session: keti,
       ...profile({ skills: ["Software Engineering", "design"] }),
@@ -428,7 +498,8 @@ describe("preferences", () => {
       universities: [],
       distance: 0,
     });
-    expect(await feedOf(keti)).toEqual([{ user: "bumba", score: 0.8 }]);
+    // proximity 0 → 1 - 0.1 = 0.9.
+    expect(await feedOf(keti)).toEqual([{ user: "bumba", score: 0.9 }]);
   });
 });
 

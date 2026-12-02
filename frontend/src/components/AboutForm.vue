@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
 import { Plus, X } from "lucide-vue-next";
-import { COMMITMENTS, MAX_ANSWER_LENGTH, MAX_PROMPTS, PROMPTS, STAGES, START_TIMES } from "../../../src/concepts/prompts.ts";
+import { COMMITMENTS, COMPENSATIONS, MAX_ANSWER_LENGTH, MAX_PROMPTS, PROMPTS, STAGES, START_TIMES, WORK_MODES } from "../../../src/concepts/prompts.ts";
 import { EMPTY_INTRODUCTION, type Introduction, copyIntroduction, introductionOf, loadIntroduction, saveIntroduction } from "../state/extras.ts";
 import { useSession } from "../state/session.ts";
 import { useToast } from "../state/toast.ts";
@@ -16,9 +16,22 @@ const loaded = computed(() => introductionOf(me.value));
 const saving = ref(false);
 const error = ref<string | null>(null);
 
+/** Common pronouns, plus "custom" for anything else typed in. */
+const PRONOUNS = ["she/her", "he/him", "they/them", "she/they", "he/they", "any pronouns"];
+const customPronouns = ref(false);
+const pronounChoice = computed({
+  get: () => (customPronouns.value ? "custom" : PRONOUNS.includes(form.pronouns) || !form.pronouns ? form.pronouns : "custom"),
+  set: (choice: string) => {
+    customPronouns.value = choice === "custom";
+    if (choice !== "custom") form.pronouns = choice;
+    else if (PRONOUNS.includes(form.pronouns)) form.pronouns = "";
+  },
+});
+
 watch(me, (user) => void loadIntroduction(user), { immediate: true });
 watch(loaded, (result) => {
   if (result?.ok) Object.assign(form, copyIntroduction(result.data ?? EMPTY_INTRODUCTION));
+  customPronouns.value = false;
 }, { immediate: true });
 
 const unusedPrompts = (current: string) =>
@@ -55,7 +68,18 @@ async function save() {
       <div class="grid two">
         <div class="field">
           <label for="about-pronouns">Pronouns</label>
-          <input id="about-pronouns" v-model="form.pronouns" maxlength="30" placeholder="she/her" />
+          <select id="about-pronouns" v-model="pronounChoice">
+            <option value="">Not stated</option>
+            <option v-for="each in PRONOUNS" :key="each" :value="each">{{ each }}</option>
+            <option value="custom">Something else…</option>
+          </select>
+          <input
+            v-if="pronounChoice === 'custom'"
+            v-model="form.pronouns"
+            aria-label="Your pronouns"
+            maxlength="30"
+            placeholder="e.g. xe/xem"
+          />
         </div>
         <TagInput id="about-languages" v-model="form.languages" label="Languages" placeholder="Type a language, press Enter" />
       </div>
@@ -81,6 +105,18 @@ async function save() {
               <option v-for="(label, value) in STAGES" :key="value" :value="value">{{ label }}</option>
             </select>
           </div>
+          <div class="field">
+            <label for="about-work-mode">Work mode</label>
+            <select id="about-work-mode" v-model="form.workMode">
+              <option v-for="(label, value) in WORK_MODES" :key="value" :value="value">{{ label }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="about-compensation">Compensation</label>
+            <select id="about-compensation" v-model="form.compensation">
+              <option v-for="(label, value) in COMPENSATIONS" :key="value" :value="value">{{ label }}</option>
+            </select>
+          </div>
         </div>
       </fieldset>
 
@@ -97,7 +133,7 @@ async function save() {
             </button>
           </div>
           <textarea v-model="entry.answer" :maxlength="MAX_ANSWER_LENGTH" rows="2" :aria-label="`Answer ${index + 1}`"></textarea>
-          <span class="count">{{ entry.answer.length }}/{{ MAX_ANSWER_LENGTH }}</span>
+          <span class="char-count">{{ entry.answer.length }}/{{ MAX_ANSWER_LENGTH }}</span>
         </div>
         <button v-if="form.prompts.length < MAX_PROMPTS" type="button" class="btn quiet small add" @click="addPrompt">
           <Plus :size="14" /> Add a prompt
@@ -175,7 +211,7 @@ fieldset {
   background: none;
   cursor: pointer;
 }
-.count {
+.char-count {
   align-self: flex-end;
   font-size: 12px;
   color: var(--muted);

@@ -213,7 +213,9 @@
   color: var(--muted);
   font-size: var(--text-xs);
 }
+input:not([type]),
 input[type="text"],
+input[type="url"],
 input[type="password"],
 input[type="number"],
 textarea,

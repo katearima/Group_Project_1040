@@ -8,16 +8,21 @@ import { useToast } from "../state/toast.ts";
 import { type PublicProfile, ROLE_LABEL } from "../state/profiles.ts";
 import { type MissingItem, listInWords, missingForPublish } from "../state/publishing.ts";
 import { shortName } from "../../../src/concepts/names.ts";
+import { MAX_NEEDED_SKILLS, hoursRange } from "../../../src/concepts/skills.ts";
+import { refreshMe } from "../state/me.ts";
 import Avatar from "../components/Avatar.vue";
 import AboutForm from "../components/AboutForm.vue";
 import PersonProfile from "../components/PersonProfile.vue";
 import GalleryEditor from "../components/GalleryEditor.vue";
+import PitchDetailsForm from "../components/PitchDetailsForm.vue";
+import PitchSlidesEditor from "../components/PitchSlidesEditor.vue";
 import ProfilePicture from "../components/ProfilePicture.vue";
 import PreferencesForm from "../components/PreferencesForm.vue";
 import ProfileForm, { type ProfileData } from "../components/ProfileForm.vue";
+import SkillPicker from "../components/SkillPicker.vue";
 import Sticker from "../components/Sticker.vue";
 
-type Mine = ProfileData & { profile: string; startupPitch: string | null; visible: boolean };
+type Mine = ProfileData & { profile: string; startupPitch: string | null; neededSkills: string[]; visible: boolean };
 
 const { go } = useNav();
 const { show } = useToast();
@@ -29,6 +34,8 @@ const error = ref<string | null>(null);
 const editing = ref(false);
 const pitch = ref("");
 const pitchError = ref<string | null>(null);
+const needed = ref<string[]>([]);
+const neededError = ref<string | null>(null);
 const publishError = ref<string | null>(null);
 const busy = ref(false);
 /** Whether the "become both" confirmation is open, and the pitch a builder must add to confirm it. */
@@ -41,11 +48,15 @@ async function load() {
   if (result.ok) {
     mine.value = result.data;
     pitch.value = result.data.startupPitch ?? "";
+    needed.value = [...result.data.neededSkills];
   } else if (result.error === "NOT_FOUND") mine.value = null;
   else error.value = result.message;
   loaded.value = true;
 }
 onMounted(load);
+
+/** The one-liner shows in full on cards up to this length; longer pitches are allowed but get cut. */
+const PITCH_LINE = 140;
 
 const isFounder = computed(() => mine.value?.role === "FOUNDER" || mine.value?.role === "BOTH");
 
@@ -85,13 +96,31 @@ const preview = computed<PublicProfile | undefined>(() => {
     location: profile.location,
     availability: profile.availability,
     startupPitch: profile.startupPitch,
+    neededSkills: profile.neededSkills,
   };
 });
 
 async function saved() {
   editing.value = false;
   show("Profile saved.");
-  await load();
+  await Promise.all([load(), refreshMe()]);
+}
+
+const neededChanged = computed(
+  () => mine.value !== null && JSON.stringify(needed.value) !== JSON.stringify(mine.value.neededSkills),
+);
+
+async function saveNeeded() {
+  neededError.value = null;
+  busy.value = true;
+  const result = await call("/profiles/set-needed-skills", (session) =>
+    api.profiles["set-needed-skills"]({ session, skills: needed.value }),
+  );
+  busy.value = false;
+  if (result.ok) {
+    show("Needed skills saved. Your recommendations are updating.");
+    await load();
+  } else neededError.value = result.message;
 }
 
 async function savePitch() {
@@ -202,7 +231,7 @@ async function publish() {
               <div v-if="mine.major"><dt>Studies</dt><dd>{{ mine.major }}</dd></div>
               <div><dt>Graduates</dt><dd>{{ mine.graduationYear }}</dd></div>
               <div><dt>Based near</dt><dd>{{ mine.location }}</dd></div>
-              <div><dt>Hours per week</dt><dd>{{ mine.availability }}</dd></div>
+              <div><dt>Hours per week</dt><dd>{{ hoursRange(mine.availability).label }}</dd></div>
               <div class="wide" :class="{ empty: mine.skills.length === 0 }">
                 <dt>Skills</dt>
                 <dd>{{ mine.skills.length ? mine.skills.join(", ") : "None yet. Add at least one to publish." }}</dd>
@@ -221,18 +250,51 @@ async function publish() {
           <ProfilePicture />
         </section>
 
-        <section v-if="isFounder" class="card stack">
+        <section v-if="isFounder" class="card stack pitch-builder">
           <div>
             <h2>Startup pitch</h2>
             <p class="muted">What are you building, and who do you need? It's the first thing builders read on your card.</p>
           </div>
-          <div class="field">
-            <label class="visually-hidden" for="pitch">Startup pitch</label>
-            <textarea id="pitch" v-model="pitch" placeholder="We're building… and we need someone who…"></textarea>
+
+          <div class="part">
+            <h3>One-liner</h3>
+            <div class="field">
+              <label class="visually-hidden" for="pitch">Startup pitch in one sentence</label>
+              <textarea id="pitch" v-model="pitch" rows="2" placeholder="Soil sensors that tell small farms exactly when to water."></textarea>
+              <span class="char-count" :class="{ over: pitch.length > PITCH_LINE }">
+                {{ pitch.length }}/{{ PITCH_LINE }}<template v-if="pitch.length > PITCH_LINE"> · longer pitches are cut short on cards</template>
+              </span>
+            </div>
+            <p v-if="pitchError" class="alert" role="alert">{{ pitchError }}</p>
+            <div class="row">
+              <button class="btn" type="button" :disabled="busy || !pitch.trim() || pitch === (mine.startupPitch ?? '')" @click="savePitch">Save one-liner</button>
+            </div>
           </div>
-          <p v-if="pitchError" class="alert" role="alert">{{ pitchError }}</p>
-          <div class="row">
-            <button class="btn" type="button" :disabled="busy || !pitch.trim() || pitch === (mine.startupPitch ?? '')" @click="savePitch">Save pitch</button>
+
+          <div class="part">
+            <h3>Slides and screenshots</h3>
+            <PitchSlidesEditor />
+          </div>
+
+          <div class="part">
+            <h3>The details</h3>
+            <PitchDetailsForm />
+          </div>
+
+          <div class="part">
+            <h3>Skills you need</h3>
+            <SkillPicker
+              id="needed-skills"
+              v-model="needed"
+              kind="skills"
+              label="Skills you need on your team"
+              :max="MAX_NEEDED_SKILLS"
+              hint="Builders see these on your pitch, and people who have them rank higher in your feed."
+            />
+            <p v-if="neededError" class="alert" role="alert">{{ neededError }}</p>
+            <div class="row">
+              <button class="btn" type="button" :disabled="busy || !neededChanged" @click="saveNeeded">Save needed skills</button>
+            </div>
           </div>
         </section>
 
@@ -305,6 +367,25 @@ async function publish() {
 </template>
 
 <style scoped>
+.pitch-builder .part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.pitch-builder h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.char-count {
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--muted);
+}
+.char-count.over {
+  color: var(--notice);
+}
 .todo {
   display: flex;
   flex-wrap: wrap;

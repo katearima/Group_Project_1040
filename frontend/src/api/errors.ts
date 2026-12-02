@@ -29,6 +29,11 @@ const messages: Record<string, Record<string, string>> = {
     FORBIDDEN: "Only founders can have a startup pitch.",
     NOT_FOUND: "Create your profile first.",
   },
+  "/profiles/set-needed-skills": {
+    INVALID_REQUEST: "List at most 8 skills you need, none of them blank.",
+    FORBIDDEN: "Only founders can list the skills they need.",
+    NOT_FOUND: "Create your profile first.",
+  },
   "/profiles/publish": {
     CONFLICT:
       "Finish your profile first: add a name, location, at least one skill and interest, and a pitch if you are a founder.",
@@ -74,9 +79,22 @@ const messages: Record<string, Record<string, string>> = {
     CONFLICT: "You can have up to 4 gallery photos. Remove one first.",
   },
   "/photos/remove": { NOT_FOUND: "That photo is already gone." },
+  "/photos/add-slide": {
+    INVALID_REQUEST: "Choose a JPEG, PNG, or WebP image under 350 KB, with a caption of at most 140 characters.",
+    CONFLICT: "You can have up to 6 pitch slides. Remove one first.",
+    FORBIDDEN: "Only founders can add pitch slides.",
+    NOT_FOUND: "Create your profile first.",
+  },
+  "/photos/remove-slide": { NOT_FOUND: "That slide is already gone." },
   "/about/set": {
     INVALID_REQUEST:
       "Check your details: links must start with https:// (LinkedIn and GitHub on their own sites), each prompt can be used once, and answers can be up to 300 characters.",
+  },
+  "/about/set-pitch": {
+    INVALID_REQUEST:
+      "Check your pitch: each answer can be up to 400 characters, team size 0 to 50, at most 4 roles, and the deck link must start with https://.",
+    FORBIDDEN: "Only founders can add pitch details.",
+    NOT_FOUND: "Create your profile first.",
   },
   "/notifications/mark-read": { NOT_FOUND: "That notification is already gone." },
   "/notifications/dismiss": { NOT_FOUND: "That notification is already gone." },

@@ -8,6 +8,7 @@ import {
   NoProfilePhoto,
   PhotoNotFound,
   PicturingConcept,
+  PitchFull,
   validImage,
 } from "./Picturing.ts";
 
@@ -136,5 +137,57 @@ describe("gallery", () => {
     await expect(concept.removeGalleryPhoto({ user: "keti", photo: "missing" })).rejects.toThrow(PhotoNotFound);
     expect(await concept.removeGalleryPhoto({ user: "keti", photo })).toEqual({});
     expect(await concept._getGallery({ user: "keti" })).toEqual([]);
+  });
+});
+
+describe("pitch slides", () => {
+  test("adds slides in upload order, up to six, apart from the gallery", async () => {
+    const concept = fresh();
+    for (let index = 0; index < 4; index += 1) {
+      await concept.addGalleryPhoto({ user: "bumba", image: JPEG, caption: "", uploadedAt: at(index) });
+    }
+    const { slide: first } = await concept.addPitchSlide({ user: "bumba", image: PNG, caption: " Farmers guess when to water ", uploadedAt: at(5) });
+    for (let index = 1; index < 6; index += 1) {
+      await concept.addPitchSlide({ user: "bumba", image: JPEG, caption: `Slide ${index + 1}`, uploadedAt: at(5 + index) });
+    }
+    await expect(concept.addPitchSlide({ user: "bumba", image: JPEG, caption: "", uploadedAt: at(20) })).rejects.toThrow(PitchFull);
+    const slides = await concept._getPitchSlides({ user: "bumba" });
+    expect(slides).toHaveLength(6);
+    expect(slides[0]).toEqual({ slide: first, image: PNG, caption: "Farmers guess when to water" });
+    expect(slides.map((row) => row.caption).slice(1)).toEqual(["Slide 2", "Slide 3", "Slide 4", "Slide 5", "Slide 6"]);
+    expect(await concept._getGallery({ user: "bumba" })).toHaveLength(4);
+    expect(await concept._getPitchSlides({ user: "keti" })).toEqual([]);
+  });
+
+  test("refuses invalid images and long captions", async () => {
+    const concept = fresh();
+    await expect(concept.addPitchSlide({ user: "bumba", image: "nope", caption: "", uploadedAt: at(0) })).rejects.toThrow(InvalidImage);
+    await expect(concept.addPitchSlide({ user: "bumba", image: JPEG, caption: "x".repeat(141), uploadedAt: at(0) })).rejects.toThrow(InvalidImage);
+    expect(await concept._getPitchSlides({ user: "bumba" })).toEqual([]);
+  });
+
+  test("simultaneous uploads compete for the last slot", async () => {
+    const database = freshDatabase();
+    const first = new PicturingConcept(database);
+    const second = new PicturingConcept(database);
+    for (let index = 0; index < 5; index += 1) {
+      await first.addPitchSlide({ user: "bumba", image: JPEG, caption: "", uploadedAt: at(index) });
+    }
+    const upload = (concept: PicturingConcept) => concept.addPitchSlide({ user: "bumba", image: PNG, caption: "", uploadedAt: at(9) });
+    const results = await Promise.allSettled([upload(first), upload(second)]);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((result) => result.status === "rejected")?.reason).toBeInstanceOf(PitchFull);
+    expect(await first._getPitchSlides({ user: "bumba" })).toHaveLength(6);
+  });
+
+  test("only the owner removes a slide, and a gallery id is not a slide", async () => {
+    const concept = fresh();
+    const { slide } = await concept.addPitchSlide({ user: "bumba", image: JPEG, caption: "", uploadedAt: at(0) });
+    const { photo } = await concept.addGalleryPhoto({ user: "bumba", image: JPEG, caption: "", uploadedAt: at(1) });
+    await expect(concept.removePitchSlide({ user: "keti", slide })).rejects.toThrow(PhotoNotFound);
+    await expect(concept.removePitchSlide({ user: "bumba", slide: photo })).rejects.toThrow(PhotoNotFound);
+    expect(await concept.removePitchSlide({ user: "bumba", slide })).toEqual({});
+    expect(await concept._getPitchSlides({ user: "bumba" })).toEqual([]);
+    expect(await concept._getGallery({ user: "bumba" })).toHaveLength(1);
   });
 });

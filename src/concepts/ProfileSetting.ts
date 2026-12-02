@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Persistence, plain } from "../persistence.ts";
 import { shortName } from "./names.ts";
+import { MAX_INTERESTS, MAX_NEEDED_SKILLS, MAX_SKILLS } from "./skills.ts";
 
 export type User = string;
 export type Profile = string;
@@ -23,8 +24,13 @@ export interface ProfileRow {
   longitude: number;
   availability: number;
   startupPitch?: string;
+  /** Skills a founder is looking for; always empty for builders. */
+  neededSkills: Entries;
   visible: boolean;
 }
+
+/** A profile as saved; profiles saved before neededSkills existed have none. */
+export type SavedProfileRow = Omit<ProfileRow, "neededSkills"> & { neededSkills?: Entries };
 
 /** The editable fields shared by createProfile and updateProfile. */
 export interface ProfileFields {
@@ -48,6 +54,7 @@ export interface RecommendationDataRow {
   role: Role;
   visible: boolean;
   skills: Entries;
+  neededSkills: Entries;
   interests: Entries;
   university: string;
   latitude: number;
@@ -58,6 +65,7 @@ export interface RecommendationDataRow {
 export interface CandidateRow {
   candidate: User;
   skills: Entries;
+  neededSkills: Entries;
   interests: Entries;
   university: string;
   latitude: number;
@@ -83,6 +91,9 @@ export const PROFILE_NOT_VISIBLE_DETAIL = "You do not have a visible profile.";
 export const ROLE_PROFILE_NOT_FOUND_DETAIL = "Create a profile first.";
 export const ALREADY_BOTH_DETAIL = "You are already both a founder and a builder.";
 export const ROLE_PITCH_REQUIRED_DETAIL = "Add a startup pitch to become a founder as well.";
+export const NEEDS_PROFILE_NOT_FOUND_DETAIL = "Create a profile first.";
+export const NEEDS_NOT_FOUNDER_DETAIL = "Only founders can list the skills they need.";
+export const INVALID_NEEDED_SKILLS_DETAIL = "List at most 8 needed skills, none of them empty.";
 
 /** Refusal PROFILE_ALREADY_EXISTS. */
 export class ProfileAlreadyExists extends Error {}
@@ -112,6 +123,12 @@ export class RoleProfileNotFound extends Error {}
 export class AlreadyBoth extends Error {}
 /** Refusal ROLE_PITCH_REQUIRED. */
 export class RolePitchRequired extends Error {}
+/** Refusal NEEDS_PROFILE_NOT_FOUND. */
+export class NeedsProfileNotFound extends Error {}
+/** Refusal NEEDS_NOT_FOUNDER. */
+export class NeedsNotFounder extends Error {}
+/** Refusal INVALID_NEEDED_SKILLS. */
+export class InvalidNeededSkills extends Error {}
 
 const ROLES: readonly Role[] = ["FOUNDER", "BUILDER", "BOTH"];
 
@@ -153,7 +170,9 @@ function validData(fields: ProfileFields): boolean {
     Number.isFinite(fields.availability) &&
     fields.availability >= 0 &&
     validEntries(fields.skills) &&
-    validEntries(fields.interests)
+    fields.skills.length <= MAX_SKILLS &&
+    validEntries(fields.interests) &&
+    fields.interests.length <= MAX_INTERESTS
   );
 }
 
@@ -194,9 +213,9 @@ function pickFields(fields: ProfileFields): ProfileFields {
 export interface ProfileSettingDependencies {
   /** Source of fresh opaque Profile identities. */
   freshProfile?: () => Profile;
-  initial?: Iterable<ProfileRow>;
+  initial?: Iterable<SavedProfileRow>;
   /** Keeps the profiles across restarts; its saved state replaces `initial`. */
-  persistence?: Persistence<{ profiles: ProfileRow[] }>;
+  persistence?: Persistence<{ profiles: SavedProfileRow[] }>;
 }
 
 export class ProfileSettingConcept {
@@ -205,13 +224,18 @@ export class ProfileSettingConcept {
   #profiles: ProfileRow[] = [];
   #byOwner = new Map<User, ProfileRow>();
 
-  readonly #persistence: Persistence<{ profiles: ProfileRow[] }> | undefined;
+  readonly #persistence: Persistence<{ profiles: SavedProfileRow[] }> | undefined;
 
   constructor({ freshProfile = randomUUID, initial = [], persistence }: ProfileSettingDependencies = {}) {
     this.#freshProfile = freshProfile;
     this.#persistence = persistence;
     for (const row of persistence?.initial?.profiles ?? initial) {
-      const copy: ProfileRow = { ...row, skills: [...row.skills], interests: [...row.interests] };
+      const copy: ProfileRow = {
+        ...row,
+        skills: [...row.skills],
+        interests: [...row.interests],
+        neededSkills: [...(row.neededSkills ?? [])],
+      };
       this.#profiles.push(copy);
       this.#byOwner.set(copy.owner, copy);
     }
@@ -231,6 +255,7 @@ export class ProfileSettingConcept {
       owner: input.user,
       role: input.role,
       ...pickFields(input),
+      neededSkills: [],
       visible: false,
     };
     this.#profiles.push(row);
@@ -245,6 +270,18 @@ export class ProfileSettingConcept {
     if (!isFounder(row.role)) throw new PitchNotFounder(PITCH_NOT_FOUNDER_DETAIL);
     if (typeof pitch !== "string" || isBlank(pitch)) throw new EmptyPitch(EMPTY_PITCH_DETAIL);
     row.startupPitch = pitch;
+    this.#changed();
+    return {};
+  }
+
+  setNeededSkills({ user, skills }: { user: User; skills: Entries }): Record<string, never> {
+    const row = this.#byOwner.get(user);
+    if (row === undefined) throw new NeedsProfileNotFound(NEEDS_PROFILE_NOT_FOUND_DETAIL);
+    if (!isFounder(row.role)) throw new NeedsNotFounder(NEEDS_NOT_FOUNDER_DETAIL);
+    if (!validEntries(skills) || skills.length > MAX_NEEDED_SKILLS) {
+      throw new InvalidNeededSkills(INVALID_NEEDED_SKILLS_DETAIL);
+    }
+    row.neededSkills = [...skills];
     this.#changed();
     return {};
   }
@@ -308,6 +345,7 @@ export class ProfileSettingConcept {
       ...rest,
       displayName: shortName(row.name),
       skills: [...row.skills],
+      neededSkills: [...row.neededSkills],
       interests: [...row.interests],
     };
     if (row.startupPitch === undefined) delete result.startupPitch;
@@ -328,6 +366,7 @@ export class ProfileSettingConcept {
         role: row.role,
         visible: row.visible,
         skills: [...row.skills],
+        neededSkills: [...row.neededSkills],
         interests: [...row.interests],
         university: row.university,
         latitude: row.latitude,
@@ -345,6 +384,7 @@ export class ProfileSettingConcept {
       .map((row) => ({
         candidate: row.owner,
         skills: [...row.skills],
+        neededSkills: [...row.neededSkills],
         interests: [...row.interests],
         university: row.university,
         latitude: row.latitude,

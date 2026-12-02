@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { api } from "../api/client.ts";
 import { call } from "../state/session.ts";
 import { Hammer, Layers, Lightbulb } from "lucide-vue-next";
-import TagInput from "./TagInput.vue";
+import { HOURS, MAX_INTERESTS, MAX_SKILLS, hoursRange } from "../../../src/concepts/skills.ts";
+import { campusFor } from "../state/places.ts";
+import PlacePicker, { type Located } from "./PlacePicker.vue";
+import SkillPicker from "./SkillPicker.vue";
 
 export interface ProfileData {
   role: "FOUNDER" | "BUILDER" | "BOTH";
@@ -45,31 +48,32 @@ const form = reactive<ProfileData>(
         location: "",
         latitude: 42.3601,
         longitude: -71.0942,
-        availability: 10,
+        availability: 8,
       },
 );
 
-/** Boston-area campuses, so most people never have to type coordinates. */
-const PLACES = [
-  { label: "MIT", location: "MIT campus", latitude: 42.3601, longitude: -71.0942 },
-  { label: "Harvard", location: "Harvard campus", latitude: 42.377, longitude: -71.1167 },
-  { label: "Northeastern", location: "Northeastern campus", latitude: 42.3398, longitude: -71.0892 },
-  { label: "Boston University", location: "BU campus", latitude: 42.3505, longitude: -71.1054 },
-  { label: "Tufts", location: "Tufts campus", latitude: 42.4075, longitude: -71.119 },
-  { label: "Wellesley", location: "Wellesley campus", latitude: 42.2936, longitude: -71.3056 },
-];
-const place = ref("");
-const customPlace = ref(!creating && !PLACES.some((each) => each.location === props.initial?.location));
-
-function pickPlace() {
-  const chosen = PLACES.find((each) => each.label === place.value);
-  customPlace.value = place.value === "custom";
-  if (!chosen) return;
-  form.location = chosen.location;
-  form.latitude = chosen.latitude;
-  form.longitude = chosen.longitude;
-  if (!form.university) form.university = chosen.label;
-}
+/**
+ * Where you usually work from. It starts as your university's campus and follows the University
+ * field until you pick a place yourself; a saved profile keeps its place.
+ */
+const followsUniversity = ref(creating || !props.initial?.location.trim());
+const located = computed<Located>({
+  get: () => ({ location: form.location, latitude: form.latitude, longitude: form.longitude }),
+  set: (place) => {
+    Object.assign(form, place);
+    followsUniversity.value = false;
+  },
+});
+watch(
+  () => form.university,
+  (university) => {
+    if (!followsUniversity.value) return;
+    const campus = campusFor(university);
+    form.location = campus?.name ?? "";
+    if (campus) Object.assign(form, { latitude: campus.latitude, longitude: campus.longitude });
+  },
+  { immediate: true },
+);
 
 const error = ref<string | null>(null);
 const busy = ref(false);
@@ -128,8 +132,8 @@ async function save() {
       </div>
     </div>
 
-    <TagInput id="pf-skills" v-model="form.skills" label="Skills" hint="For example: software engineering, design, sales." />
-    <TagInput id="pf-interests" v-model="form.interests" label="Interests" hint="Industries or problems you care about." />
+    <SkillPicker id="pf-skills" v-model="form.skills" kind="skills" label="Skills" :max="MAX_SKILLS" hint="Pick from the list. If yours isn't there, type it and choose “Add”." />
+    <SkillPicker id="pf-interests" v-model="form.interests" kind="interests" label="Interests" :max="MAX_INTERESTS" hint="Industries or problems you care about." />
 
     <div class="field">
       <label for="pf-exp">Experience and projects</label>
@@ -138,35 +142,22 @@ async function save() {
     </div>
 
     <div class="grid2">
-      <div class="field">
-        <label for="pf-place">Where are you based?</label>
-        <select id="pf-place" v-model="place" @change="pickPlace">
-          <option value="" disabled>{{ customPlace || initial ? "Change location…" : "Choose a campus…" }}</option>
-          <option v-for="each in PLACES" :key="each.label" :value="each.label">{{ each.label }}</option>
-          <option value="custom">Somewhere else</option>
-        </select>
-        <span class="hint">Used to rank people near you. Others only see how well you match.</span>
-      </div>
+      <PlacePicker
+        id="pf-place"
+        v-model="located"
+        label="Where you'll usually work from"
+        hint="Filled in from your university; change it if you mostly work somewhere else. Others see this name, never a map position."
+      />
       <div class="field">
         <label for="pf-avail">Hours per week you can give</label>
-        <input id="pf-avail" v-model.number="form.availability" type="number" min="0" step="1" required />
-      </div>
-    </div>
-
-    <div v-if="customPlace || form.location" class="grid2">
-      <div class="field">
-        <label for="pf-loc">Location name</label>
-        <input id="pf-loc" v-model="form.location" type="text" required />
-      </div>
-      <div v-if="customPlace" class="grid2">
-        <div class="field">
-          <label for="pf-lat">Latitude</label>
-          <input id="pf-lat" v-model.number="form.latitude" type="number" step="any" min="-90" max="90" />
-        </div>
-        <div class="field">
-          <label for="pf-lng">Longitude</label>
-          <input id="pf-lng" v-model.number="form.longitude" type="number" step="any" min="-180" max="180" />
-        </div>
+        <select id="pf-avail" v-model.number="form.availability" required>
+          <option v-for="range in HOURS" :key="range.value" :value="range.value">{{ range.label }} hours</option>
+          <!-- Older profiles stored an exact number; keep it until a range is chosen. -->
+          <option v-if="!HOURS.some((range) => range.value === form.availability)" :value="form.availability">
+            {{ hoursRange(form.availability).label }} hours ({{ form.availability }} saved)
+          </option>
+        </select>
+        <span class="hint">A range is enough. It's matched against the hours people ask for.</span>
       </div>
     </div>
 

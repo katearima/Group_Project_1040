@@ -29,7 +29,7 @@ export function sessionUser(v: Vars) {
 // Recommendation refresh (Reactions 1 and 2)
 // ---------------------------------------------------------------------------------------
 
-const DATA_FIELDS = ["Skills", "Interests", "University", "Latitude", "Longitude", "Availability"];
+const DATA_FIELDS = ["Skills", "NeededSkills", "Interests", "University", "Latitude", "Longitude", "Availability"];
 
 /** Variables the refresh binds: the user's and each candidate's data, per direction. */
 const REFRESH_VARIABLES: readonly string[] = ["Forward", "Back"].flatMap((stage) => [
@@ -46,6 +46,7 @@ function visibleUserAndCandidates(v: Vars, stage: string) {
     ProfileSetting._recommendationData({ user: v.user }).is({
       visible: true,
       skills: v[`userSkills${stage}`],
+      neededSkills: v[`userNeededSkills${stage}`],
       interests: v[`userInterests${stage}`],
       university: v[`userUniversity${stage}`],
       latitude: v[`userLatitude${stage}`],
@@ -55,6 +56,7 @@ function visibleUserAndCandidates(v: Vars, stage: string) {
     ProfileSetting._visibleCandidates({ user: v.user }).is({
       candidate: v[`candidate${stage}`],
       skills: v[`candidateSkills${stage}`],
+      neededSkills: v[`candidateNeededSkills${stage}`],
       interests: v[`candidateInterests${stage}`],
       university: v[`candidateUniversity${stage}`],
       latitude: v[`candidateLatitude${stage}`],
@@ -74,12 +76,14 @@ function refreshInput(v: Vars, stage: string, viewerSide: Side, candidateSide: S
     viewer: who(viewerSide),
     candidate: who(candidateSide),
     viewerSkills: field(viewerSide, "Skills"),
+    viewerNeededSkills: field(viewerSide, "NeededSkills"),
     viewerInterests: field(viewerSide, "Interests"),
     viewerUniversity: field(viewerSide, "University"),
     viewerLatitude: field(viewerSide, "Latitude"),
     viewerLongitude: field(viewerSide, "Longitude"),
     viewerAvailability: field(viewerSide, "Availability"),
     candidateSkills: field(candidateSide, "Skills"),
+    candidateNeededSkills: field(candidateSide, "NeededSkills"),
     candidateInterests: field(candidateSide, "Interests"),
     candidateUniversity: field(candidateSide, "University"),
     candidateLatitude: field(candidateSide, "Latitude"),
@@ -127,6 +131,11 @@ const RefreshOnUpdate = refreshAfter((user) =>
 /** Reaction 2: a new startup pitch refreshes the user's recommendations while visible. */
 const RefreshOnPitch = refreshAfter((user) =>
   ProfileSetting.setStartupPitch({ user } as any).responds({}),
+);
+
+/** Reaction 2: new needed skills refresh the founder's recommendations while visible. */
+const RefreshOnNeeds = refreshAfter((user) =>
+  ProfileSetting.setNeededSkills({ user } as any).responds({}),
 );
 
 /** Becoming both lets a former builder meet other builders, so refresh. */
@@ -201,6 +210,19 @@ const SetPitch = endpoint(
   { input: { required: ["pitch"], defaults: { session: "" } } },
 );
 
+const SetNeededSkills = endpoint(
+  "/profiles/set-needed-skills",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "skills"]);
+    return receive({ session: v.session, skills: v.skills })
+      .then(sessionUser(v))
+      .then(ProfileSetting.setNeededSkills({ user: v.user, skills: v.skills }).responds({}))
+      .afterFlowSettles()
+      .then(respond({ neededSkillsSet: true }));
+  },
+  { input: { required: ["skills"], defaults: { session: "" } } },
+);
+
 const BecomeBoth = endpoint(
   "/profiles/become-both",
   (bag) => {
@@ -227,7 +249,7 @@ const Publish = endpoint(
   { input: { defaults: { session: "" } } },
 );
 
-const PROFILE_ROW = ["profile", "role", ...PROFILE_FIELDS, "visible"] as const;
+const PROFILE_ROW = ["profile", "role", ...PROFILE_FIELDS, "neededSkills", "visible"] as const;
 
 const Mine = endpoint(
   "/profiles/mine",
@@ -252,7 +274,11 @@ const Mine = endpoint(
 );
 
 /** What anyone may see of a visible profile: no identity, coordinates, or visibility flag. */
-const PUBLIC_ROW = ["role", ...PROFILE_FIELDS.filter((field) => field !== "latitude" && field !== "longitude")] as const;
+const PUBLIC_ROW = [
+  "role",
+  ...PROFILE_FIELDS.filter((field) => field !== "latitude" && field !== "longitude"),
+  "neededSkills",
+] as const;
 
 const View = endpoint(
   "/profiles/view",
@@ -281,7 +307,7 @@ const View = endpoint(
 );
 
 export const composition = {
-  Requests: { Create, Update, SetPitch, BecomeBoth, Publish },
+  Requests: { Create, Update, SetPitch, SetNeededSkills, BecomeBoth, Publish },
   Reads: { Mine, View },
-  Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch, RefreshOnBecomeBoth },
+  Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch, RefreshOnNeeds, RefreshOnBecomeBoth },
 };

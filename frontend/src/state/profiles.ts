@@ -15,6 +15,8 @@ export interface PublicProfile {
   location: string;
   availability: number;
   startupPitch: string | null;
+  /** Skills a founder is looking for; empty for builders. */
+  neededSkills: string[];
 }
 
 /** A loaded profile, or "missing" when the person has no published profile. */
