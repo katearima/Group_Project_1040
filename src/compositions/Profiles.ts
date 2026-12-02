@@ -129,6 +129,11 @@ const RefreshOnPitch = refreshAfter((user) =>
   ProfileSetting.setStartupPitch({ user } as any).responds({}),
 );
 
+/** Reaction 2: new needed skills refresh the founder's recommendations while visible. */
+const RefreshOnNeeds = refreshAfter((user) =>
+  ProfileSetting.setNeededSkills({ user } as any).responds({}),
+);
+
 /** Becoming both lets a former builder meet other builders, so refresh. */
 const RefreshOnBecomeBoth = refreshAfter((user) =>
   ProfileSetting.becomeBoth({ user } as any).responds({}),
@@ -201,6 +206,19 @@ const SetPitch = endpoint(
   { input: { required: ["pitch"], defaults: { session: "" } } },
 );
 
+const SetNeededSkills = endpoint(
+  "/profiles/set-needed-skills",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "skills"]);
+    return receive({ session: v.session, skills: v.skills })
+      .then(sessionUser(v))
+      .then(ProfileSetting.setNeededSkills({ user: v.user, skills: v.skills }).responds({}))
+      .afterFlowSettles()
+      .then(respond({ neededSkillsSet: true }));
+  },
+  { input: { required: ["skills"], defaults: { session: "" } } },
+);
+
 const BecomeBoth = endpoint(
   "/profiles/become-both",
   (bag) => {
@@ -227,7 +245,7 @@ const Publish = endpoint(
   { input: { defaults: { session: "" } } },
 );
 
-const PROFILE_ROW = ["profile", "role", ...PROFILE_FIELDS, "visible"] as const;
+const PROFILE_ROW = ["profile", "role", ...PROFILE_FIELDS, "neededSkills", "visible"] as const;
 
 const Mine = endpoint(
   "/profiles/mine",
@@ -252,7 +270,11 @@ const Mine = endpoint(
 );
 
 /** What anyone may see of a visible profile: no identity, coordinates, or visibility flag. */
-const PUBLIC_ROW = ["role", ...PROFILE_FIELDS.filter((field) => field !== "latitude" && field !== "longitude")] as const;
+const PUBLIC_ROW = [
+  "role",
+  ...PROFILE_FIELDS.filter((field) => field !== "latitude" && field !== "longitude"),
+  "neededSkills",
+] as const;
 
 const View = endpoint(
   "/profiles/view",
@@ -281,7 +303,7 @@ const View = endpoint(
 );
 
 export const composition = {
-  Requests: { Create, Update, SetPitch, BecomeBoth, Publish },
+  Requests: { Create, Update, SetPitch, SetNeededSkills, BecomeBoth, Publish },
   Reads: { Mine, View },
-  Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch, RefreshOnBecomeBoth },
+  Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch, RefreshOnNeeds, RefreshOnBecomeBoth },
 };

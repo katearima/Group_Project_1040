@@ -96,6 +96,7 @@ describe("profiles", () => {
       profile: id,
       role: "BUILDER",
       ...profile(),
+      neededSkills: [],
       visible: false,
       startupPitch: null,
     });
@@ -173,6 +174,7 @@ describe("viewing another profile", () => {
       role: "FOUNDER",
       ...shown,
       name: "Bumba B.",
+      neededSkills: [],
       startupPitch: "A data tool for solo travelers",
     });
     // The owner still sees their full name.
@@ -191,6 +193,49 @@ describe("viewing another profile", () => {
     await refused("/profiles/view", { session: bumba, other: "nobody" }, 404, "NOT_FOUND");
     await ok("/profiles/publish", { session: bumba });
     await refused("/profiles/view", { session: "invented", other: "bumba" }, 401, "UNAUTHORIZED");
+  });
+});
+
+describe("needed skills", () => {
+  test("a founder sets needed skills; mine and view show them", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    expect(
+      await ok("/profiles/set-needed-skills", { session: bumba, skills: ["iOS development", "Machine learning"] }),
+    ).toEqual({ neededSkillsSet: true });
+    expect((await ok("/profiles/mine", { session: bumba })).neededSkills).toEqual([
+      "iOS development",
+      "Machine learning",
+    ]);
+    await ok("/profiles/publish", { session: bumba });
+    expect((await ok("/profiles/view", { session: keti, other: "bumba" })).neededSkills).toEqual([
+      "iOS development",
+      "Machine learning",
+    ]);
+    await ok("/profiles/set-needed-skills", { session: bumba, skills: [] });
+    expect((await ok("/profiles/mine", { session: bumba })).neededSkills).toEqual([]);
+  });
+
+  test("builders, bad lists, missing profiles and sessions are refused without changes", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    await refused("/profiles/set-needed-skills", { session: keti, skills: ["Sales"] }, 403, "FORBIDDEN");
+    await ok("/profiles/set-needed-skills", { session: bumba, skills: ["Sales"] });
+    const nine = Array.from({ length: 9 }, (_, i) => `skill ${i}`);
+    await refused("/profiles/set-needed-skills", { session: bumba, skills: nine }, 400, "INVALID_REQUEST");
+    await refused("/profiles/set-needed-skills", { session: bumba, skills: [" "] }, 400, "INVALID_REQUEST");
+    await refused("/profiles/set-needed-skills", { session: bumba }, 400, "INVALID_REQUEST");
+    expect((await ok("/profiles/mine", { session: bumba })).neededSkills).toEqual(["Sales"]);
+    const nobody = await register("nobody");
+    await refused("/profiles/set-needed-skills", { session: nobody, skills: [] }, 404, "NOT_FOUND");
+    await refused("/profiles/set-needed-skills", { session: "invented", skills: [] }, 401, "UNAUTHORIZED");
+  });
+
+  test("setting needed skills on a visible founder keeps the feed", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    await ok("/profiles/publish", { session: keti });
+    await ok("/profiles/publish", { session: bumba });
+    await ok("/profiles/set-needed-skills", { session: bumba, skills: ["Sales"] });
+    expect((await feedOf(keti)).map((row) => row.user)).toEqual(["bumba"]);
+    expect((await feedOf(bumba)).map((row) => row.user)).toEqual(["keti"]);
   });
 });
 

@@ -29,6 +29,11 @@ const messages: Record<string, Record<string, string>> = {
     FORBIDDEN: "Only founders can have a startup pitch.",
     NOT_FOUND: "Create your profile first.",
   },
+  "/profiles/set-needed-skills": {
+    INVALID_REQUEST: "List at most 8 skills you need, none of them blank.",
+    FORBIDDEN: "Only founders can list the skills they need.",
+    NOT_FOUND: "Create your profile first.",
+  },
   "/profiles/publish": {
     CONFLICT:
       "Finish your profile first: add a name, location, at least one skill and interest, and a pitch if you are a founder.",

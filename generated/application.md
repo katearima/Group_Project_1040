@@ -1724,8 +1724,8 @@ then
 ### Profiles.Reads.Mine
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 130.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 136.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/mine", requestId, session)
@@ -1738,24 +1738,24 @@ then
 ### Profiles.Reads.Mine:has-profile#2
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 130.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 136.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.Mine
 where
-  ProfileSetting._getProfile (user) has (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, profile, role, skills, university, visible)
+  ProfileSetting._getProfile (user) has (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, neededSkills, profile, role, skills, university, visible)
   whether ProfileSetting._getProfile (user) has (startupPitch)
   earlier, RequestBoundary.request (path: "/profiles/mine", requestId, session)
 then
-  RequestBoundary.respond (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, profile, requestId, role, skills, startupPitch, university, visible)
+  RequestBoundary.respond (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, neededSkills, profile, requestId, role, skills, startupPitch, university, visible)
 ```
 
 ### Profiles.Reads.Mine:no-profile#2
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 130.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 136.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.Mine
@@ -1769,8 +1769,8 @@ then
 ### Profiles.Reads.View
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
 
 ```reaction
 when RequestBoundary.request (other, path: "/profiles/view", requestId, session)
@@ -1783,8 +1783,8 @@ then
 ### Profiles.Reads.View:hidden-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
@@ -1798,8 +1798,8 @@ then
 ### Profiles.Reads.View:no-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
@@ -1813,23 +1813,23 @@ then
 ### Profiles.Reads.View:visible-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
 where
   earlier, RequestBoundary.request (other, path: "/profiles/view", requestId, session)
-  ProfileSetting._getProfile (user: other) has (availability, displayName, experience, graduationYear, interests, location, major, role, skills, university, visible: true)
+  ProfileSetting._getProfile (user: other) has (availability, displayName, experience, graduationYear, interests, location, major, neededSkills, role, skills, university, visible: true)
   whether ProfileSetting._getProfile (user: other) has (startupPitch)
 then
-  RequestBoundary.respond (availability, experience, graduationYear, interests, location, major, name: displayName, requestId, role, skills, startupPitch, university)
+  RequestBoundary.respond (availability, experience, graduationYear, interests, location, major, name: displayName, neededSkills, requestId, role, skills, startupPitch, university)
 ```
 
 ### Profiles.Refreshing.RefreshOnBecomeBoth
 
 Authored path: `Profiles.Refreshing.RefreshOnBecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 20.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 21.
 
 ```reaction
 when ProfileSetting.becomeBoth (user)
@@ -1843,10 +1843,38 @@ then
 ### Profiles.Refreshing.RefreshOnBecomeBoth#2
 
 Authored path: `Profiles.Refreshing.RefreshOnBecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 20.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 21.
 
 ```reaction
 when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnBecomeBoth
+where
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, skills: candidateSkillsBack, university: candidateUniversityBack)
+then
+  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
+```
+
+### Profiles.Refreshing.RefreshOnNeeds
+
+Authored path: `Profiles.Refreshing.RefreshOnNeeds`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 20.
+
+```reaction
+when ProfileSetting.setNeededSkills (user)
+where
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, skills: candidateSkillsForward, university: candidateUniversityForward)
+then
+  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
+```
+
+### Profiles.Refreshing.RefreshOnNeeds#2
+
+Authored path: `Profiles.Refreshing.RefreshOnNeeds`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 20.
+
+```reaction
+when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnNeeds
 where
   ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
   ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, skills: candidateSkillsBack, university: candidateUniversityBack)
@@ -1941,8 +1969,8 @@ then
 ### Profiles.Requests.BecomeBoth
 
 Authored path: `Profiles.Requests.BecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 102.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 112.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 116.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 126.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/become-both", pitch, requestId, session)
@@ -1955,8 +1983,8 @@ then
 ### Profiles.Requests.BecomeBoth#2
 
 Authored path: `Profiles.Requests.BecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 102.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 112.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 116.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 126.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.BecomeBoth
@@ -1969,8 +1997,8 @@ then
 ### Profiles.Requests.BecomeBoth#3
 
 Authored path: `Profiles.Requests.BecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 102.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 112.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 116.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 126.
 
 ```reaction
 when ProfileSetting.becomeBoth (pitch, user), asked by Profiles.Requests.BecomeBoth#2
@@ -1984,8 +2012,8 @@ then
 ### Profiles.Requests.Create
 
 Authored path: `Profiles.Requests.Create`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 64.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 72.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 65.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 73.
 
 ```reaction
 when RequestBoundary.request (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, path: "/profiles/create", requestId, role, session, skills, university)
@@ -1998,8 +2026,8 @@ then
 ### Profiles.Requests.Create#2
 
 Authored path: `Profiles.Requests.Create`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 64.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 72.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 65.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 73.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Create
@@ -2012,8 +2040,8 @@ then
 ### Profiles.Requests.Create#3
 
 Authored path: `Profiles.Requests.Create`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 64.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 72.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 65.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 73.
 
 ```reaction
 when ProfileSetting.createProfile (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, role, skills, university, user, profile), asked by Profiles.Requests.Create#2
@@ -2026,8 +2054,8 @@ then
 ### Profiles.Requests.Publish
 
 Authored path: `Profiles.Requests.Publish`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 117.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 125.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 131.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 139.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/publish", requestId, session)
@@ -2040,8 +2068,8 @@ then
 ### Profiles.Requests.Publish#2
 
 Authored path: `Profiles.Requests.Publish`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 117.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 125.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 131.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 139.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Publish
@@ -2052,8 +2080,8 @@ then
 ### Profiles.Requests.Publish#3
 
 Authored path: `Profiles.Requests.Publish`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 117.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 125.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 131.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 139.
 
 ```reaction
 when ProfileSetting.publishProfile (user), asked by Profiles.Requests.Publish#2
@@ -2064,11 +2092,54 @@ then
   RequestBoundary.respond (published: true, requestId)
 ```
 
+### Profiles.Requests.SetNeededSkills
+
+Authored path: `Profiles.Requests.SetNeededSkills`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 103.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 111.
+
+```reaction
+when RequestBoundary.request (path: "/profiles/set-needed-skills", requestId, session, skills)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Profiles.Requests.SetNeededSkills#2
+
+Authored path: `Profiles.Requests.SetNeededSkills`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 103.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 111.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.SetNeededSkills
+where
+  earlier, RequestBoundary.request (path: "/profiles/set-needed-skills", requestId, session, skills)
+then
+  ProfileSetting.setNeededSkills (skills, user)
+```
+
+### Profiles.Requests.SetNeededSkills#3
+
+Authored path: `Profiles.Requests.SetNeededSkills`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 103.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 111.
+
+```reaction
+when ProfileSetting.setNeededSkills (skills, user), asked by Profiles.Requests.SetNeededSkills#2
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (path: "/profiles/set-needed-skills", requestId, session, skills)
+then
+  RequestBoundary.respond (neededSkillsSet: true, requestId)
+```
+
 ### Profiles.Requests.SetPitch
 
 Authored path: `Profiles.Requests.SetPitch`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 90.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 97.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 91.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 98.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/set-pitch", pitch, requestId, session)
@@ -2081,8 +2152,8 @@ then
 ### Profiles.Requests.SetPitch#2
 
 Authored path: `Profiles.Requests.SetPitch`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 90.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 97.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 91.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 98.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.SetPitch
@@ -2095,8 +2166,8 @@ then
 ### Profiles.Requests.SetPitch#3
 
 Authored path: `Profiles.Requests.SetPitch`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 90.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 97.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 91.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 98.
 
 ```reaction
 when ProfileSetting.setStartupPitch (pitch, user), asked by Profiles.Requests.SetPitch#2
@@ -2110,8 +2181,8 @@ then
 ### Profiles.Requests.Update
 
 Authored path: `Profiles.Requests.Update`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 77.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 85.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 78.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 86.
 
 ```reaction
 when RequestBoundary.request (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, path: "/profiles/update", requestId, session, skills, university)
@@ -2124,8 +2195,8 @@ then
 ### Profiles.Requests.Update#2
 
 Authored path: `Profiles.Requests.Update`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 77.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 85.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 78.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 86.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Update
@@ -2138,8 +2209,8 @@ then
 ### Profiles.Requests.Update#3
 
 Authored path: `Profiles.Requests.Update`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 77.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 85.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 78.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 86.
 
 ```reaction
 when ProfileSetting.updateProfile (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, skills, university, user), asked by Profiles.Requests.Update#2
@@ -2503,6 +2574,7 @@ not listed here have no explicit input contract.
 - `/profiles/create` — requires `role`, `name`, `university`, `major`, `graduationYear`, `skills`, `experience`, `interests`, `location`, `latitude`, `longitude`, `availability`; fills `session` with "" when absent
 - `/profiles/mine` — fills `session` with "" when absent
 - `/profiles/publish` — fills `session` with "" when absent
+- `/profiles/set-needed-skills` — requires `skills`; fills `session` with "" when absent
 - `/profiles/set-pitch` — requires `pitch`; fills `session` with "" when absent
 - `/profiles/update` — requires `name`, `university`, `major`, `graduationYear`, `skills`, `experience`, `interests`, `location`, `latitude`, `longitude`, `availability`; fills `session` with "" when absent
 - `/profiles/view` — fills `other` with "" when absent; fills `session` with "" when absent
