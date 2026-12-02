@@ -2,7 +2,7 @@ import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { compute, each, former, is, no, now, where } from "@mit-sdg/sync-engine/language";
 import { applicationConceptSet, concepts } from "../concepts.ts";
 
-const { MutualMatching, Notifying, Sessioning } = concepts;
+const { MutualMatching, Notifying, Recommending, Sessioning } = concepts;
 const { matchesLink, profileLink } = applicationConceptSet.computations;
 
 const MATCH_MESSAGE = "It's a match!";
@@ -81,18 +81,29 @@ const ShowInterest = endpoint(
 
 const Pass = endpoint(
   "/matching/pass",
-  ({ session, other, user, time }) =>
-    receive({ session, other })
+  ({ session, other, user, time }) => {
+    const incoming = MutualMatching._decision({ from: other, to: user }).is({ status: "INTERESTED" });
+    const recommended = Recommending._recommendation({ viewer: user, candidate: other });
+    return receive({ session, other })
       .then(where(now(time)).then(Sessioning.current({ session, now: time }).responds({ subject: user })))
       .then(
-        where(MutualMatching._decision({ from: other, to: user }).is({ status: "INTERESTED" }))
+        where(incoming)
           .then(MutualMatching.pass({ from: user, to: other }).responds({}))
-          .then(respond({ passed: true }))
           .named("incoming-interest"),
-        where(no(MutualMatching._decision({ from: other, to: user }).is({ status: "INTERESTED" })))
+        where(no(incoming), recommended)
+          .then(MutualMatching.pass({ from: user, to: other }).responds({}))
+          .named("from-recommendation"),
+        where(no(incoming), no(recommended))
           .then(respond({ error: "NO_INCOMING_INTEREST" }))
           .named("no-incoming-interest"),
-      ),
+      )
+      // Reaction 5 marks the recommendation PASSED inside this flow; answer after it has run.
+      .afterFlowSettles()
+      .then(
+        where(incoming).then(respond({ passed: true })).named("passed-incoming"),
+        where(no(incoming), recommended).then(respond({ passed: true })).named("passed-recommended"),
+      );
+  },
   { input: { required: ["other"], defaults: { session: "" } } },
 );
 

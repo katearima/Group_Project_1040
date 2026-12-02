@@ -14,11 +14,9 @@ or matches.
 Deferred integrations:
 
 - ProfileSetting: require visible profiles with compatible roles for Show Interest.
-- Recommending: update feeds after interest or a pass (Reactions 4 and 5) and allow passing
-  from recommendations.
-These integrations are not linked. Chatting's reactions to matching (opening a
+This integration is not linked. Chatting's reactions to matching (opening a
 conversation on a match and closing it on unmatch) are described in Chatting, and
-removing an unmatched pair from each other's feeds is described in Recommendations. Until the ProfileSetting guard is added, the target
+updating feeds after interest, passing, or unmatching is described in Recommendations. Until the ProfileSetting guard is added, the target
 identity is not checked against registered accounts. Interest in an unregistered identity
 records a decision and notification that no signed-in user can see.
 
@@ -73,16 +71,18 @@ matchesLink(user: Authenticating.Account) : String
 
 ## Pass
 
-A signed-in user may [pass](reaction:Matching.Requests.Pass) on incoming interest.
-The reaction reads MutualMatching `_decision` from the other person to the session user.
-Unless it is INTERESTED, it returns `NO_INCOMING_INTEREST` without changes. This also
-rejects self-passes. Passing from recommendations is deferred.
+A signed-in user may [pass](reaction:Matching.Requests.Pass) on incoming interest or on a
+person in their recommendations. The reaction reads MutualMatching `_decision` from the
+other person to the session user and Recommending `_recommendation` from the session user
+to the other person. Unless the incoming decision is INTERESTED or a recommendation exists,
+it returns `NO_INCOMING_INTEREST` without changes. This also rejects self-passes.
 
-When the guard holds, MutualMatching `pass` uses the session user as `from`. It refuses
+When either guard holds, MutualMatching `pass` uses the session user as `from`. It refuses
 an existing match (`PASS_ALREADY_MATCHED`) or prior interest (`PASS_AFTER_INTEREST`).
-Otherwise it records PASSED or keeps the existing pass, then returns success. Repeating
-an eligible pass succeeds without changes. The person leaves the user's interested-in-you
-list, and no notification is sent.
+Otherwise it records PASSED or keeps the existing pass, waits for Reaction 5 to mark any
+recommendation PASSED, and returns success. Repeating an eligible pass succeeds without
+changes. The person leaves the user's interested-in-you list, feed, and saved list, and no
+notification is sent.
 
 ```endpoints
 Matching.Requests.Pass at /matching/pass

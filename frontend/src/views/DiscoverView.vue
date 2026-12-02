@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
-import { Bookmark, Heart, RotateCcw, X } from "lucide-vue-next";
+import { Ban, Bookmark, Heart, RotateCcw, SkipForward } from "lucide-vue-next";
 import { api } from "../api/client.ts";
 import { call, useSession } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
@@ -45,34 +45,11 @@ const sheet = ref<InstanceType<typeof ProfileSheet> | null>(null);
 /** Which way the top card leaves, so the motion shows what happened to it. */
 const leaving = ref<"skip" | "send">("skip");
 
-/*
- * The server feed keeps listing people you already showed interest in (Reactions 4 and 5 are
- * not built yet), so the queue hides them here. "Sent" is remembered per account across
- * reloads; skipping lasts for this visit only (passing from recommendations is deferred).
- */
-const sentKey = computed(() => `matchmaker.sent.${state.username ?? ""}`);
-function loadSent(): Set<string> {
-  try {
-    const raw = localStorage.getItem(sentKey.value);
-    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
-  } catch {
-    return new Set();
-  }
-}
-const sent = ref<Set<string>>(loadSent());
-function markSent(user: string) {
-  sent.value = new Set([...sent.value, user]);
-  try {
-    localStorage.setItem(sentKey.value, JSON.stringify([...sent.value]));
-  } catch {
-    // Storage can be blocked; the person then only stays hidden until the next reload.
-  }
-}
 const skipped = ref<string[]>([]);
 
 /** People still to look at: unseen ones in feed order, then skipped ones in the order they were skipped. */
 const queue = computed(() => {
-  const eligible = feed.value.filter((each) => !sent.value.has(each.user) && !matched.value.has(each.user));
+  const eligible = feed.value.filter((each) => !matched.value.has(each.user));
   const fresh = eligible.filter((each) => !skipped.value.includes(each.user));
   const later = skipped.value
     .map((user) => eligible.find((each) => each.user === user))
@@ -80,9 +57,7 @@ const queue = computed(() => {
   return [...fresh, ...later];
 });
 /** Saved profiles still waiting for a decision, in server score order. */
-const savedList = computed(() =>
-  saved.value.filter((each) => !sent.value.has(each.user) && !matched.value.has(each.user)),
-);
+const savedList = computed(() => saved.value.filter((each) => !matched.value.has(each.user)));
 /** The person on show; the rest of the queue waits in the rail. */
 const top = computed(() => queue.value[0] ?? null);
 const upNext = computed(() => queue.value.slice(1, 5));
@@ -113,7 +88,9 @@ async function refresh() {
   if (result.ok) {
     feed.value = result.data.feed;
     error.value = null;
-  } else error.value = result.message;
+  } else if (!loaded.value) {
+    error.value = result.message;
+  }
   loaded.value = true;
 }
 
@@ -196,8 +173,8 @@ async function saveForLater() {
   );
   working.value = false;
   if (!result.ok) {
+    if (result.error === "NOT_FOUND") dropFromLists(person.user);
     show(result.message, "error");
-    await refresh();
     return;
   }
   leaving.value = "send";
@@ -207,23 +184,26 @@ async function saveForLater() {
     saved.value = [...saved.value, person].sort((a, b) => b.score - a.score);
   }
   show(`Saved ${nameOf(person.user)} for later.`);
-  void refresh();
 }
 
 async function returnToFeed(user: string) {
   if (working.value) return;
+  const person = saved.value.find((each) => each.user === user);
   working.value = true;
   const result = await call("/recommendations/return-to-feed", (session) =>
     api.recommendations["return-to-feed"]({ session, candidate: user }),
   );
   working.value = false;
   if (!result.ok) {
+    if (result.error === "NOT_FOUND") dropFromLists(user);
     show(result.message, "error");
-    await refresh();
     return;
   }
+  saved.value = saved.value.filter((each) => each.user !== user);
+  if (person && !feed.value.some((each) => each.user === user)) {
+    feed.value = [...feed.value, person].sort((a, b) => b.score - a.score);
+  }
   show(`${nameOf(user)} returned to your Discover queue.`);
-  await refresh();
 }
 
 function savedSummary(user: string): string {
@@ -231,6 +211,39 @@ function savedSummary(user: string): string {
   if (!profile || profile === "missing") return "";
   if (profile.startupPitch) return profile.startupPitch;
   return `${ROLE_LABEL[profile.role]}, ${profile.university}`;
+}
+
+function dropFromLists(user: string) {
+  feed.value = feed.value.filter((each) => each.user !== user);
+  saved.value = saved.value.filter((each) => each.user !== user);
+  skipped.value = skipped.value.filter((each) => each !== user);
+  if (interestedInMe.value.has(user)) {
+    const rest = new Set(interestedInMe.value);
+    rest.delete(user);
+    interestedInMe.value = rest;
+  }
+}
+
+async function passOn(targetUser?: string) {
+  const user = targetUser ?? top.value?.user;
+  if (!user || working.value) return;
+  working.value = true;
+  const result = await call("/matching/pass", (session) => api.matching.pass({ session, other: user }));
+  working.value = false;
+  const name = nameOf(user);
+  if (!result.ok) {
+    if (result.error === "CONFLICT") {
+      leaving.value = "skip";
+      dropFromLists(user);
+      show(`You've already decided about ${name}, so they're out of your queue.`);
+    } else {
+      show(result.message, "error");
+    }
+    return;
+  }
+  leaving.value = "skip";
+  dropFromLists(user);
+  show(`Passed on ${name}. They won't appear in Discover again.`);
 }
 
 async function interested(targetUser?: string) {
@@ -246,29 +259,25 @@ async function interested(targetUser?: string) {
     if (result.error === "CONFLICT") {
       // Already decided (perhaps in another tab): take them out of the queue and move on.
       leaving.value = "skip";
-      markSent(user);
+      dropFromLists(user);
       show(`You've already decided about ${name}, so they're out of your queue.`);
     } else {
       show(result.message, "error");
-      await refresh();
     }
     return;
   }
   leaving.value = "send";
-  markSent(user);
-  if (interestedInMe.value.has(user)) {
-    const rest = new Set(interestedInMe.value);
-    rest.delete(user);
-    interestedInMe.value = rest;
-  }
-  if (result.data.matched) matchWith.value = user;
-  else show(`Interest sent to ${name}. You'll hear if they say yes.`);
+  dropFromLists(user);
+  if (result.data.matched) {
+    matched.value = new Set([...matched.value, user]);
+    matchWith.value = user;
+  } else show(`Interest sent to ${name}. You'll hear if they say yes.`);
 }
 
-function actFromSheet(action: "return" | "interested", user: string) {
+function actFromSheet(action: "pass" | "interested", user: string) {
   sheet.value?.close();
   setTimeout(() => {
-    if (action === "return") void returnToFeed(user);
+    if (action === "pass") void passOn(user);
     else void interested(user);
   }, 280);
 }
@@ -389,6 +398,14 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
               class="btn quiet small"
               type="button"
               :disabled="working"
+              @click="passOn(person.user)"
+            >
+              <Ban :size="14" aria-hidden="true" /> Pass
+            </button>
+            <button
+              class="btn quiet small"
+              type="button"
+              :disabled="working"
               @click="returnToFeed(person.user)"
             >
               <RotateCcw :size="14" aria-hidden="true" /> Return to queue
@@ -489,11 +506,32 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
           </Transition>
         </div>
         <footer class="actions">
-          <button class="btn quiet large" type="button" :disabled="working" @click="skip()">
-            <X :size="18" aria-hidden="true" /> Skip
+          <button
+            class="btn quiet large"
+            type="button"
+            :disabled="working"
+            title="Hide from Discover permanently"
+            @click="passOn()"
+          >
+            <Ban :size="18" aria-hidden="true" /> <span class="compact-label">Pass</span>
           </button>
-          <button class="btn quiet large" type="button" :disabled="working" title="Save for later" @click="saveForLater()">
-            <Bookmark :size="18" aria-hidden="true" /> <span class="save-label">Save</span>
+          <button
+            class="btn quiet large"
+            type="button"
+            :disabled="working"
+            title="Skip to back of queue for this visit"
+            @click="skip()"
+          >
+            <SkipForward :size="18" aria-hidden="true" /> <span class="compact-label">Skip</span>
+          </button>
+          <button
+            class="btn quiet large"
+            type="button"
+            :disabled="working"
+            title="Save for later"
+            @click="saveForLater()"
+          >
+            <Bookmark :size="18" aria-hidden="true" /> <span class="compact-label">Save</span>
           </button>
           <button class="btn large" type="button" :disabled="working" @click="interested()">
             <Heart :size="18" aria-hidden="true" /> {{ working ? "Sending…" : "Show interest" }}
@@ -509,8 +547,8 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
       :interested="interestedInMe.has(viewing)"
       @close="viewing = null"
     >
-      <button class="btn quiet large" type="button" :disabled="working" @click="actFromSheet('return', viewing!)">
-        <RotateCcw :size="17" aria-hidden="true" /> Return to queue
+      <button class="btn quiet large" type="button" :disabled="working" @click="actFromSheet('pass', viewing!)">
+        <Ban :size="17" aria-hidden="true" /> Pass
       </button>
       <button class="btn large" type="button" :disabled="working" @click="actFromSheet('interested', viewing!)">
         <Heart :size="17" aria-hidden="true" /> Show interest
@@ -726,15 +764,15 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   font-weight: 600;
   pointer-events: none;
 }
-/* Skip and Show interest stay at the bottom of the window while you read. */
+/* Skip, Pass, Save, and Show interest stay at the bottom of the window while you read. */
 .actions {
   position: sticky;
   bottom: var(--space-4);
   z-index: 5;
   display: grid;
-  grid-template-columns: 1fr auto 1.5fr;
-  gap: 10px;
-  width: min(640px, calc(100% - 2 * var(--space-6)));
+  grid-template-columns: auto auto auto 1fr;
+  gap: 8px;
+  width: min(700px, calc(100% - 2 * var(--space-6)));
   margin: 0 auto;
   padding: 10px;
   border-radius: var(--radius-pill);
@@ -798,13 +836,13 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
     display: none;
   }
   .actions {
-    grid-template-columns: 1fr auto 1.4fr;
+    grid-template-columns: auto auto auto 1fr;
     padding: 8px;
   }
   .actions .btn {
     padding: 0 12px;
   }
-  .save-label {
+  .compact-label {
     display: none;
   }
 }

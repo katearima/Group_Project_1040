@@ -55,6 +55,14 @@ describe("state survives a restart", () => {
     await first.post("/profiles/publish", { session: founder.session });
     await first.post("/profiles/create", { ...profile("Bob", "BUILDER"), session: builder.session });
     await first.post("/profiles/publish", { session: builder.session });
+    const cara = (await first.post("/accounts/register", { username: "cara", password: "correct-horse" })).body;
+    await first.post("/profiles/create", { ...profile("Cara", "FOUNDER"), session: cara.session });
+    await first.post("/profiles/set-pitch", { session: cara.session, pitch: "Robotics kit" });
+    await first.post("/profiles/publish", { session: cara.session });
+    const dana = (await first.post("/accounts/register", { username: "dana", password: "correct-horse" })).body;
+    await first.post("/profiles/create", { ...profile("Dana", "FOUNDER"), session: dana.session });
+    await first.post("/profiles/set-pitch", { session: dana.session, pitch: "Lab sensor" });
+    await first.post("/profiles/publish", { session: dana.session });
     await first.post("/recommendations/set-preferences", {
       session: builder.session,
       skills: ["sales"],
@@ -65,10 +73,15 @@ describe("state survives a restart", () => {
     expect((await first.post("/matching/show-interest", { session: founder.session, other: "bob" })).body.matched).toBe(false);
     const answer = await first.post("/matching/show-interest", { session: builder.session, other: "fran" });
     expect(answer.body.matched).toBe(true);
+    await first.post("/recommendations/see-later", { session: builder.session, candidate: "dana" });
     const chats = (await first.post("/chats/list", { session: founder.session })).body.conversations;
     await first.post("/chats/send", { session: founder.session, conversation: chats[0].conversation, content: "Hello Bob" });
     const feedBefore = (await first.post("/recommendations/feed", { session: builder.session })).body.feed;
+    const savedBefore = (await first.post("/recommendations/saved", { session: builder.session })).body.saved;
     expect(feedBefore).toHaveLength(1);
+    expect(feedBefore[0].user).toBe("cara");
+    expect(savedBefore).toHaveLength(1);
+    expect(savedBefore[0].user).toBe("dana");
     await first.flush();
 
     // A new process over the same database.
@@ -91,6 +104,7 @@ describe("state survives a restart", () => {
       distance: 25,
     });
     expect((await second.post("/recommendations/feed", { session: bob.session })).body.feed).toEqual(feedBefore);
+    expect((await second.post("/recommendations/saved", { session: bob.session })).body.saved).toEqual(savedBefore);
 
     const notes = (await second.post("/notifications/list", { session: fran.session })).body.notifications as Json[];
     expect(notes.map((note) => note.message)).toContain("It's a match!");

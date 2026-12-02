@@ -63,7 +63,7 @@ const messages: Record<string, Record<string, string>> = {
     NOT_FOUND: "That person is no longer available.",
   },
   "/matching/pass": {
-    CONFLICT: "You already responded to this person.",
+    CONFLICT: "You already responded to this person, or they are no longer in your queue.",
     INVALID_REQUEST: "You can't pass on yourself.",
     NOT_FOUND: "That person is no longer available.",
   },
@@ -112,6 +112,7 @@ const messages: Record<string, Record<string, string>> = {
 
 const generic: Record<string, string> = {
   UNAUTHORIZED: "Your session has ended. Sign in again.",
+  TOO_MANY_REQUESTS: "You're moving quickly — wait a few seconds and try again.",
   NETWORK_ERROR: "Can't reach the server. Check your connection and try again.",
   BAD_STATUS: "The server had a problem. Try again in a moment.",
   INTERNAL_ERROR: "The server had a problem. Try again in a moment.",

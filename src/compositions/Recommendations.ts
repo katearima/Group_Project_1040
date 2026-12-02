@@ -205,9 +205,33 @@ const ReturnToFeed = endpoint(
   { input: { required: ["candidate"], defaults: { session: "" } } },
 );
 
+/** Statuses that can transition to INTERESTED when showing interest. */
+const CAN_MARK_INTERESTED = ["AVAILABLE", "SEE_LATER"];
+
+/** Reaction 4: showing interest marks an undecided recommendation INTERESTED. */
+const MarkInterestedOnShowInterest = reaction(({ from, to, status }) =>
+  when(MutualMatching.showInterest({ from, to }).responds({}))
+    .where(
+      Recommending._recommendation({ viewer: from, candidate: to }).is({ status }),
+      is.among(status, CAN_MARK_INTERESTED),
+    )
+    .then(Recommending.markInterested({ viewer: from, candidate: to }).responds({})),
+);
+
+/** Reaction 5: passing marks any not-yet-passed recommendation PASSED. */
+const MarkPassedOnPass = reaction(({ from, to, status }) =>
+  when(MutualMatching.pass({ from, to }).responds({}))
+    .where(
+      Recommending._recommendation({ viewer: from, candidate: to }).is({ status }),
+      is.among(status, NOT_YET_PASSED),
+    )
+    .then(Recommending.markPassed({ viewer: from, candidate: to }).responds({})),
+);
+
 export const composition = {
   Requests: { SetPreferences, SeeLater, ReturnToFeed },
   Reads: { Preferences, Feed, Saved },
   Refreshing: { RefreshOnPreferences },
+  Matching: { MarkInterestedOnShowInterest, MarkPassedOnPass },
   Unmatching: { PassForward, PassBack },
 };

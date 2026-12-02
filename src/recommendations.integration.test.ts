@@ -651,3 +651,79 @@ describe("save for later", () => {
     await refused("/recommendations/return-to-feed", { session: bumba, candidate: "keti" }, 404, "NOT_FOUND");
   });
 });
+
+describe("Reactions 4 and 5: showing interest and passing update feeds and saved lists", () => {
+  const savedOf = async (session: string) =>
+    (await ok("/recommendations/saved", { session })).saved as Array<{ user: string; score: number }>;
+
+  test("showing interest removes a candidate from feed or saved, and stays removed after refresh", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    const ana = await register("ana");
+    await ok("/profiles/create", {
+      session: ana,
+      role: "BUILDER",
+      ...profile({ name: "Ana C", interests: ["robots"] }),
+    });
+    for (const session of [keti, bumba, ana]) await ok("/profiles/publish", { session });
+
+    // Bumba saves Ana, keeps Keti in feed.
+    await ok("/recommendations/see-later", { session: bumba, candidate: "ana" });
+    expect((await feedOf(bumba)).map((row) => row.user)).toEqual(["keti"]);
+    expect((await savedOf(bumba)).map((row) => row.user)).toEqual(["ana"]);
+
+    // Show interest in Keti (from feed) and Ana (from saved): Reaction 4 removes both.
+    await ok("/matching/show-interest", { session: bumba, other: "keti" });
+    await ok("/matching/show-interest", { session: bumba, other: "ana" });
+    expect(await feedOf(bumba)).toEqual([]);
+    expect(await savedOf(bumba)).toEqual([]);
+
+    // Refreshing preferences keeps both INTERESTED and out of feed/saved.
+    await ok("/recommendations/set-preferences", {
+      session: bumba,
+      skills: ["software engineering"],
+      interests: [],
+      universities: [],
+    });
+    expect(await feedOf(bumba)).toEqual([]);
+    expect(await savedOf(bumba)).toEqual([]);
+  });
+
+  test("passing on a recommended or saved candidate removes them without incoming interest", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    const ana = await register("ana");
+    await ok("/profiles/create", {
+      session: ana,
+      role: "BUILDER",
+      ...profile({ name: "Ana C", interests: ["robots"] }),
+    });
+    for (const session of [keti, bumba, ana]) await ok("/profiles/publish", { session });
+
+    await ok("/recommendations/see-later", { session: bumba, candidate: "ana" });
+
+    // Bumba passes on Keti directly from his feed (no incoming interest from Keti).
+    expect(await ok("/matching/pass", { session: bumba, other: "keti" })).toEqual({ passed: true });
+    expect(await feedOf(bumba)).toEqual([]);
+    // Keti never gets notified, and Keti showing interest in Bumba cannot match.
+    expect((await ok("/matching/show-interest", { session: keti, other: "bumba" })).matched).toBe(false);
+    // Passing again when both incoming interest AND recommendation exist succeeds cleanly.
+    expect(await ok("/matching/pass", { session: bumba, other: "keti" })).toEqual({ passed: true });
+
+    // Bumba passes on Ana from Saved for later: Reaction 5 removes her from saved too.
+    expect(await ok("/matching/pass", { session: bumba, other: "ana" })).toEqual({ passed: true });
+    expect(await savedOf(bumba)).toEqual([]);
+
+    // Passing after already showing interest is still refused.
+    await ok("/matching/show-interest", { session: ana, other: "bumba" });
+    await refused("/matching/pass", { session: ana, other: "bumba" }, 409, "CONFLICT");
+
+    // A refresh keeps PASSED candidates out of feed and saved.
+    await ok("/recommendations/set-preferences", {
+      session: bumba,
+      skills: ["software engineering"],
+      interests: [],
+      universities: [],
+    });
+    expect(await feedOf(bumba)).toEqual([]);
+    expect(await savedOf(bumba)).toEqual([]);
+  });
+});

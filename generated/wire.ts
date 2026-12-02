@@ -245,13 +245,13 @@ export type AppWire = {
   };
   "/matching/pass": {
     input: {
-      "other": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["pass"]>[0], ["to"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["_decision"]>[0], ["from"]>]>>;
+      "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["_decision"]>[0], ["from"]>>;
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
     };
     output: {
       "passed": true;
     };
-    error: { error: AppWideError | "INVALID_INPUT" | "NO_INCOMING_INTEREST" | "PASS_AFTER_INTEREST" | "PASS_ALREADY_MATCHED" | "PASS_ON_SELF" | "UNKNOWN_SESSION" };
+    error: { error: AppWideError | "INVALID_INPUT" | "NO_INCOMING_INTEREST" | "PASS_AFTER_INTEREST" | "PASS_ALREADY_MATCHED" | "PASS_ON_SELF" | "PASS_RECOMMENDATION_NOT_FOUND" | "UNKNOWN_SESSION" };
   };
   "/matching/show-interest": {
     input: {
@@ -265,7 +265,7 @@ export type AppWire = {
     } | {
       "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
     };
-    error: { error: AppWideError | "CONVERSATION_EXISTS" | "CONVERSATION_WITH_SELF" | "EMPTY_MESSAGE" | "INTEREST_ALREADY_DECIDED" | "INTEREST_ALREADY_MATCHED" | "INTEREST_IN_SELF" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
+    error: { error: AppWideError | "CONVERSATION_EXISTS" | "CONVERSATION_WITH_SELF" | "EMPTY_MESSAGE" | "INTEREST_ALREADY_DECIDED" | "INTEREST_ALREADY_MATCHED" | "INTEREST_IN_SELF" | "INTEREST_RECOMMENDATION_NOT_FOUND" | "INVALID_INPUT" | "RECOMMENDATION_ALREADY_DECIDED" | "UNKNOWN_SESSION" };
   };
   "/matching/unmatch": {
     input: {
@@ -915,13 +915,13 @@ export type AppWireHttp = {
   };
   "/matching/pass": {
     input: {
-      "other": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["pass"]>[0], ["to"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["_decision"]>[0], ["from"]>]>>;
+      "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["_decision"]>[0], ["from"]>>;
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
     };
     output: {
       "passed": true;
     };
-    error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+    error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/matching/show-interest": {
     input: {
@@ -935,7 +935,7 @@ export type AppWireHttp = {
     } | {
       "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
     };
-    error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+    error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/matching/unmatch": {
     input: {

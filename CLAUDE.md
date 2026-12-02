@@ -80,8 +80,8 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   Skills, interests, needed skills and preferred skills/interests are picked from the catalogue
   in `src/concepts/skills.ts` (`SkillPicker.vue`: type-to-filter by word prefix and alias,
   grouped list, custom entries allowed). Locations are picked via `PlacePicker.vue`
-  `PlacePicker.vue` (searchable Boston-area presets in `src/state/places.ts` with bounded-Voronoi
-  circle snapping) or `LocationMapModal.vue` (Leaflet + OpenStreetMap modal with preset dropdown,
+  (searchable Boston-area presets in `src/state/places.ts` with bounded-Voronoi circle
+  snapping) or `LocationMapModal.vue` (Leaflet + OpenStreetMap modal with preset dropdown,
   submit-only search, explicit geolocation, 3-decimal custom rounding, dynamic area circles, and
   read-only area labels). Hours are chosen as ranges (`HOURS`); a profile stores
   the range's middle value and a preference its lower bound, and `hoursRange` labels any stored
@@ -100,10 +100,9 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   else's profile from Matches and Messages) it scrolls inside its own box. Pinned elements need
   ancestors without `overflow: hidden` (use `overflow: clip`). Discover shows one person at a
   time as the whole page (no frame or side rail), with a strip above it (queue size, Up next
-  faces, Waiting on you) and Skip / Show interest in a bar pinned to the bottom: drag left or press ←
-  to skip (skips last for the visit; passing from recommendations is deferred), Show interest
-  is button-only, and people you showed interest in are hidden through `localStorage` until
-  Reactions 4 and 5 exist. Icons come from `lucide-vue-next`. All motion respects
+  faces, Waiting on you) and Pass / Skip / Save / Show interest in a bar pinned to the bottom, plus
+  a Saved for later sub-tab: drag left or press ← to skip for this visit, Save moves a profile
+  to Saved for later, and Pass / Show interest persist on the server via Reactions 4 and 5. Icons come from `lucide-vue-next`. All motion respects
   `prefers-reduced-motion`. `src/api/errors.ts` maps each endpoint's HTTP error category to a
   sentence. There is no router dependency; lists refresh by polling.
 - `scripts/seed.ts`: seeds 25 fictional students (8 founders, 13 builders, 4 both) through the
@@ -166,8 +165,11 @@ Chatting reactions live in `Reacting` in `src/compositions/Chatting.ts`: Reactio
 conversation when `showInterest` creates a match, Reaction 9 notifies the other participant
 of a new message, and the Chatting half of Reaction 10 closes the conversation on unmatch.
 The Recommending half of Reaction 10 is `Unmatching` in `src/compositions/Recommendations.ts`:
-one reaction per direction marks an existing, not-yet-PASSED recommendation PASSED.
-Show Interest and Unmatch answer `.afterFlowSettles()` so those reactions have run.
+one reaction per direction marks an existing, not-yet-PASSED recommendation PASSED. Reactions 4
+and 5 live in `Matching` in `src/compositions/Recommendations.ts`, marking a viewer's
+recommendation `INTERESTED` on `showInterest` and `PASSED` on `pass` (which also accepts
+passing directly on recommended candidates). Show Interest, Pass, and Unmatch answer
+`.afterFlowSettles()` so those reactions have run.
 
 All endpoints take POST JSON. Every endpoint except register and sign-in takes `session`;
 the acting user always comes from the session, never from the request body.
@@ -176,7 +178,6 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
 
 - The ProfileSetting guard on show interest (visible profiles, compatible roles), which will
   also stop interest in nonexistent accounts.
-- Reactions 4 and 5 (and passing from recommendations).
 - Persistence of sessions (deliberately not kept: a restart signs everyone out).
 
 ## Conventions and decisions
