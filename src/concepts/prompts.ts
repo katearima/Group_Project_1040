@@ -18,6 +18,8 @@ export const PROMPT_IDS: ReadonlySet<string> = new Set(PROMPTS.map((prompt) => p
 export type Commitment = "NONE" | "SIDE_PROJECT" | "PART_TIME" | "FULL_TIME";
 export type StartTime = "NONE" | "NOW" | "THIS_SEMESTER" | "NEXT_SEMESTER" | "SUMMER";
 export type Stage = "NONE" | "IDEA" | "PROTOTYPE" | "LAUNCHED";
+export type WorkMode = "NONE" | "IN_PERSON" | "HYBRID" | "REMOTE";
+export type Compensation = "NONE" | "EQUITY" | "PAID" | "UNPAID" | "CREDIT" | "OPEN";
 
 /** Labels for each choice; NONE ("not stated") is listed first. */
 export const COMMITMENTS: Record<Commitment, string> = {
@@ -39,6 +41,27 @@ export const STAGES: Record<Stage, string> = {
   PROTOTYPE: "Prototype",
   LAUNCHED: "Launched",
 };
+
+export const WORK_MODES: Record<WorkMode, string> = {
+  NONE: "Not stated",
+  IN_PERSON: "In person",
+  HYBRID: "Hybrid",
+  REMOTE: "Remote",
+};
+export const COMPENSATIONS: Record<Compensation, string> = {
+  NONE: "Not stated",
+  EQUITY: "Equity",
+  PAID: "Paid",
+  UNPAID: "Unpaid, for the experience",
+  CREDIT: "Class credit or UROP",
+  OPEN: "Open to discuss",
+};
+
+/** Pitch details: three short answers, team size, open roles, and a deck link. */
+export const MAX_PITCH_ANSWER = 400;
+export const MAX_TEAM_SIZE = 50;
+export const MAX_ROLES_OPEN = 4;
+export const MAX_ROLE_LENGTH = 40;
 
 export const MAX_PROMPTS = 3;
 export const MAX_ANSWER_LENGTH = 300;

@@ -20,20 +20,29 @@ export type AppWire = {
     };
     output: {
       "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
+      "compensation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["compensation"]>>;
+      "deckLink": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["deckLink"]>>;
       "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
       "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
       "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
+      "problem": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["problem"]>>;
       "prompts": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["prompts"]>>;
       "pronouns": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["pronouns"]>>;
+      "rolesOpen": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["rolesOpen"]>>;
+      "solution": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["solution"]>>;
       "stage": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["stage"]>>;
       "start": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["start"]>>;
+      "teamSize": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["teamSize"]>>;
+      "traction": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["traction"]>>;
       "website": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["website"]>>;
+      "workMode": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["workMode"]>>;
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NO_INTRODUCTION" | "UNKNOWN_SESSION" };
   };
   "/about/set": {
     input: {
       "commitment"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["commitment"]>>;
+      "compensation"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["compensation"]>>;
       "github"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["github"]>>;
       "languages"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["languages"]>>;
       "linkedin"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["linkedin"]>>;
@@ -43,11 +52,27 @@ export type AppWire = {
       "stage"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["stage"]>>;
       "start"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["start"]>>;
       "website"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["website"]>>;
+      "workMode"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["workMode"]>>;
     };
     output: {
       "saved": true;
     };
     error: { error: AppWideError | "INVALID_INPUT" | "INVALID_INTRODUCTION" | "UNKNOWN_SESSION" };
+  };
+  "/about/set-pitch": {
+    input: {
+      "deckLink"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["deckLink"]>>;
+      "problem"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["problem"]>>;
+      "rolesOpen"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["rolesOpen"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+      "solution"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["solution"]>>;
+      "teamSize"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["teamSize"]>>;
+      "traction"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["traction"]>>;
+    };
+    output: {
+      "saved": true;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "INVALID_PITCH_DETAILS" | "NO_PROFILE" | "PITCH_DETAILS_NOT_FOUNDER" | "UNKNOWN_SESSION" };
   };
   "/about/view": {
     input: {
@@ -56,14 +81,22 @@ export type AppWire = {
     };
     output: {
       "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
+      "compensation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["compensation"]>>;
+      "deckLink": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["deckLink"]>>;
       "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
       "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
       "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
+      "problem": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["problem"]>>;
       "prompts": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["prompts"]>>;
       "pronouns": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["pronouns"]>>;
+      "rolesOpen": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["rolesOpen"]>>;
+      "solution": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["solution"]>>;
       "stage": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["stage"]>>;
       "start": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["start"]>>;
+      "teamSize": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["teamSize"]>>;
+      "traction": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["traction"]>>;
       "website": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["website"]>>;
+      "workMode": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["workMode"]>>;
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NO_INTRODUCTION" | "NO_PROFILE" | "UNKNOWN_SESSION" };
   };
@@ -533,20 +566,29 @@ export type AppWireHttp = {
     };
     output: {
       "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
+      "compensation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["compensation"]>>;
+      "deckLink": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["deckLink"]>>;
       "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
       "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
       "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
+      "problem": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["problem"]>>;
       "prompts": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["prompts"]>>;
       "pronouns": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["pronouns"]>>;
+      "rolesOpen": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["rolesOpen"]>>;
+      "solution": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["solution"]>>;
       "stage": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["stage"]>>;
       "start": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["start"]>>;
+      "teamSize": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["teamSize"]>>;
+      "traction": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["traction"]>>;
       "website": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["website"]>>;
+      "workMode": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["workMode"]>>;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/about/set": {
     input: {
       "commitment"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["commitment"]>>;
+      "compensation"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["compensation"]>>;
       "github"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["github"]>>;
       "languages"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["languages"]>>;
       "linkedin"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["linkedin"]>>;
@@ -556,11 +598,27 @@ export type AppWireHttp = {
       "stage"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["stage"]>>;
       "start"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["start"]>>;
       "website"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["website"]>>;
+      "workMode"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["workMode"]>>;
     };
     output: {
       "saved": true;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/about/set-pitch": {
+    input: {
+      "deckLink"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["deckLink"]>>;
+      "problem"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["problem"]>>;
+      "rolesOpen"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["rolesOpen"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+      "solution"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["solution"]>>;
+      "teamSize"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["teamSize"]>>;
+      "traction"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setPitchDetails"]>[0], ["traction"]>>;
+    };
+    output: {
+      "saved": true;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/about/view": {
     input: {
@@ -569,14 +627,22 @@ export type AppWireHttp = {
     };
     output: {
       "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
+      "compensation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["compensation"]>>;
+      "deckLink": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["deckLink"]>>;
       "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
       "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
       "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
+      "problem": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["problem"]>>;
       "prompts": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["prompts"]>>;
       "pronouns": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["pronouns"]>>;
+      "rolesOpen": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["rolesOpen"]>>;
+      "solution": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["solution"]>>;
       "stage": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["stage"]>>;
       "start": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["start"]>>;
+      "teamSize": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["teamSize"]>>;
+      "traction": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["traction"]>>;
       "website": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["website"]>>;
+      "workMode": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["workMode"]>>;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };

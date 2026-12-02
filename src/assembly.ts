@@ -211,6 +211,8 @@ export const appHttpPolicy = httpPolicy({
     NO_PHOTO: "NOT_FOUND",
     // Introducing
     INVALID_INTRODUCTION: "INVALID_REQUEST",
+    INVALID_PITCH_DETAILS: "INVALID_REQUEST",
+    PITCH_DETAILS_NOT_FOUNDER: "FORBIDDEN",
     NO_INTRODUCTION: "NOT_FOUND",
   },
 });

@@ -11,18 +11,35 @@ changes. An introduction is display only: nothing here triggers a recommendation
 
 A signed-in user may [set their introduction](reaction:About.Requests.Set) by supplying every
 field: `pronouns`, `languages`, `linkedin`, `github`, `website`, `prompts`, `commitment`,
-`start`, and `stage`, with empty text, an empty list, or `NONE` for anything they leave out.
-Introducing `setIntroduction` refuses a field that breaks its rules (`INVALID_INTRODUCTION`)
-without changes; on success the new introduction replaces any earlier one.
+`start`, `stage`, `workMode`, and `compensation`, with empty text, an empty list, or `NONE`
+for anything they leave out. Introducing `setIntroduction` refuses a field that breaks its
+rules (`INVALID_INTRODUCTION`) without changes; on success the new introduction replaces any
+earlier one and keeps the pitch details.
 
 ```endpoints
 About.Requests.Set at /about/set
 ```
 
+## Write pitch details
+
+A signed-in founder, whose profile role is FOUNDER or BOTH, may
+[set their pitch details](reaction:About.Requests.SetPitch) by supplying every field:
+`problem`, `solution`, `traction`, `teamSize`, `rolesOpen`, and `deckLink`, with empty text,
+an empty list, or 0 for anything they leave out. The endpoint reads ProfileSetting
+`_getProfile` first: a session user without a profile gets `NO_PROFILE`, and a BUILDER gets
+`PITCH_DETAILS_NOT_FOUNDER`, both without changes. Introducing `setPitchDetails` refuses a
+field that breaks its rules (`INVALID_PITCH_DETAILS`) without changes; on success the new
+pitch details replace earlier ones and keep the rest of the introduction. Pitch details are
+display only and change no score.
+
+```endpoints
+About.Requests.SetPitch at /about/set-pitch
+```
+
 ## Read introductions
 
 A signed-in user may [read their own introduction](reaction:About.Reads.Mine); when they have
-none the endpoint returns `NO_INTRODUCTION`. They may
+none the endpoint returns `NO_INTRODUCTION`. Both reads include the pitch details. They may
 [read another person's introduction](reaction:About.Reads.View) by naming that account as
 `other` only while ProfileSetting `_getProfile` shows that person's profile visible, the same
 condition as viewing the profile. When the profile is hidden or missing the endpoint returns

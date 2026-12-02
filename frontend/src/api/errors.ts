@@ -83,6 +83,12 @@ const messages: Record<string, Record<string, string>> = {
     INVALID_REQUEST:
       "Check your details: links must start with https:// (LinkedIn and GitHub on their own sites), each prompt can be used once, and answers can be up to 300 characters.",
   },
+  "/about/set-pitch": {
+    INVALID_REQUEST:
+      "Check your pitch: each answer can be up to 400 characters, team size 0 to 50, at most 4 roles, and the deck link must start with https://.",
+    FORBIDDEN: "Only founders can add pitch details.",
+    NOT_FOUND: "Create your profile first.",
+  },
   "/notifications/mark-read": { NOT_FOUND: "That notification is already gone." },
   "/notifications/dismiss": { NOT_FOUND: "That notification is already gone." },
 };

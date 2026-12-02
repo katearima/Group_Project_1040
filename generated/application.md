@@ -70,12 +70,14 @@ Defined in [Introducing](../design/concepts/Introducing.md), line 1.
 
 #### Actions
 
-- `setIntroduction(user: User, pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, commitment: Commitment, start: StartTime, stage: Stage) : returns ()`
+- `setIntroduction(user: User, pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, commitment: Commitment, start: StartTime, stage: Stage, workMode: WorkMode, compensation: Compensation) : returns ()`
   - Refuses `INVALID_INTRODUCTION`: Check your introduction: links must be https, prompts can't repeat, and answers must fit.
+- `setPitchDetails(user: User, problem: String, solution: String, traction: String, teamSize: Number, rolesOpen: Entries, deckLink: String) : returns ()`
+  - Refuses `INVALID_PITCH_DETAILS`: Check your pitch: each answer must fit, list at most 4 roles, and the deck link must be https.
 
 #### Queries
 
-- `_getIntroduction(user: User) : optional (pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, commitment: Commitment, start: StartTime, stage: Stage)`
+- `_getIntroduction(user: User) : optional (pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, commitment: Commitment, start: StartTime, stage: Stage, workMode: WorkMode, compensation: Compensation, problem: String, solution: String, traction: String, teamSize: Number, rolesOpen: Entries, deckLink: String)`
 
 #### Instances
 
@@ -387,8 +389,8 @@ Former "the users interested in (user)" — inputs (user); bindings (from); prom
 ### About.Reads.Mine
 
 Authored path: `About.Reads.Mine`.
-- Covered by [About](../design/compositions/About.md), line 24.
-- Covered by [About](../design/compositions/About.md), line 33.
+- Covered by [About](../design/compositions/About.md), line 41.
+- Covered by [About](../design/compositions/About.md), line 50.
 
 ```reaction
 when RequestBoundary.request (path: "/about/mine", requestId, session)
@@ -401,23 +403,23 @@ then
 ### About.Reads.Mine:has-introduction#2
 
 Authored path: `About.Reads.Mine`.
-- Covered by [About](../design/compositions/About.md), line 24.
-- Covered by [About](../design/compositions/About.md), line 33.
+- Covered by [About](../design/compositions/About.md), line 41.
+- Covered by [About](../design/compositions/About.md), line 50.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.Mine
 where
-  Introducing._getIntroduction (user) has (commitment, github, languages, linkedin, prompts, pronouns, stage, start, website)
+  Introducing._getIntroduction (user) has (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
   earlier, RequestBoundary.request (path: "/about/mine", requestId, session)
 then
-  RequestBoundary.respond (commitment, github, languages, linkedin, prompts, pronouns, requestId, stage, start, website)
+  RequestBoundary.respond (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, requestId, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
 ```
 
 ### About.Reads.Mine:no-introduction#2
 
 Authored path: `About.Reads.Mine`.
-- Covered by [About](../design/compositions/About.md), line 24.
-- Covered by [About](../design/compositions/About.md), line 33.
+- Covered by [About](../design/compositions/About.md), line 41.
+- Covered by [About](../design/compositions/About.md), line 50.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.Mine
@@ -431,8 +433,8 @@ then
 ### About.Reads.View
 
 Authored path: `About.Reads.View`.
-- Covered by [About](../design/compositions/About.md), line 26.
-- Covered by [About](../design/compositions/About.md), line 34.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when RequestBoundary.request (other, path: "/about/view", requestId, session)
@@ -445,8 +447,8 @@ then
 ### About.Reads.View:hidden-profile#2
 
 Authored path: `About.Reads.View`.
-- Covered by [About](../design/compositions/About.md), line 26.
-- Covered by [About](../design/compositions/About.md), line 34.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
@@ -460,8 +462,8 @@ then
 ### About.Reads.View:no-profile#2
 
 Authored path: `About.Reads.View`.
-- Covered by [About](../design/compositions/About.md), line 26.
-- Covered by [About](../design/compositions/About.md), line 34.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
@@ -475,24 +477,24 @@ then
 ### About.Reads.View:visible-with-introduction#2
 
 Authored path: `About.Reads.View`.
-- Covered by [About](../design/compositions/About.md), line 26.
-- Covered by [About](../design/compositions/About.md), line 34.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
 where
   earlier, RequestBoundary.request (other, path: "/about/view", requestId, session)
   ProfileSetting._getProfile (user: other) has (visible: true)
-  Introducing._getIntroduction (user: other) has (commitment, github, languages, linkedin, prompts, pronouns, stage, start, website)
+  Introducing._getIntroduction (user: other) has (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
 then
-  RequestBoundary.respond (commitment, github, languages, linkedin, prompts, pronouns, requestId, stage, start, website)
+  RequestBoundary.respond (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, requestId, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
 ```
 
 ### About.Reads.View:visible-without-introduction#2
 
 Authored path: `About.Reads.View`.
-- Covered by [About](../design/compositions/About.md), line 26.
-- Covered by [About](../design/compositions/About.md), line 34.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
@@ -508,10 +510,10 @@ then
 
 Authored path: `About.Requests.Set`.
 - Covered by [About](../design/compositions/About.md), line 12.
-- Covered by [About](../design/compositions/About.md), line 19.
+- Covered by [About](../design/compositions/About.md), line 20.
 
 ```reaction
-when RequestBoundary.request (commitment, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website)
+when RequestBoundary.request (commitment, compensation, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
 where
   time is the current flow's instant
 then
@@ -522,28 +524,102 @@ then
 
 Authored path: `About.Requests.Set`.
 - Covered by [About](../design/compositions/About.md), line 12.
-- Covered by [About](../design/compositions/About.md), line 19.
+- Covered by [About](../design/compositions/About.md), line 20.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Requests.Set
 where
-  earlier, RequestBoundary.request (commitment, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website)
+  earlier, RequestBoundary.request (commitment, compensation, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
 then
-  Introducing.setIntroduction (commitment, github, languages, linkedin, prompts, pronouns, stage, start, user, website)
+  Introducing.setIntroduction (commitment, compensation, github, languages, linkedin, prompts, pronouns, stage, start, user, website, workMode)
 ```
 
 ### About.Requests.Set#3
 
 Authored path: `About.Requests.Set`.
 - Covered by [About](../design/compositions/About.md), line 12.
-- Covered by [About](../design/compositions/About.md), line 19.
+- Covered by [About](../design/compositions/About.md), line 20.
 
 ```reaction
-when Introducing.setIntroduction (commitment, github, languages, linkedin, prompts, pronouns, stage, start, user, website), asked by About.Requests.Set#2
+when Introducing.setIntroduction (commitment, compensation, github, languages, linkedin, prompts, pronouns, stage, start, user, website, workMode), asked by About.Requests.Set#2
 where
-  earlier, RequestBoundary.request (commitment, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website)
+  earlier, RequestBoundary.request (commitment, compensation, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
 then
   RequestBoundary.respond (requestId, saved: true)
+```
+
+### About.Requests.SetPitch
+
+Authored path: `About.Requests.SetPitch`.
+- Covered by [About](../design/compositions/About.md), line 26.
+- Covered by [About](../design/compositions/About.md), line 36.
+
+```reaction
+when RequestBoundary.request (deckLink, path: "/about/set-pitch", problem, requestId, rolesOpen, session, solution, teamSize, traction)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### About.Requests.SetPitch:builder#2
+
+Authored path: `About.Requests.SetPitch`.
+- Covered by [About](../design/compositions/About.md), line 26.
+- Covered by [About](../design/compositions/About.md), line 36.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by About.Requests.SetPitch
+where
+  ProfileSetting._getProfile (user) has (role: "BUILDER")
+  earlier, RequestBoundary.request (deckLink, path: "/about/set-pitch", problem, requestId, rolesOpen, session, solution, teamSize, traction)
+then
+  RequestBoundary.respond (error: "PITCH_DETAILS_NOT_FOUNDER", requestId)
+```
+
+### About.Requests.SetPitch:founder#2
+
+Authored path: `About.Requests.SetPitch`.
+- Covered by [About](../design/compositions/About.md), line 26.
+- Covered by [About](../design/compositions/About.md), line 36.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by About.Requests.SetPitch
+where
+  ProfileSetting._getProfile (user) has (role)
+  role is among ["FOUNDER", "BOTH"]
+  earlier, RequestBoundary.request (deckLink, path: "/about/set-pitch", problem, requestId, rolesOpen, session, solution, teamSize, traction)
+then
+  Introducing.setPitchDetails (deckLink, problem, rolesOpen, solution, teamSize, traction, user)
+```
+
+### About.Requests.SetPitch:founder#3
+
+Authored path: `About.Requests.SetPitch`.
+- Covered by [About](../design/compositions/About.md), line 26.
+- Covered by [About](../design/compositions/About.md), line 36.
+
+```reaction
+when Introducing.setPitchDetails (deckLink, problem, rolesOpen, solution, teamSize, traction, user), asked by About.Requests.SetPitch:founder#2
+where
+  earlier, RequestBoundary.request (deckLink, path: "/about/set-pitch", problem, requestId, rolesOpen, session, solution, teamSize, traction)
+then
+  RequestBoundary.respond (requestId, saved: true)
+```
+
+### About.Requests.SetPitch:no-profile#2
+
+Authored path: `About.Requests.SetPitch`.
+- Covered by [About](../design/compositions/About.md), line 26.
+- Covered by [About](../design/compositions/About.md), line 36.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by About.Requests.SetPitch
+where
+  no ProfileSetting._getProfile (user)
+  earlier, RequestBoundary.request (deckLink, path: "/about/set-pitch", problem, requestId, rolesOpen, session, solution, teamSize, traction)
+then
+  RequestBoundary.respond (error: "NO_PROFILE", requestId)
 ```
 
 ### Accounts.Sessions.Register
@@ -2544,7 +2620,8 @@ the path or missing key. A declared default fills an absent key. Endpoints
 not listed here have no explicit input contract.
 
 - `/about/mine` — fills `session` with "" when absent
-- `/about/set` — fills `commitment` with "NONE" when absent; fills `github` with "" when absent; fills `languages` with [] when absent; fills `linkedin` with "" when absent; fills `prompts` with [] when absent; fills `pronouns` with "" when absent; fills `session` with "" when absent; fills `stage` with "NONE" when absent; fills `start` with "NONE" when absent; fills `website` with "" when absent
+- `/about/set` — fills `commitment` with "NONE" when absent; fills `compensation` with "NONE" when absent; fills `github` with "" when absent; fills `languages` with [] when absent; fills `linkedin` with "" when absent; fills `prompts` with [] when absent; fills `pronouns` with "" when absent; fills `session` with "" when absent; fills `stage` with "NONE" when absent; fills `start` with "NONE" when absent; fills `website` with "" when absent; fills `workMode` with "NONE" when absent
+- `/about/set-pitch` — fills `deckLink` with "" when absent; fills `problem` with "" when absent; fills `rolesOpen` with [] when absent; fills `session` with "" when absent; fills `solution` with "" when absent; fills `teamSize` with 0 when absent; fills `traction` with "" when absent
 - `/about/view` — requires `other`; fills `session` with "" when absent
 - `/accounts/register` — requires `username`, `password`
 - `/accounts/sign-in` — requires `username`, `password`
