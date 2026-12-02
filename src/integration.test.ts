@@ -140,14 +140,18 @@ describe("show interest and matching", () => {
     const notifications = await notificationsOf(b);
     expect(notifications).toHaveLength(1);
     expect(notifications[0]).toMatchObject({
+      actor: "alice",
       message: "Someone is interested in you!",
+      preview: "",
       link: "/profile/alice",
       status: "UNREAD",
     });
     expect(await unreadOf(b)).toEqual([
       {
         notification: notifications[0].notification,
+        actor: "alice",
         message: "Someone is interested in you!",
+        preview: "",
         link: "/profile/alice",
         createdAt: notifications[0].createdAt,
       },
@@ -174,12 +178,12 @@ describe("show interest and matching", () => {
 
     const aNotes = await notificationsOf(a);
     expect(aNotes).toHaveLength(1);
-    expect(aNotes[0]).toMatchObject({ message: "It's a match!", link: "/matches", status: "UNREAD" });
+    expect(aNotes[0]).toMatchObject({ actor: "bob", message: "It's a match!", link: "/matches", status: "UNREAD" });
 
     const bNotes = await notificationsOf(b);
-    expect(bNotes.map(({ message, link, status }) => ({ message, link, status }))).toEqual([
-      { message: "It's a match!", link: "/matches", status: "UNREAD" },
-      { message: "Someone is interested in you!", link: "/profile/alice", status: "UNREAD" },
+    expect(bNotes.map(({ actor, message, link, status }) => ({ actor, message, link, status }))).toEqual([
+      { actor: "alice", message: "It's a match!", link: "/matches", status: "UNREAD" },
+      { actor: "alice", message: "Someone is interested in you!", link: "/profile/alice", status: "UNREAD" },
     ]);
     expect((await unreadOf(b)).map(({ message }) => message)).toEqual([
       "It's a match!",

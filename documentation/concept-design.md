@@ -62,7 +62,9 @@ The location is a named place, such as a campus or neighborhood, with latitude a
 
 For a profile to be published, its name and location must contain nonempty text, and its skills and interests must each contain at least one nonempty entry. Users will be highly recommended to include university, major, and graduation year information. Experience can be empty. Profiles with role FOUNDER or BOTH must also have a nonempty startup pitch.
 
-Two roles are complementary when one of them is FOUNDER or BOTH and the other is BUILDER or BOTH. Two founders, or two builders, are never complementary; a BOTH profile is complementary to every role, including another BOTH.
+Others see a person's name as their first name and last initial ("Lena Ortiz" is shown as "Lena O."); only the owner sees the full name.
+
+Two roles are compatible unless both are BUILDER. Founders can meet builders and also other founders (to find a co-founder); a BOTH profile is compatible with every role, including another BOTH; two builders are never compatible, because neither brings a startup.
 
 Here and below, text containing only spaces counts as empty. Skill and interest entries cannot be empty. Draft profiles can have empty text fields or empty sets until they are ready to be published.
 
@@ -118,7 +120,7 @@ becomeBoth(user: User, pitch: String)
     set role to BOTH and startupPitch to pitch
 ```
 
-A builder must supply a startup pitch in the same step, so a published profile stays complete. Becoming BOTH widens who the user is complementary to, so their recommendations are refreshed.
+A builder must supply a startup pitch in the same step, so a published profile stays complete. Becoming BOTH widens who a former builder is compatible with (other builders), so their recommendations are refreshed.
 
 **updateProfile**
 
@@ -245,7 +247,7 @@ For the initial version, each of the five factors gets a score between 0 and 1. 
 
 Distance is the shortest distance between the two coordinates along the Earth's surface, in kilometers, without following roads or transit routes. Use the great-circle distance on a sphere with radius 6,371 kilometers. Two locations with the same coordinates have distance zero, even if their names differ.
 
-For example, if the five factor scores are 1, 0.5, 1, 1, and 0.5, the final score is 0.8. A preference affects ranking, not whether a visible person with a complementary role can appear at all. Scores in the two directions can differ because the users may have different preferences.
+For example, if the five factor scores are 1, 0.5, 1, 1, and 0.5, the final score is 0.8. A preference affects ranking, not whether a visible person with a compatible role can appear at all. Scores in the two directions can differ because the users may have different preferences.
 
 ### Actions
 
@@ -698,36 +700,64 @@ Participants can still view previous messages after a conversation is closed, bu
 
 ### Purpose
 
-Let each person choose how they are pictured to others: one human emoji, in the gender and skin tone they pick, on a solid color circle. A portrait stands in for a photo without revealing what anyone looks like.
+Let each person choose how they are pictured to others: a professional headshot drawing (head and shoulders in a blazer and collar, with eyes and a small mouth) in the hairstyle, accessory, and color they pick. A portrait stands in for a photo without revealing what anyone looks like, and it never shows a skin tone: the face is drawn in a palette color, so a portrait says nothing about race.
 
 ### Operational Principle
 
-Keti has no portrait yet, so others see a default picture (her initial on a color). She picks a woman technologist with a medium skin tone on pale blue, and everyone now sees that. Bumba tries a laughing face and a couple with a heart; both are refused, because only single people can be portraits.
+Keti has no portrait yet, so others see a default figure picked from her username. She picks curly hair with glasses on blue, and everyone now sees that. Bumba tries to send a figure that is not in the catalogue and a skin-colored face; both are refused, because only catalogue figures and palette colors can be portraits.
 
 ### State
 
 ```text
 a set of Portraits with
   a unique owner User
-  an emoji PortraitEmoji
+  a figure PortraitFigure
   a color PortraitColor
 
-  Rule: The portrait catalogue includes only single human figures, shown as a portrait or full body (people, professions, gestures such as facepalming, activities such as climbing), in every gender form and skin tone. It excludes smileys and other faces, body parts, groups such as couples and families, and non-human figures such as zombies and fairies.
-  Rule: The color comes from a fixed palette.
+  Rule: The figure catalogue is a fixed list of hairstyles (such as short, long, curly, bun, headwrap, bald), each with or without glasses. Every figure is one person drawn as a head-and-shoulders headshot.
+  Rule: The color comes from a fixed palette of colors that are not skin tones.
 ```
 
 ### Actions
 
 ```text
-setPortrait(user: User, emoji: PortraitEmoji, color: PortraitColor)
-  where emoji is in the catalogue and color is in the palette
+setPortrait(user: User, figure: PortraitFigure, color: PortraitColor)
+  where figure is in the catalogue and color is in the palette
   then
-    set user's portrait to emoji and color, replacing any earlier one
+    set user's portrait to figure and color, replacing any earlier one
 ```
 
 ### Queries
 
-`_getPortrait(user)` returns the user's emoji and color, or nothing when they have not chosen one. Any signed-in user can read anyone's portrait, and a portrait does not require a profile.
+`_getPortrait(user)` returns the user's figure and color, or nothing when they have not chosen one. Any signed-in user can read anyone's portrait, and a portrait does not require a profile. Without one, the frontend draws a default figure derived from the username, so everyone has a face.
+
+## 7. Picturing
+
+### Purpose
+
+Let each person show real pictures of themselves and their work: one profile photo that stands for them wherever they appear (it replaces their figure for everyone), and a gallery of up to four photos, such as a prototype or a team, on their profile. Photos are optional; anyone who prefers not to show their face keeps their figure.
+
+### Operational Principle
+
+Keti uploads a photo of herself; everyone now sees it instead of her figure. She adds a photo of her robot captioned "Robot arm v2". A fifth gallery photo, a file that is not really an image, or an image over 350 KB is refused. Removing her profile photo brings her figure back.
+
+### State and actions
+
+A set of ProfilePhotos (one per user: image, uploadedAt) and a sequence of GalleryPhotos (owner, image, caption, uploadedAt). `setProfilePhoto`, `removeProfilePhoto`, `addGalleryPhoto` (at most 4, caption at most 140 characters), `removeGalleryPhoto` (only your own). Images are JPEG, PNG, or WebP data URLs, checked by their first bytes; the browser shrinks photos before uploading. `_getProfilePhoto(user)` is readable for any account; another person's gallery is shown only while their profile is visible.
+
+## 8. Introducing
+
+### Purpose
+
+Let each person say more than matching needs: pronouns, languages, links (LinkedIn, GitHub, a website), short answers to up to three prompts ("Ask me about…", "My ideal teammate…"), and what they are looking for (commitment, when they can start, startup stage). An introduction helps people decide whether to talk; it never affects recommendations.
+
+### Operational Principle
+
+Keti writes pronouns "she/her", languages English and Georgian, her GitHub link, an answer to "Ask me about…", and that she wants a part-time role starting this semester on a prototype. Everyone who can see her profile sees that. Bumba's http LinkedIn link and a repeated prompt are refused.
+
+### State and actions
+
+One Introduction per user, replaced as a whole by `setIntroduction`; links must be https (LinkedIn and GitHub on their own sites), at most 8 languages, prompts from a fixed catalogue, each used once, answers up to 300 characters. Another person's introduction is shown only while their profile is visible.
 
 ---
 
@@ -758,7 +788,7 @@ Only the requests listed below are available to users. Recommendation refreshes,
 when Requesting.showInterest(user, other)
 
 where ProfileSetting:
-  user and other have visible profiles with complementary roles
+  user and other have visible profiles with compatible roles
 and MutualMatching:
   user and other are different and are not already matched
   user has not already made a decision about other
@@ -789,13 +819,13 @@ Queries that return a Profile, Preference, Conversation, Message, or Notificatio
 
 ## Reaction 1: Creating Recommendations
 
-When someone publishes their profile, the platform generates recommendations between that user and other visible users with a complementary role.
+When someone publishes their profile, the platform generates recommendations between that user and other visible users with a compatible role.
 
 ```text
 when ProfileSetting.publishProfile(user)
 
 where ProfileSetting:
-  user and candidate have visible profiles with complementary roles
+  user and candidate have visible profiles with compatible roles
   userData and candidateData contain their skills, interests,
     university, latitude, and longitude
 
@@ -821,7 +851,7 @@ When someone changes their profile or preferences, their recommendations are rec
 when Recommending.setPreferences(user, ...)
 
 where ProfileSetting:
-  user and candidate have visible profiles with complementary roles
+  user and candidate have visible profiles with compatible roles
   userData and candidateData contain their skills, interests,
     university, latitude, and longitude
 

@@ -12,9 +12,14 @@ export default defineConfig({
     // The backend serves its endpoints under /api; the dev server forwards those requests
     // unchanged and serves the pages itself.
     proxy: { "/api": backend },
-    // The avatar picker shares the backend's portrait catalogue; allow just that one file outside frontend/.
+    // The frontend shares these dependency-free modules with the backend.
     fs: {
-      allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL("../src/concepts/portraits.ts", import.meta.url))],
+      allow: [
+        searchForWorkspaceRoot(process.cwd()),
+        ...["names", "portraits", "prompts"].map((name) =>
+          fileURLToPath(new URL(`../src/concepts/${name}.ts`, import.meta.url)),
+        ),
+      ],
     },
   },
 });

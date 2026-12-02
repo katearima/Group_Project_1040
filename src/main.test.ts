@@ -3,6 +3,8 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MongoClient } from "mongodb";
+import type { AppStores } from "./assembly.ts";
+import type { ProfileRow } from "./concepts/ProfileSetting.ts";
 import {
   checkHealth,
   createApplicationHttpHandler,
@@ -47,6 +49,52 @@ describe("HTTP policy limits", () => {
     );
     expect(retry.status).toBe(200);
   });
+});
+
+test("restored founders get missing recommendations without reviving earlier decisions", async () => {
+  const founder = (owner: string): ProfileRow => ({
+    owner, profile: owner, role: "FOUNDER", visible: true, name: owner, startupPitch: "A data tool",
+    university: "MIT", major: "CS", graduationYear: 2028, skills: ["code"], experience: "",
+    interests: ["data"], location: "Cambridge", latitude: 42.36, longitude: -71.09, availability: 10,
+  });
+  const profiles = ["alice", "betty", "chloe", "diana"].map(founder);
+  profiles.push({ ...founder("emily"), visible: false });
+  const saves: Array<NonNullable<NonNullable<AppStores["Recommending"]>["initial"]>> = [];
+  const stores: AppStores = {
+    ProfileSetting: { initial: { profiles }, save: () => {} },
+    MutualMatching: {
+      initial: { decisions: [{ from: "alice", to: "chloe", status: "PASSED" }], matches: [] },
+      save: () => {},
+    },
+    Recommending: {
+      initial: {
+        preferences: [],
+        recommendations: [{ viewer: "alice", candidate: "diana", status: "SEE_LATER", score: 0.5, eligible: true }],
+      },
+      save: (snapshot) => saves.push(snapshot),
+    },
+  };
+  const handler = createApplicationHttpHandler({ stores });
+  async function post(path: string, body: Record<string, unknown>) {
+    const response = await handler(new Request(`http://localhost/api${path}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    }));
+    expect(response.status).toBe(200);
+    return response.json();
+  }
+  const alice = await post("/accounts/register", { username: "alice", password: "correct-horse" });
+  const betty = await post("/accounts/register", { username: "betty", password: "correct-horse" });
+  expect(await post("/recommendations/feed", { session: alice.session })).toEqual({ feed: [{ user: "betty", score: 1 }] });
+  expect((await post("/recommendations/feed", { session: betty.session })).feed).toContainEqual({ user: "alice", score: 1 });
+  expect(saves).toHaveLength(1);
+  expect(saves[0]!.recommendations).toContainEqual(
+    { viewer: "alice", candidate: "diana", status: "SEE_LATER", score: 0.5, eligible: true },
+  );
+  createApplicationHttpHandler({ stores: {
+    ...stores,
+    Recommending: { initial: saves[0], save: (snapshot) => saves.push(snapshot) },
+  } });
+  expect(saves).toHaveLength(1);
 });
 
 describe("serving the built frontend", () => {

@@ -1,8 +1,10 @@
 import { conceptSet, registerConcept } from "@mit-sdg/sync-engine/assembly";
 import authenticatingSpec from "@design/concepts/Authenticating.md" with { type: "text" };
 import chattingSpec from "@design/concepts/Chatting.md" with { type: "text" };
+import introducingSpec from "@design/concepts/Introducing.md" with { type: "text" };
 import mutualMatchingSpec from "@design/concepts/MutualMatching.md" with { type: "text" };
 import notifyingSpec from "@design/concepts/Notifying.md" with { type: "text" };
+import picturingSpec from "@design/concepts/Picturing.md" with { type: "text" };
 import portrayingSpec from "@design/concepts/Portraying.md" with { type: "text" };
 import profileSettingSpec from "@design/concepts/ProfileSetting.md" with { type: "text" };
 import recommendingSpec from "@design/concepts/Recommending.md" with { type: "text" };
@@ -29,6 +31,8 @@ import {
   ConversationWithSelf,
   EmptyChatMessage,
 } from "./concepts/Chatting.ts";
+import { IntroducingConcept, InvalidIntroduction } from "./concepts/Introducing.ts";
+import { GalleryFull, InvalidImage, NoProfilePhoto, PhotoNotFound, PicturingConcept } from "./concepts/Picturing.ts";
 import { InvalidPortrait, PortrayingConcept } from "./concepts/Portraying.ts";
 import {
   InterestAlreadyDecided,
@@ -177,6 +181,23 @@ const portraying = registerConcept({
   refusals: { INVALID_PORTRAIT: InvalidPortrait },
 });
 
+const picturing = registerConcept({
+  class: PicturingConcept,
+  spec: picturingSpec,
+  refusals: {
+    INVALID_IMAGE: InvalidImage,
+    NO_PROFILE_PHOTO: NoProfilePhoto,
+    GALLERY_FULL: GalleryFull,
+    PHOTO_NOT_FOUND: PhotoNotFound,
+  },
+});
+
+const introducing = registerConcept({
+  class: IntroducingConcept,
+  spec: introducingSpec,
+  refusals: { INVALID_INTRODUCTION: InvalidIntroduction },
+});
+
 /** Computations declared by the approved design documents. */
 const computations = {
   // Registered so the authored `currentInstant` declaration resolves. Compositions bind the
@@ -188,6 +209,11 @@ const computations = {
   matchesLink: (_input: { user: string }): string => "/matches",
   conversationLink: ({ conversation }: { conversation: string }): string =>
     `/chats/${conversation}`,
+  messagePreview: ({ content }: { content: string }): string => {
+    const text = content.replace(/\s+/g, " ").trim();
+    const chars = Array.from(text);
+    return chars.length > 120 ? `${chars.slice(0, 120).join("").trimEnd()}…` : text;
+  },
   numberSupplied: ({ value }: { value?: number | null }): boolean =>
     typeof value === "number",
 };
@@ -202,6 +228,8 @@ export const applicationConceptSet = conceptSet(
     Recommending: recommending,
     Chatting: chatting,
     Portraying: portraying,
+    Picturing: picturing,
+    Introducing: introducing,
   },
   computations,
 );

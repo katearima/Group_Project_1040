@@ -14,6 +14,59 @@ export type Json = null | boolean | number | string | Json[] | { [key: string]: 
 export type AppWideError = never;
 
 export type AppWire = {
+  "/about/mine": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
+      "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
+      "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
+      "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
+      "prompts": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["prompts"]>>;
+      "pronouns": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["pronouns"]>>;
+      "stage": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["stage"]>>;
+      "start": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["start"]>>;
+      "website": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["website"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NO_INTRODUCTION" | "UNKNOWN_SESSION" };
+  };
+  "/about/set": {
+    input: {
+      "commitment"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["commitment"]>>;
+      "github"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["github"]>>;
+      "languages"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["languages"]>>;
+      "linkedin"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["linkedin"]>>;
+      "prompts"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["prompts"]>>;
+      "pronouns"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["pronouns"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+      "stage"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["stage"]>>;
+      "start"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["start"]>>;
+      "website"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["website"]>>;
+    };
+    output: {
+      "saved": true;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "INVALID_INTRODUCTION" | "UNKNOWN_SESSION" };
+  };
+  "/about/view": {
+    input: {
+      "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>[0], ["user"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
+      "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
+      "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
+      "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
+      "prompts": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["prompts"]>>;
+      "pronouns": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["pronouns"]>>;
+      "stage": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["stage"]>>;
+      "start": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["start"]>>;
+      "website": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["website"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NO_INTRODUCTION" | "NO_PROFILE" | "UNKNOWN_SESSION" };
+  };
   "/accounts/register": {
     input: {
       "password": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["register"]>[0], ["password"]>>;
@@ -50,18 +103,21 @@ export type AppWire = {
   "/avatars/get": {
     input: {
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
-      "user": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>[0], ["user"]>>;
+      "user": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getProfilePhoto"]>[0], ["user"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>[0], ["user"]>]>>;
     };
     output: {
       "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>>>, ["color"]>>;
-      "emoji": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>>>, ["emoji"]>>;
+      "figure": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>>>, ["figure"]>>;
+      "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getProfilePhoto"]>>>, ["image"]>> | null;
+    } | {
+      "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getProfilePhoto"]>>>, ["image"]>>;
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NO_PORTRAIT" | "UNKNOWN_SESSION" };
   };
   "/avatars/set": {
     input: {
       "color": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["setPortrait"]>[0], ["color"]>>;
-      "emoji": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["setPortrait"]>[0], ["emoji"]>>;
+      "figure": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["setPortrait"]>[0], ["figure"]>>;
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
     };
     output: {
@@ -182,10 +238,12 @@ export type AppWire = {
     };
     output: {
       "notifications": {
+        "actor": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["actor"]>>;
         "createdAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["createdAt"]>>;
         "link": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["link"]>>;
         "message": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["message"]>>;
         "notification": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["notification"]>>;
+        "preview": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["preview"]>>;
         "status": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["status"]>>;
       }[];
     };
@@ -207,13 +265,92 @@ export type AppWire = {
     };
     output: {
       "notifications": {
+        "actor": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["actor"]>>;
         "createdAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["createdAt"]>>;
         "link": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["link"]>>;
         "message": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["message"]>>;
         "notification": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["notification"]>>;
+        "preview": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["preview"]>>;
       }[];
     };
     error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
+  };
+  "/photos/add": {
+    input: {
+      "caption"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["addGalleryPhoto"]>[0], ["caption"]>>;
+      "image": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["addGalleryPhoto"]>[0], ["image"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "photo": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["addGalleryPhoto"]>>, ["photo"]>>;
+    };
+    error: { error: AppWideError | "GALLERY_FULL" | "INVALID_IMAGE" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
+  };
+  "/photos/gallery": {
+    input: {
+      "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>[0], ["user"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "photos": {
+        "caption": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["caption"]>>;
+        "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["image"]>>;
+        "photo": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["photo"]>>;
+      }[];
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NO_PROFILE" | "UNKNOWN_SESSION" };
+  };
+  "/photos/my-gallery": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "photos": {
+        "caption": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["caption"]>>;
+        "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["image"]>>;
+        "photo": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["photo"]>>;
+      }[];
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
+  };
+  "/photos/profile": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+      "user": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getProfilePhoto"]>[0], ["user"]>>;
+    };
+    output: {
+      "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getProfilePhoto"]>>>, ["image"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NO_PHOTO" | "UNKNOWN_SESSION" };
+  };
+  "/photos/remove": {
+    input: {
+      "photo": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["removeGalleryPhoto"]>[0], ["photo"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "removed": true;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "PHOTO_NOT_FOUND" | "UNKNOWN_SESSION" };
+  };
+  "/photos/remove-profile": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "removed": true;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NO_PROFILE_PHOTO" | "UNKNOWN_SESSION" };
+  };
+  "/photos/set-profile": {
+    input: {
+      "image": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["setProfilePhoto"]>[0], ["image"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "saved": true;
+    };
+    error: { error: AppWideError | "INVALID_IMAGE" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
   "/profiles/become-both": {
     input: {
@@ -320,7 +457,7 @@ export type AppWire = {
       "interests": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["interests"]>>;
       "location": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["location"]>>;
       "major": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["major"]>>;
-      "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["name"]>>;
+      "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["displayName"]>>;
       "role": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["role"]>>;
       "skills": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["skills"]>>;
       "startupPitch": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["startupPitch"]>> | null;
@@ -378,6 +515,59 @@ export type AppWire = {
 export type HttpAppWideError = never;
 
 export type AppWireHttp = {
+  "/about/mine": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
+      "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
+      "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
+      "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
+      "prompts": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["prompts"]>>;
+      "pronouns": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["pronouns"]>>;
+      "stage": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["stage"]>>;
+      "start": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["start"]>>;
+      "website": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["website"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/about/set": {
+    input: {
+      "commitment"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["commitment"]>>;
+      "github"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["github"]>>;
+      "languages"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["languages"]>>;
+      "linkedin"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["linkedin"]>>;
+      "prompts"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["prompts"]>>;
+      "pronouns"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["pronouns"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+      "stage"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["stage"]>>;
+      "start"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["start"]>>;
+      "website"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["website"]>>;
+    };
+    output: {
+      "saved": true;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/about/view": {
+    input: {
+      "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>[0], ["user"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
+      "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
+      "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
+      "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
+      "prompts": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["prompts"]>>;
+      "pronouns": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["pronouns"]>>;
+      "stage": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["stage"]>>;
+      "start": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["start"]>>;
+      "website": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["website"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
   "/accounts/register": {
     input: {
       "password": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["register"]>[0], ["password"]>>;
@@ -414,18 +604,21 @@ export type AppWireHttp = {
   "/avatars/get": {
     input: {
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
-      "user": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>[0], ["user"]>>;
+      "user": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getProfilePhoto"]>[0], ["user"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>[0], ["user"]>]>>;
     };
     output: {
       "color": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>>>, ["color"]>>;
-      "emoji": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>>>, ["emoji"]>>;
+      "figure": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Portraying"]["_getPortrait"]>>>, ["figure"]>>;
+      "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getProfilePhoto"]>>>, ["image"]>> | null;
+    } | {
+      "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getProfilePhoto"]>>>, ["image"]>>;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/avatars/set": {
     input: {
       "color": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["setPortrait"]>[0], ["color"]>>;
-      "emoji": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["setPortrait"]>[0], ["emoji"]>>;
+      "figure": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Portraying"]["setPortrait"]>[0], ["figure"]>>;
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
     };
     output: {
@@ -546,10 +739,12 @@ export type AppWireHttp = {
     };
     output: {
       "notifications": {
+        "actor": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["actor"]>>;
         "createdAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["createdAt"]>>;
         "link": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["link"]>>;
         "message": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["message"]>>;
         "notification": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["notification"]>>;
+        "preview": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["preview"]>>;
         "status": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getNotifications"]>>>, ["status"]>>;
       }[];
     };
@@ -571,11 +766,90 @@ export type AppWireHttp = {
     };
     output: {
       "notifications": {
+        "actor": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["actor"]>>;
         "createdAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["createdAt"]>>;
         "link": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["link"]>>;
         "message": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["message"]>>;
         "notification": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["notification"]>>;
+        "preview": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Notifying"]["_getUnreadNotifications"]>>>, ["preview"]>>;
       }[];
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/photos/add": {
+    input: {
+      "caption"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["addGalleryPhoto"]>[0], ["caption"]>>;
+      "image": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["addGalleryPhoto"]>[0], ["image"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "photo": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["addGalleryPhoto"]>>, ["photo"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/photos/gallery": {
+    input: {
+      "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>[0], ["user"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "photos": {
+        "caption": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["caption"]>>;
+        "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["image"]>>;
+        "photo": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["photo"]>>;
+      }[];
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/photos/my-gallery": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "photos": {
+        "caption": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["caption"]>>;
+        "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["image"]>>;
+        "photo": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["photo"]>>;
+      }[];
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/photos/profile": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+      "user": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getProfilePhoto"]>[0], ["user"]>>;
+    };
+    output: {
+      "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getProfilePhoto"]>>>, ["image"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/photos/remove": {
+    input: {
+      "photo": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["removeGalleryPhoto"]>[0], ["photo"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "removed": true;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/photos/remove-profile": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "removed": true;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/photos/set-profile": {
+    input: {
+      "image": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["setProfilePhoto"]>[0], ["image"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "saved": true;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
@@ -684,7 +958,7 @@ export type AppWireHttp = {
       "interests": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["interests"]>>;
       "location": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["location"]>>;
       "major": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["major"]>>;
-      "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["name"]>>;
+      "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["displayName"]>>;
       "role": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["role"]>>;
       "skills": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["skills"]>>;
       "startupPitch": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>>>, ["startupPitch"]>> | null;

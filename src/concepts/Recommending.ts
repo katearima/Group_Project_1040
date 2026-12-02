@@ -197,6 +197,7 @@ export interface RecommendingInitialState {
   recommendations?: Iterable<RecommendationRow>;
   /** Keeps preferences and recommendations across restarts; its saved state replaces the two lists above. */
   persistence?: Persistence<{ preferences: PreferencesRow[]; recommendations: RecommendationRow[] }>;
+  missingRecommendations?: Iterable<{ input: RefreshInput; status?: RecommendationStatus }>;
 }
 
 export interface RefreshInput {
@@ -226,7 +227,7 @@ export class RecommendingConcept {
     | Persistence<{ preferences: PreferencesRow[]; recommendations: RecommendationRow[] }>
     | undefined;
 
-  constructor({ preferences = [], recommendations = [], persistence }: RecommendingInitialState = {}) {
+  constructor({ preferences = [], recommendations = [], persistence, missingRecommendations = [] }: RecommendingInitialState = {}) {
     this.#persistence = persistence;
     preferences = persistence?.initial?.preferences ?? preferences;
     recommendations = persistence?.initial?.recommendations ?? recommendations;
@@ -236,6 +237,13 @@ export class RecommendingConcept {
       this.#recommendations.push(copy);
       this.#byPair.set(pairKey(copy.viewer, copy.candidate), copy);
     }
+    let added = false;
+    for (const { input, status } of missingRecommendations) {
+      if (this.#byPair.has(pairKey(input.viewer, input.candidate))) continue;
+      this.#refresh(input, status);
+      added = true;
+    }
+    if (added) this.#changed();
   }
 
   setPreferences({
@@ -278,6 +286,12 @@ export class RecommendingConcept {
   }
 
   refreshRecommendation(input: RefreshInput): { score: number } {
+    const score = this.#refresh(input);
+    this.#changed();
+    return { score };
+  }
+
+  #refresh(input: RefreshInput, initialStatus: RecommendationStatus = "AVAILABLE"): number {
     const { viewer, candidate } = input;
     if (viewer === candidate) throw new SelfRecommendation(SELF_RECOMMENDATION_DETAIL);
     const viewerData: RecommendationData = {
@@ -312,7 +326,7 @@ export class RecommendingConcept {
         viewer,
         candidate,
         score: value,
-        status: "AVAILABLE",
+        status: initialStatus,
         eligible: true,
       };
       this.#recommendations.push(row);
@@ -321,8 +335,7 @@ export class RecommendingConcept {
       existing.score = value;
       existing.eligible = true;
     }
-    this.#changed();
-    return { score: value };
+    return value;
   }
 
   seeLater({ viewer, candidate }: { viewer: User; candidate: User }): Record<string, never> {

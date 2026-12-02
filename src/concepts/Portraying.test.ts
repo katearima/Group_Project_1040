@@ -1,8 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { InvalidPortrait, PortrayingConcept } from "./Portraying.ts";
-import { PORTRAIT_COLORS, PORTRAIT_EMOJI, PORTRAITS, SKIN_TONES, formFor, withTone } from "./portraits.ts";
+import {
+  HAIRSTYLES,
+  PORTRAIT_COLORS,
+  PORTRAIT_FIGURES,
+  PORTRAIT_PALETTE,
+  defaultPortrait,
+  figureId,
+  figureParts,
+  tintOf,
+} from "./portraits.ts";
 
-const BLUE = "#cfe0ff";
+const BLUE = "#1f3fbf";
 const ORANGE = "#e8552e";
 
 describe("PortrayingConcept", () => {
@@ -13,57 +22,72 @@ describe("PortrayingConcept", () => {
 
   test("sets a portrait, then replaces it", () => {
     const concept = new PortrayingConcept();
-    const technologist = withTone("\u{1F469}‍\u{1F4BB}", SKIN_TONES[3]);
-    expect(concept.setPortrait({ user: "keti", emoji: technologist, color: BLUE })).toEqual({});
-    expect(concept._getPortrait({ user: "keti" })).toEqual([{ emoji: technologist, color: BLUE }]);
-    concept.setPortrait({ user: "keti", emoji: "\u{1F9D7}", color: ORANGE });
-    expect(concept._getPortrait({ user: "keti" })).toEqual([{ emoji: "\u{1F9D7}", color: ORANGE }]);
+    expect(concept.setPortrait({ user: "keti", figure: "curly+glasses", color: BLUE })).toEqual({});
+    expect(concept._getPortrait({ user: "keti" })).toEqual([{ figure: "curly+glasses", color: BLUE }]);
+    concept.setPortrait({ user: "keti", figure: "bun", color: ORANGE });
+    expect(concept._getPortrait({ user: "keti" })).toEqual([{ figure: "bun", color: ORANGE }]);
   });
 
   test.each([
-    ["a smiley", "\u{1F602}", BLUE],
-    ["a couple", "\u{1F469}‍❤️‍\u{1F48B}‍\u{1F468}", BLUE],
-    ["a body part", "\u{1F44D}", BLUE],
-    ["a zombie", "\u{1F9DF}", BLUE],
-    ["a skin tone on an emoji without tones", "\u{1F93A}\u{1F3FD}", BLUE],
+    ["an emoji", "\u{1F469}‍\u{1F4BB}", BLUE],
+    ["an unknown hairstyle", "mohawk", BLUE],
+    ["glasses twice", "curly+glasses+glasses", BLUE],
+    ["glasses alone", "+glasses", BLUE],
     ["empty text", "", BLUE],
-    ["a color outside the palette", "\u{1F9D1}", "#123456"],
-  ])("refuses %s without changes", (_name, emoji, color) => {
+    ["a color outside the palette", "short", "#123456"],
+    ["a skin tone color", "short", "#d5ab88"],
+  ])("refuses %s without changes", (_name, figure, color) => {
     const concept = new PortrayingConcept();
-    concept.setPortrait({ user: "bumba", emoji: "\u{1F9D1}", color: BLUE });
-    expect(() => concept.setPortrait({ user: "bumba", emoji, color })).toThrow(InvalidPortrait);
-    expect(concept._getPortrait({ user: "bumba" })).toEqual([{ emoji: "\u{1F9D1}", color: BLUE }]);
+    concept.setPortrait({ user: "bumba", figure: "short", color: BLUE });
+    expect(() => concept.setPortrait({ user: "bumba", figure, color })).toThrow(InvalidPortrait);
+    expect(concept._getPortrait({ user: "bumba" })).toEqual([{ figure: "short", color: BLUE }]);
   });
 
   test("saves every change through persistence and restores it", () => {
     const saved: unknown[] = [];
     const concept = new PortrayingConcept({ persistence: { initial: undefined, save: (state) => saved.push(state) } });
-    concept.setPortrait({ user: "keti", emoji: "\u{1F9D7}", color: ORANGE });
+    concept.setPortrait({ user: "keti", figure: "bun", color: ORANGE });
     const restored = new PortrayingConcept({ persistence: { initial: saved.at(-1) as any, save: () => {} } });
-    expect(restored._getPortrait({ user: "keti" })).toEqual([{ emoji: "\u{1F9D7}", color: ORANGE }]);
+    expect(restored._getPortrait({ user: "keti" })).toEqual([{ figure: "bun", color: ORANGE }]);
+  });
+
+  test("drops saved portraits from an older catalogue, keeping valid ones", () => {
+    const initial = {
+      portraits: [
+        { owner: "keti", emoji: "\u{1F9D7}", color: "#cfe0ff" },
+        { owner: "bumba", figure: "long", color: BLUE },
+      ],
+    };
+    const restored = new PortrayingConcept({ persistence: { initial: initial as any, save: () => {} } });
+    expect(restored._getPortrait({ user: "keti" })).toEqual([]);
+    expect(restored._getPortrait({ user: "bumba" })).toEqual([{ figure: "long", color: BLUE }]);
   });
 });
 
-describe("portrait catalogue", () => {
-  test("every entry is a standard emoji and tone support matches Unicode", () => {
-    const rgi = /^\p{RGI_Emoji}$/v;
-    for (const emoji of PORTRAIT_EMOJI) expect(rgi.test(emoji)).toBe(true);
-    const modifierBase = /^\p{Emoji_Modifier_Base}/u;
-    for (const portrait of PORTRAITS) {
-      expect(modifierBase.test(Array.from(Object.values(portrait.forms)[0]!)[0]!)).toBe(portrait.tones);
+describe("figure catalogue", () => {
+  test("has each hairstyle with and without glasses", () => {
+    expect(PORTRAIT_FIGURES.size).toBe(HAIRSTYLES.length * 2);
+    for (const style of HAIRSTYLES) {
+      expect(figureParts(figureId(style.id, false))).toEqual({ hairstyle: style.id, glasses: false });
+      expect(figureParts(figureId(style.id, true))).toEqual({ hairstyle: style.id, glasses: true });
+    }
+    expect(figureParts("mohawk")).toBeNull();
+  });
+
+  test("the palette has distinct hex colors, each with a tint", () => {
+    expect(new Set(PORTRAIT_COLORS).size).toBe(PORTRAIT_COLORS.length);
+    for (const { color, tint } of PORTRAIT_PALETTE) {
+      expect(color).toMatch(/^#[0-9a-f]{6}$/);
+      expect(tintOf(color)).toBe(tint);
     }
   });
 
-  test("includes every gender and skin tone, e.g. all eighteen facepalms", () => {
-    const facepalm = PORTRAITS.find((portrait) => portrait.id === "facepalming")!;
-    const all = (["person", "woman", "man"] as const).flatMap((gender) => SKIN_TONES.map((tone) => withTone(formFor(facepalm, gender), tone)));
-    expect(new Set(all).size).toBe(18);
-    for (const emoji of all) expect(PORTRAIT_EMOJI.has(emoji)).toBe(true);
-    expect(PORTRAIT_EMOJI.has("\u{1F926}\u{1F3FD}‍♂️")).toBe(true);
-  });
-
-  test("the palette has distinct hex colors", () => {
-    expect(new Set(PORTRAIT_COLORS).size).toBe(PORTRAIT_COLORS.length);
-    for (const color of PORTRAIT_COLORS) expect(color).toMatch(/^#[0-9a-f]{6}$/);
+  test("default portraits are valid and stable per username", () => {
+    for (const name of ["keti", "bumba", "ana", "dato", "", "ნინო"]) {
+      const portrait = defaultPortrait(name);
+      expect(PORTRAIT_FIGURES.has(portrait.figure)).toBe(true);
+      expect(PORTRAIT_COLORS).toContain(portrait.color);
+      expect(defaultPortrait(name)).toEqual(portrait);
+    }
   });
 });

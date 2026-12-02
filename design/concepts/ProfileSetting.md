@@ -52,7 +52,7 @@ a seq of Profiles with
 
 Rule: A User has at most one Profile. Its role changes only through becomeBoth, from FOUNDER or BUILDER to BOTH; it never narrows, and never changes between FOUNDER and BUILDER.
 Rule: Only a Profile whose role is FOUNDER or BOTH has a startupPitch, and a present startupPitch is nonempty.
-Rule: Two roles are complementary when one of them is FOUNDER or BOTH and the other is BUILDER or BOTH; FOUNDER with FOUNDER and BUILDER with BUILDER are not complementary.
+Rule: Two roles are compatible unless both are BUILDER; FOUNDER with FOUNDER is compatible (co-founders), BOTH is compatible with every role, and BUILDER with BUILDER is not compatible.
 Rule: graduationYear is a positive whole number; availability, in hours per week, is a nonnegative number.
 Rule: latitude is between -90 and 90 and longitude is between -180 and 180, inclusive, in degrees, even while the Profile is hidden.
 Rule: Every skills and interests entry is nonempty after trimming leading and trailing whitespace; entries are stored exactly as supplied, without trimming or removing duplicates.
@@ -157,8 +157,8 @@ hideProfile (user: User) : returns ()
 ## Queries
 
 ```queries
-_getProfile (user: User) : optional (profile: Profile, role: Role, name: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number, startupPitch?: String, visible: Flag)
-  answers the Profile whose owner is user, with all its fields
+_getProfile (user: User) : optional (profile: Profile, role: Role, name: String, displayName: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number, startupPitch?: String, visible: Flag)
+  answers the Profile whose owner is user, with all its fields, and displayName: the name's first word followed by the first letter of its last word and a period (the whole name when it is one word)
   answers no row when user has no Profile, including for an unknown user
 
 _getVisibleProfiles () : many (profile: Profile, owner: User)
@@ -171,7 +171,7 @@ _recommendationData (user: User) : optional (role: Role, visible: Flag, skills: 
   answers no row when user has no Profile, including for an unknown user
 
 _visibleCandidates (user: User) : many (candidate: User, skills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)
-  answers the owner and recommendation data of each visible Profile, other than user's own, whose role is complementary to the role of user's Profile
+  answers the owner and recommendation data of each visible Profile, other than user's own, whose role is compatible with the role of user's Profile
   answers no rows when user has no Profile, including for an unknown user, or when no such Profile is visible
   orders rows by Profile creation order, oldest first
 ```

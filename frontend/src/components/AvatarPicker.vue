@@ -1,70 +1,46 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import {
-  PORTRAIT_COLORS,
-  PORTRAITS,
-  SKIN_TONES,
-  formFor,
-  withTone,
-  type Portrait,
-  type PortraitGender,
+  HAIRSTYLES,
+  PORTRAIT_PALETTE,
+  defaultPortrait,
+  figureId,
+  figureParts,
 } from "../../../src/concepts/portraits.ts";
 import { useSession } from "../state/session.ts";
-import { portraitOf, savePortrait } from "../state/portraits.ts";
+import { portraitOf, savePortrait, type PortraitChoice } from "../state/portraits.ts";
 import { useToast } from "../state/toast.ts";
+import Figure from "./Figure.vue";
 
 const { state } = useSession();
 const { show } = useToast();
 
-const GENDERS: { value: PortraitGender; label: string }[] = [
-  { value: "person", label: "Person" },
-  { value: "woman", label: "Woman" },
-  { value: "man", label: "Man" },
-];
-/** Swatches for the skin-tone buttons: the default yellow, then the five Fitzpatrick tones. */
-const TONE_SWATCHES = ["#ffcc4d", "#f7dece", "#f3d2a2", "#d5ab88", "#af7e57", "#7c533e"];
-const TONE_NAMES = ["Default", "Light", "Medium-light", "Medium", "Medium-dark", "Dark"];
-
-const gender = ref<PortraitGender>("person");
-const tone = ref(0);
-const chosen = ref<Portrait>(PORTRAITS[0]!);
-const color = ref(PORTRAIT_COLORS[0]!);
+const hairstyle = ref(HAIRSTYLES[0]!.id);
+const glasses = ref(false);
+const color = ref(PORTRAIT_PALETTE[0]!.color);
 const saving = ref(false);
 const error = ref<string | null>(null);
 
-function emojiFor(portrait: Portrait): string {
-  const form = formFor(portrait, gender.value);
-  return portrait.tones ? withTone(form, SKIN_TONES[tone.value]!) : form;
-}
-
-const preview = computed(() => emojiFor(chosen.value));
+const figure = computed(() => figureId(hairstyle.value, glasses.value));
 const current = computed(() => (state.username ? portraitOf(state.username) : null));
-const unchanged = computed(() => current.value?.emoji === preview.value && current.value?.color === color.value);
+const unchanged = computed(() => current.value?.figure === figure.value && current.value?.color === color.value);
 
-/** Opens the picker on the person's saved portrait, once it has loaded. */
-function startFrom(saved: { emoji: string; color: string } | null) {
-  if (!saved) return;
-  color.value = saved.color;
-  for (const portrait of PORTRAITS) {
-    for (const [form, formGender] of Object.entries(portrait.forms).map(([g, f]) => [f, g as PortraitGender] as const)) {
-      for (let index = 0; index < SKIN_TONES.length; index++) {
-        if ((portrait.tones ? withTone(form, SKIN_TONES[index]!) : form) === saved.emoji) {
-          chosen.value = portrait;
-          gender.value = formGender;
-          tone.value = portrait.tones ? index : tone.value;
-          return;
-        }
-      }
-    }
-  }
+/** Opens the picker on a portrait: the saved one, or the default figure the person has now. */
+function startFrom(choice: PortraitChoice) {
+  const parts = figureParts(choice.figure);
+  if (!parts) return;
+  hairstyle.value = parts.hairstyle;
+  glasses.value = parts.glasses;
+  color.value = choice.color;
 }
-watch(current, (saved, before) => before === undefined || before === null ? startFrom(saved) : undefined, { immediate: true });
+if (state.username) startFrom(defaultPortrait(state.username));
+watch(current, (saved, before) => (saved && !before ? startFrom(saved) : undefined), { immediate: true });
 
 async function save() {
   if (!state.username) return;
   error.value = null;
   saving.value = true;
-  const result = await savePortrait(state.username, { emoji: preview.value, color: color.value });
+  const result = await savePortrait(state.username, { figure: figure.value, color: color.value });
   saving.value = false;
   if (result.ok) show("Avatar saved.");
   else error.value = result.message;
@@ -74,63 +50,51 @@ async function save() {
 <template>
   <div class="stack">
     <div class="row wrap top">
-      <span class="preview" :style="{ background: color }" aria-hidden="true">{{ preview }}</span>
+      <span class="preview" aria-hidden="true"><Figure :figure="figure" :color="color" /></span>
       <div class="stack controls">
-        <div class="row wrap" role="group" aria-label="Gender">
+        <div class="row wrap" role="group" aria-label="Glasses">
           <button
-            v-for="option in GENDERS"
-            :key="option.value"
+            v-for="option in [false, true]"
+            :key="String(option)"
             type="button"
             class="chip-toggle"
-            :class="{ on: gender === option.value }"
-            :aria-pressed="gender === option.value"
-            @click="gender = option.value"
+            :class="{ on: glasses === option }"
+            :aria-pressed="glasses === option"
+            @click="glasses = option"
           >
-            {{ option.label }}
+            {{ option ? "Glasses" : "No glasses" }}
           </button>
         </div>
-        <div class="row wrap" role="group" aria-label="Skin tone">
+        <div class="row wrap" role="group" aria-label="Color">
           <button
-            v-for="(swatch, index) in TONE_SWATCHES"
-            :key="swatch"
+            v-for="option in PORTRAIT_PALETTE"
+            :key="option.color"
             type="button"
             class="dot"
-            :class="{ on: tone === index }"
-            :style="{ background: swatch }"
-            :aria-label="`${TONE_NAMES[index]} skin tone`"
-            :aria-pressed="tone === index"
-            @click="tone = index"
-          ></button>
-        </div>
-        <div class="row wrap" role="group" aria-label="Circle color">
-          <button
-            v-for="option in PORTRAIT_COLORS"
-            :key="option"
-            type="button"
-            class="dot"
-            :class="{ on: color === option }"
-            :style="{ background: option }"
-            :aria-label="`Circle color ${option}`"
-            :aria-pressed="color === option"
-            @click="color = option"
+            :class="{ on: color === option.color }"
+            :style="{ background: option.color }"
+            :aria-label="option.label"
+            :title="option.label"
+            :aria-pressed="color === option.color"
+            @click="color = option.color"
           ></button>
         </div>
       </div>
     </div>
 
-    <div class="grid" role="group" aria-label="Emoji">
+    <div class="grid" role="group" aria-label="Hairstyle">
       <button
-        v-for="portrait in PORTRAITS"
-        :key="portrait.id"
+        v-for="style in HAIRSTYLES"
+        :key="style.id"
         type="button"
         class="cell"
-        :class="{ on: chosen.id === portrait.id }"
-        :title="portrait.label"
-        :aria-label="portrait.label"
-        :aria-pressed="chosen.id === portrait.id"
-        @click="chosen = portrait"
+        :class="{ on: hairstyle === style.id }"
+        :aria-label="style.label"
+        :aria-pressed="hairstyle === style.id"
+        @click="hairstyle = style.id"
       >
-        {{ emojiFor(portrait) }}
+        <span class="thumb"><Figure :figure="figureId(style.id, glasses)" :color="color" /></span>
+        <span class="label">{{ style.label }}</span>
       </button>
     </div>
 
@@ -152,20 +116,16 @@ async function save() {
   width: 88px;
   height: 88px;
   border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 52px;
-  line-height: 1;
+  overflow: hidden;
   flex: none;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 .controls {
   gap: var(--space-2);
 }
 .chip-toggle {
-  border: 1.5px solid var(--color-border);
-  background: var(--color-surface);
+  border: 1.5px solid var(--line-strong);
+  background: var(--canvas);
   border-radius: 999px;
   padding: 4px 12px;
   font: inherit;
@@ -173,9 +133,9 @@ async function save() {
   cursor: pointer;
 }
 .chip-toggle.on {
-  border-color: var(--color-accent);
+  border-color: var(--ink);
   background: #eef1fc;
-  color: var(--color-accent);
+  color: var(--ink);
   font-weight: 600;
 }
 .dot {
@@ -188,34 +148,40 @@ async function save() {
   padding: 0;
 }
 .dot.on {
-  border-color: var(--color-text);
-  outline: 2px solid var(--color-surface);
+  border-color: var(--ink);
+  outline: 2px solid var(--canvas);
   outline-offset: -4px;
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: var(--space-1);
-  max-height: 260px;
-  overflow-y: auto;
-  padding: var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: var(--space-2);
 }
 .cell {
-  height: 44px;
-  font-size: 28px;
-  line-height: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
   border: 2px solid transparent;
   border-radius: var(--radius-sm);
   background: none;
+  font: inherit;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 .cell:hover {
   background: #f3f0e6;
 }
 .cell.on {
-  border-color: var(--color-accent);
+  border-color: var(--ink);
   background: #eef1fc;
+}
+.thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 </style>

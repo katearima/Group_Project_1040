@@ -172,8 +172,11 @@ describe("viewing another profile", () => {
     expect(await ok("/profiles/view", { session: keti, other: "bumba" })).toEqual({
       role: "FOUNDER",
       ...shown,
+      name: "Bumba B.",
       startupPitch: "A data tool for solo travelers",
     });
+    // The owner still sees their full name.
+    expect((await ok("/profiles/mine", { session: bumba })).name).toBe("Bumba B");
   });
 
   test("a profile without a pitch shows the pitch as null", async () => {
@@ -238,7 +241,7 @@ describe("Reaction 1: publishing creates recommendations", () => {
     expect(await feedOf(bumba)).toEqual([{ user: "keti", score: 1 }]);
   });
 
-  test("same-role users never see each other; feeds rank highest score first", async () => {
+  test("builders never see builders, founders see founders; feeds rank highest score first", async () => {
     const { keti, bumba } = await ketiAndBumba();
     const ana = await register("ana");
     const dato = await register("dato");
@@ -262,8 +265,9 @@ describe("Reaction 1: publishing creates recommendations", () => {
       { user: "dato", score: 0.8 },
       { user: "bumba", score: 0.8 },
     ]);
-    const builders = (await feedOf(bumba)).map((row) => row.user);
-    expect(builders.sort()).toEqual(["ana", "keti"]);
+    // Founders see builders and other founders (co-founders).
+    expect((await feedOf(bumba)).map((row) => row.user).sort()).toEqual(["ana", "dato", "keti"]);
+    expect((await feedOf(dato)).map((row) => row.user).sort()).toEqual(["ana", "bumba", "keti"]);
   });
 
   test("publishing again succeeds and keeps one recommendation per pair", async () => {

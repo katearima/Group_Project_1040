@@ -3,7 +3,7 @@ import { compute, each, former, is, now, reaction, when, where } from "@mit-sdg/
 import { applicationConceptSet, concepts } from "../concepts.ts";
 
 const { Chatting, MutualMatching, Notifying, Sessioning } = concepts;
-const { conversationLink } = applicationConceptSet.computations;
+const { conversationLink, messagePreview } = applicationConceptSet.computations;
 
 const NEW_MESSAGE = "You have a new message!";
 
@@ -25,15 +25,19 @@ const CloseOnUnmatch = reaction(({ user, other, conversation }) =>
     .then(Chatting.closeConversation({ conversation }).responds({})),
 );
 
-/** Reaction 9: a sent message notifies the other participant, linking to the conversation. */
-const NotifyOnMessage = reaction(({ conversation, sender, sentAt, recipient, link }) =>
-  when(Chatting.sendMessage({ conversation, sender, sentAt }).responds({}))
+/**
+ * Reaction 9: a sent message notifies the other participant, naming the sender, with a short
+ * preview of the text and a link to the conversation.
+ */
+const NotifyOnMessage = reaction(({ conversation, sender, content, sentAt, recipient, link, preview }) =>
+  when(Chatting.sendMessage({ conversation, sender, content, sentAt }).responds({}))
     .where(
       Chatting._otherParticipant({ conversation, user: sender }).is({ other: recipient }),
       compute(conversationLink, { conversation }, link),
+      compute(messagePreview, { content }, preview),
     )
     .then(
-      Notifying.notify({ recipient, message: NEW_MESSAGE, link, createdAt: sentAt }).responds({}),
+      Notifying.notify({ recipient, actor: sender, message: NEW_MESSAGE, preview, link, createdAt: sentAt }).responds({}),
     ),
 );
 

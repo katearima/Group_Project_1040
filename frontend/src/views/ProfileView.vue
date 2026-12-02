@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { Pencil, X } from "lucide-vue-next";
 import { api } from "../api/client.ts";
 import { call, useSession } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
 import { useToast } from "../state/toast.ts";
 import { type PublicProfile, ROLE_LABEL } from "../state/profiles.ts";
+import { type MissingItem, listInWords, missingForPublish } from "../state/publishing.ts";
+import { shortName } from "../../../src/concepts/names.ts";
 import Avatar from "../components/Avatar.vue";
-import AvatarPicker from "../components/AvatarPicker.vue";
+import AboutForm from "../components/AboutForm.vue";
 import PersonProfile from "../components/PersonProfile.vue";
+import GalleryEditor from "../components/GalleryEditor.vue";
+import ProfilePicture from "../components/ProfilePicture.vue";
 import PreferencesForm from "../components/PreferencesForm.vue";
 import ProfileForm, { type ProfileData } from "../components/ProfileForm.vue";
 import Sticker from "../components/Sticker.vue";
@@ -45,18 +49,24 @@ onMounted(load);
 
 const isFounder = computed(() => mine.value?.role === "FOUNDER" || mine.value?.role === "BOTH");
 
-/** What is still missing before the profile can be published, in plain words. */
-const missing = computed(() => {
-  const profile = mine.value;
-  if (!profile) return [];
-  const list: string[] = [];
-  if (!profile.name.trim()) list.push("a name");
-  if (!profile.location.trim()) list.push("a location");
-  if (profile.skills.length === 0) list.push("at least one skill");
-  if (profile.interests.length === 0) list.push("at least one interest");
-  if (isFounder.value && !profile.startupPitch) list.push("a startup pitch");
-  return list;
-});
+/** What is still missing before the profile can be published (the same rule the server applies). */
+const missing = computed(() => (mine.value ? missingForPublish(mine.value) : []));
+
+/** Opens the form (or the pitch box) at the field that fixes a missing item. */
+async function fix(item: MissingItem) {
+  if (item.field !== "pitch") editing.value = true;
+  // The details card swaps to the form with a short transition; wait for the field to exist.
+  for (let tries = 0; tries < 20; tries++) {
+    await nextTick();
+    const field = document.getElementById(item.field);
+    if (field) {
+      field.scrollIntoView({ behavior: "smooth", block: "center" });
+      field.focus({ preventScroll: true });
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+}
 
 /** Your profile exactly as other people see it: the location name, never the coordinates. */
 const preview = computed<PublicProfile | undefined>(() => {
@@ -64,7 +74,8 @@ const preview = computed<PublicProfile | undefined>(() => {
   if (!profile) return undefined;
   return {
     role: profile.role,
-    name: profile.name,
+    // Others only ever see your first name and last initial.
+    name: shortName(profile.name),
     university: profile.university,
     major: profile.major,
     graduationYear: profile.graduationYear,
@@ -154,8 +165,15 @@ async function publish() {
         <section v-if="!mine.visible" class="publish">
           <Sticker kind="rocket" tone="flame" :size="54" :rotate="14" :delay="0.3" style="right: 18px; top: -18px" />
           <h2>Your profile is a draft</h2>
-          <p v-if="missing.length">Before you can publish, add {{ missing.join(", ") }}.</p>
-          <p v-else>Everything is in place. Publishing makes you visible to people with a complementary role.</p>
+          <template v-if="missing.length">
+            <p>Before you can publish, add {{ listInWords(missing) }}.</p>
+            <div class="todo">
+              <button v-for="item in missing" :key="item.field" type="button" class="btn quiet small" @click="fix(item)">
+                Add {{ item.label.replace(/^(a|at least one) /, "") }}
+              </button>
+            </div>
+          </template>
+          <p v-else>Everything is in place. Publishing makes you visible to founders and builders looking for someone like you.</p>
           <p v-if="publishError" class="alert" role="alert">{{ publishError }}</p>
           <button class="btn" type="button" :disabled="busy || missing.length > 0" @click="publish">Publish profile</button>
         </section>
@@ -185,8 +203,22 @@ async function publish() {
               <div><dt>Graduates</dt><dd>{{ mine.graduationYear }}</dd></div>
               <div><dt>Based near</dt><dd>{{ mine.location }}</dd></div>
               <div><dt>Hours per week</dt><dd>{{ mine.availability }}</dd></div>
+              <div class="wide" :class="{ empty: mine.skills.length === 0 }">
+                <dt>Skills</dt>
+                <dd>{{ mine.skills.length ? mine.skills.join(", ") : "None yet. Add at least one to publish." }}</dd>
+              </div>
+              <div class="wide" :class="{ empty: mine.interests.length === 0 }">
+                <dt>Interests</dt>
+                <dd>{{ mine.interests.length ? mine.interests.join(", ") : "None yet. Add at least one to publish." }}</dd>
+              </div>
             </dl>
           </Transition>
+        </section>
+
+        <section class="card">
+          <h2>Profile picture</h2>
+          <p class="muted">Upload a photo, or pick a drawn figure. You can switch any time.</p>
+          <ProfilePicture />
         </section>
 
         <section v-if="isFounder" class="card stack">
@@ -223,7 +255,9 @@ async function publish() {
             <div>
               <h2>Become a founder and a builder</h2>
               <p class="muted">
-                You'll now be matched with both founders and builders. This change can't be undone.
+                <template v-if="mine.role === 'BUILDER'">You'll now also be matched with other builders.</template>
+                <template v-else>Other founders will see you're open to joining their startups too.</template>
+                This change can't be undone.
                 <template v-if="mine.role === 'BUILDER'">As a founder you need a startup pitch, so add one to confirm.</template>
               </p>
             </div>
@@ -242,9 +276,15 @@ async function publish() {
         </section>
 
         <section class="card">
-          <h2>Your avatar</h2>
-          <p class="muted">Pick the emoji people see next to your name. Until you do, you appear as your orb.</p>
-          <AvatarPicker />
+          <h2>About you</h2>
+          <p class="muted">Optional extras shown on your profile. They don't change who you're matched with.</p>
+          <AboutForm />
+        </section>
+
+        <section class="card">
+          <h2>Gallery</h2>
+          <p class="muted">Show what you've built, your team, or your prototype.</p>
+          <GalleryEditor />
         </section>
 
         <section class="card">
@@ -265,6 +305,22 @@ async function publish() {
 </template>
 
 <style scoped>
+.todo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.facts .wide {
+  grid-column: 1 / -1;
+}
+.facts .empty {
+  background: var(--notice-tint);
+}
+.facts .empty dd {
+  color: var(--notice);
+  font-weight: 400;
+}
 .profile-page {
   max-width: 1120px;
 }

@@ -111,6 +111,20 @@ describe("chatting", () => {
     expect(toBumba).toHaveLength(1);
     expect(toKeti).toHaveLength(1);
     expect(toBumba[0]!.link).toBe(`/chats/${conversation}`);
+    // The notification names the sender and previews the text.
+    expect(toBumba[0]).toMatchObject({ actor: "keti", preview: "Tell me more?" });
+    expect(toKeti[0]).toMatchObject({ actor: "bumba", preview: "It's a travel app." });
+  });
+
+  test("a long message is previewed as its first 120 characters, whitespace collapsed", async () => {
+    const { keti, bumba, conversation } = await matchedPair();
+    const long = `Hello   there\n\n${"x".repeat(200)}`;
+    await ok("/chats/send", { session: keti, conversation, content: long });
+    const [note] = await newMessageNotifications(bumba);
+    const preview = note!.preview as string;
+    expect(preview.startsWith("Hello there xxx")).toBe(true);
+    expect(preview.endsWith("…")).toBe(true);
+    expect(Array.from(preview)).toHaveLength(121);
   });
 
   test("an empty message is refused and notifies nobody", async () => {

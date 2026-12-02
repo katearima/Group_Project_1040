@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type Persistence, plain } from "../persistence.ts";
+import { shortName } from "./names.ts";
 
 export type User = string;
 export type Profile = string;
@@ -40,7 +41,8 @@ export interface ProfileFields {
   availability: number;
 }
 
-export type GetProfileRow = Omit<ProfileRow, "owner">;
+/** A profile as `_getProfile` answers it: every field, plus the name others see. */
+export type GetProfileRow = Omit<ProfileRow, "owner"> & { displayName: string };
 
 export interface RecommendationDataRow {
   role: Role;
@@ -118,13 +120,12 @@ function isFounder(role: Role): boolean {
   return role === "FOUNDER" || role === "BOTH";
 }
 
-function isBuilder(role: Role): boolean {
-  return role === "BUILDER" || role === "BOTH";
-}
-
-/** One side can be the founder and the other the builder. */
-function complementary(a: Role, b: Role): boolean {
-  return (isFounder(a) && isBuilder(b)) || (isBuilder(a) && isFounder(b));
+/**
+ * Founders meet builders and other founders (co-founders); BOTH meets everyone. Two builders are
+ * the only incompatible pair, because neither brings a startup.
+ */
+function compatible(a: Role, b: Role): boolean {
+  return !(a === "BUILDER" && b === "BUILDER");
 }
 
 function isBlank(text: string): boolean {
@@ -305,6 +306,7 @@ export class ProfileSettingConcept {
     const { owner: _owner, ...rest } = row;
     const result: GetProfileRow = {
       ...rest,
+      displayName: shortName(row.name),
       skills: [...row.skills],
       interests: [...row.interests],
     };
@@ -339,7 +341,7 @@ export class ProfileSettingConcept {
     const own = this.#byOwner.get(user);
     if (own === undefined) return [];
     return this.#profiles
-      .filter((row) => row.visible && row.owner !== user && complementary(own.role, row.role))
+      .filter((row) => row.visible && row.owner !== user && compatible(own.role, row.role))
       .map((row) => ({
         candidate: row.owner,
         skills: [...row.skills],

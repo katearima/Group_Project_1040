@@ -1,0 +1,163 @@
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { createApplicationHttpHandler } from "./main.ts";
+import { dropTestDatabases, freshTestDatabase } from "./test-database.ts";
+
+/** Black-box tests for photos and introductions through the HTTP handler. */
+
+type Json = Record<string, any>;
+let handler: ReturnType<typeof createApplicationHttpHandler>;
+
+beforeEach(() => {
+  handler = createApplicationHttpHandler({ database: freshTestDatabase() });
+});
+afterAll(dropTestDatabases);
+
+async function post(path: string, body: unknown): Promise<{ status: number; body: Json }> {
+  const response = await handler(
+    new Request(`http://localhost/api${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
+  return { status: response.status, body: (await response.json()) as Json };
+}
+
+async function register(username: string): Promise<string> {
+  return (await post("/accounts/register", { username, password: "correct-horse" })).body.session;
+}
+
+async function publishedProfile(session: string, publish = true) {
+  await post("/profiles/create", {
+    session,
+    role: "BUILDER",
+    name: "Keti Abashidze",
+    university: "MIT",
+    major: "CS",
+    graduationYear: 2027,
+    skills: ["software engineering"],
+    experience: "",
+    interests: ["data tools"],
+    location: "MIT campus",
+    latitude: 42.36,
+    longitude: -71.09,
+    availability: 10,
+  });
+  if (publish) await post("/profiles/publish", { session });
+}
+
+/** A JPEG-signed data URL with `size` bytes. */
+const jpeg = (size = 32, fill = 1) => {
+  const bytes = Buffer.alloc(size, fill);
+  bytes[0] = 0xff;
+  bytes[1] = 0xd8;
+  bytes[2] = 0xff;
+  return `data:image/jpeg;base64,${bytes.toString("base64")}`;
+};
+
+describe("photos", () => {
+  test("a profile photo is readable by anyone signed in, and removable", async () => {
+    const keti = await register("keti");
+    const bumba = await register("bumba");
+    expect(await post("/photos/profile", { session: bumba, user: "keti" })).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+    // A realistic resized photo is far over the old 16 KiB body limit.
+    const photo = jpeg(60_000);
+    expect((await post("/photos/set-profile", { session: keti, image: photo })).body).toEqual({ saved: true });
+    expect((await post("/photos/profile", { session: bumba, user: "keti" })).body).toEqual({ image: photo });
+    expect((await post("/photos/remove-profile", { session: keti })).body).toEqual({ removed: true });
+    expect((await post("/photos/remove-profile", { session: keti })).status).toBe(404);
+  });
+
+  test("invalid and oversized images are refused", async () => {
+    const keti = await register("keti");
+    const text = `data:image/jpeg;base64,${Buffer.from("not an image").toString("base64")}`;
+    expect(await post("/photos/set-profile", { session: keti, image: text })).toEqual({ status: 400, body: { error: "INVALID_REQUEST" } });
+    expect((await post("/photos/set-profile", { session: keti, image: jpeg(370_000) })).status).toBe(400);
+    // Bodies over the 512 KiB limit are refused by the HTTP package itself (also INVALID_REQUEST).
+    expect((await post("/photos/set-profile", { session: keti, image: jpeg(500_000) })).status).toBe(400);
+  });
+
+  test("galleries: four photos, owner-only removal, hidden profiles conceal them", async () => {
+    const keti = await register("keti");
+    const bumba = await register("bumba");
+    await publishedProfile(keti, false);
+    const ids: string[] = [];
+    for (const [index, caption] of ["Robot arm", "", "Team", "Demo"].entries()) {
+      ids.push((await post("/photos/add", { session: keti, image: jpeg(32, index + 1), caption })).body.photo);
+    }
+    expect(await post("/photos/add", { session: keti, image: jpeg() })).toEqual({ status: 409, body: { error: "CONFLICT" } });
+    expect((await post("/photos/my-gallery", { session: keti })).body.photos.map((row: Json) => row.caption)).toEqual([
+      "Robot arm",
+      "",
+      "Team",
+      "Demo",
+    ]);
+    // Hidden profile: the gallery looks missing to others.
+    expect((await post("/photos/gallery", { session: bumba, other: "keti" })).status).toBe(404);
+    expect((await post("/photos/gallery", { session: bumba, other: "nobody" })).status).toBe(404);
+    await post("/profiles/publish", { session: keti });
+    expect((await post("/photos/gallery", { session: bumba, other: "keti" })).body.photos).toHaveLength(4);
+
+    expect((await post("/photos/remove", { session: bumba, photo: ids[0] })).status).toBe(404);
+    expect((await post("/photos/remove", { session: keti, photo: ids[0] })).body).toEqual({ removed: true });
+    expect((await post("/photos/gallery", { session: bumba, other: "keti" })).body.photos[0]).toEqual({
+      photo: ids[1],
+      image: jpeg(32, 2),
+      caption: "",
+    });
+  });
+
+  test("an invalid session can neither upload nor read", async () => {
+    expect((await post("/photos/set-profile", { session: "invented", image: jpeg() })).status).toBe(401);
+    expect((await post("/photos/profile", { session: "invented", user: "keti" })).status).toBe(401);
+  });
+});
+
+describe("introductions", () => {
+  const intro = {
+    pronouns: "she/her",
+    languages: ["English", "Georgian"],
+    linkedin: "",
+    github: "https://github.com/keti",
+    website: "",
+    prompts: [{ prompt: "ask-me-about", answer: "robot arms" }],
+    commitment: "PART_TIME",
+    start: "THIS_SEMESTER",
+    stage: "PROTOTYPE",
+  };
+
+  test("set and read your own; others read it only while your profile is visible", async () => {
+    const keti = await register("keti");
+    const bumba = await register("bumba");
+    expect((await post("/about/mine", { session: keti })).status).toBe(404);
+    expect((await post("/about/set", { session: keti, ...intro })).body).toEqual({ saved: true });
+    expect((await post("/about/mine", { session: keti })).body).toEqual(intro);
+
+    expect((await post("/about/view", { session: bumba, other: "keti" })).status).toBe(404);
+    await publishedProfile(keti);
+    expect((await post("/about/view", { session: bumba, other: "keti" })).body).toEqual(intro);
+    await publishedProfile(bumba);
+    expect(await post("/about/view", { session: keti, other: "bumba" })).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+  });
+
+  test("fields left out default to empty, and invalid ones are refused without changes", async () => {
+    const keti = await register("keti");
+    expect((await post("/about/set", { session: keti, pronouns: "they/them" })).body).toEqual({ saved: true });
+    expect((await post("/about/mine", { session: keti })).body).toEqual({
+      pronouns: "they/them",
+      languages: [],
+      linkedin: "",
+      github: "",
+      website: "",
+      prompts: [],
+      commitment: "NONE",
+      start: "NONE",
+      stage: "NONE",
+    });
+    expect(await post("/about/set", { session: keti, website: "http://insecure.example" })).toEqual({
+      status: 400,
+      body: { error: "INVALID_REQUEST" },
+    });
+    expect((await post("/about/mine", { session: keti })).body.pronouns).toBe("they/them");
+  });
+});

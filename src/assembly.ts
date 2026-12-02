@@ -5,10 +5,12 @@ import { composition } from "./composition.ts";
 import { applicationConceptSet } from "./concepts.ts";
 import { AuthenticatingMemoryConcept } from "./concepts/catalog/authenticating/authenticating.memory.ts";
 import { ChattingConcept } from "./concepts/Chatting.ts";
+import { IntroducingConcept } from "./concepts/Introducing.ts";
 import { MutualMatchingConcept } from "./concepts/MutualMatching.ts";
 import { NotifyingConcept } from "./concepts/Notifying.ts";
+import { PicturingConcept } from "./concepts/Picturing.ts";
 import { PortrayingConcept } from "./concepts/Portraying.ts";
-import { ProfileSettingConcept } from "./concepts/ProfileSetting.ts";
+import { type ProfileRow, ProfileSettingConcept } from "./concepts/ProfileSetting.ts";
 import { RecommendingConcept } from "./concepts/Recommending.ts";
 import { db } from "./db.ts";
 import { openPersistence } from "./persistence.ts";
@@ -27,6 +29,36 @@ export interface AppStores {
   Notifying?: SavedAs<typeof NotifyingConcept>;
   Recommending?: SavedAs<typeof RecommendingConcept>;
   Portraying?: SavedAs<typeof PortrayingConcept>;
+  Introducing?: SavedAs<typeof IntroducingConcept>;
+}
+
+/** Adds the pairs excluded by the old role rule and keeps decisions recorded before the change. */
+function* founderRecommendations(profiles: ProfileRow[], matching: MutualMatchingConcept) {
+  const founders = profiles.filter((profile) => profile.visible && profile.role === "FOUNDER");
+  for (const viewer of founders) {
+    for (const candidate of founders) {
+      if (viewer.owner === candidate.owner) continue;
+      yield {
+        input: {
+          viewer: viewer.owner,
+          candidate: candidate.owner,
+          viewerSkills: viewer.skills,
+          viewerInterests: viewer.interests,
+          viewerUniversity: viewer.university,
+          viewerLatitude: viewer.latitude,
+          viewerLongitude: viewer.longitude,
+          viewerAvailability: viewer.availability,
+          candidateSkills: candidate.skills,
+          candidateInterests: candidate.interests,
+          candidateUniversity: candidate.university,
+          candidateLatitude: candidate.latitude,
+          candidateLongitude: candidate.longitude,
+          candidateAvailability: candidate.availability,
+        },
+        status: matching._decision({ from: viewer.owner, to: candidate.owner })[0]?.status,
+      };
+    }
+  }
 }
 
 /** Loads each concept's saved state from MongoDB. Call `flush` before the process exits. */
@@ -38,6 +70,7 @@ export async function openStores(database: Db = db): Promise<{ stores: AppStores
     Notifying: await openPersistence<Saved<typeof NotifyingConcept>>(database, "Notifying"),
     Recommending: await openPersistence<Saved<typeof RecommendingConcept>>(database, "Recommending"),
     Portraying: await openPersistence<Saved<typeof PortrayingConcept>>(database, "Portraying"),
+    Introducing: await openPersistence<Saved<typeof IntroducingConcept>>(database, "Introducing"),
   } satisfies Required<AppStores>;
   return {
     stores: opened,
@@ -48,31 +81,33 @@ export async function openStores(database: Db = db): Promise<{ stores: AppStores
 }
 
 /**
- * Assembles the application. Chatting is stored in MongoDB: `database` defaults to the
+ * Assembles the application. Chatting and Picturing are stored in MongoDB: `database` defaults to the
  * project database in `src/db.ts`, and tests pass a fresh one. The other stateful concepts
  * keep their state in memory and save a snapshot through `stores` (see `openStores`);
  * without `stores` they start empty and forget everything on restart. Sessions are never saved.
  */
 export function assembleApplication({ database = db, stores = {} }: { database?: Db; stores?: AppStores } = {}) {
+  const matching = new MutualMatchingConcept({ persistence: stores.MutualMatching });
   return assemble({
     conceptSet: applicationConceptSet,
     instances: {
       ...applicationConceptSet.implementations(),
       Chatting: new ChattingConcept(database),
+      Picturing: new PicturingConcept(database),
       ...(stores.Authenticating && {
         Authenticating: new AuthenticatingMemoryConcept({ persistence: stores.Authenticating }),
       }),
       ...(stores.ProfileSetting && {
         ProfileSetting: new ProfileSettingConcept({ persistence: stores.ProfileSetting }),
       }),
-      ...(stores.MutualMatching && {
-        MutualMatching: new MutualMatchingConcept({ persistence: stores.MutualMatching }),
-      }),
+      MutualMatching: matching,
       ...(stores.Notifying && { Notifying: new NotifyingConcept({ persistence: stores.Notifying }) }),
-      ...(stores.Recommending && {
-        Recommending: new RecommendingConcept({ persistence: stores.Recommending }),
+      Recommending: new RecommendingConcept({
+        persistence: stores.Recommending,
+        missingRecommendations: founderRecommendations(stores.ProfileSetting?.initial?.profiles ?? [], matching),
       }),
       ...(stores.Portraying && { Portraying: new PortrayingConcept({ persistence: stores.Portraying }) }),
+      ...(stores.Introducing && { Introducing: new IntroducingConcept({ persistence: stores.Introducing }) }),
     },
     composition,
   });
@@ -83,8 +118,10 @@ export const appHttpPolicy = httpPolicy({
   // Endpoints are served under /api (e.g. /api/accounts/register), so they never collide
   // with the frontend's page paths such as /matches or /chats/<id>.
   basePath: "/api",
-  // Every endpoint takes a few short strings; reject oversized bodies before parsing.
-  limits: { requestBodyBytes: 16 * 1024 },
+  // Photo uploads carry a resized image (the browser shrinks them; Picturing caps them at
+  // 360,000 bytes decoded, about 480 KB as base64). Every other endpoint takes a few short
+  // strings. The package has one global limit, so it fits the largest upload.
+  limits: { requestBodyBytes: 512 * 1024 },
   // INVALID_SESSION_LIFETIME is deliberately unmapped: it signals server misconfiguration,
   // not a caller mistake, so it stays an internal error.
   publicErrors: {
@@ -141,5 +178,14 @@ export const appHttpPolicy = httpPolicy({
     // Portraying
     INVALID_PORTRAIT: "INVALID_REQUEST",
     NO_PORTRAIT: "NOT_FOUND",
+    // Picturing
+    INVALID_IMAGE: "INVALID_REQUEST",
+    NO_PROFILE_PHOTO: "NOT_FOUND",
+    GALLERY_FULL: "CONFLICT",
+    PHOTO_NOT_FOUND: "NOT_FOUND",
+    NO_PHOTO: "NOT_FOUND",
+    // Introducing
+    INVALID_INTRODUCTION: "INVALID_REQUEST",
+    NO_INTRODUCTION: "NOT_FOUND",
   },
 });

@@ -24,6 +24,7 @@
     "check": "sync-engine check && sync-engine artifacts check && tsc --noEmit && bun run --cwd frontend typecheck",
     "start": "bun src/main.ts",
     "test": "bun test",
+    "seed": "bun scripts/seed.ts",
     "test:save": "mkdir -p tests && bun test --timeout 60000 2>&1 | tee tests/output.txt",
     "check:design": "sync-engine check-design design/concepts/*.md design/types.md design/compositions/*.md",
     "dev": "bun run db:up && bun run --parallel dev:backend dev:frontend",

@@ -7,6 +7,7 @@ import { useNav } from "../state/nav.ts";
 import { percent } from "../state/format.ts";
 import { openChatWith } from "../state/chats.ts";
 import { loadProfile, nameOf, profileOf } from "../state/profiles.ts";
+import { type MissingItem, type PublishFields, listInWords, missingForPublish } from "../state/publishing.ts";
 import { usePolling } from "../state/polling.ts";
 import { useToast } from "../state/toast.ts";
 import Avatar from "../components/Avatar.vue";
@@ -30,6 +31,9 @@ const interestedInMe = ref<Set<string>>(new Set());
 const loaded = ref(false);
 const error = ref<string | null>(null);
 const hasPublished = ref<boolean | null>(null);
+/** Whether you have a profile at all, and what it still needs before it can be published. */
+const hasProfile = ref<boolean | null>(null);
+const missing = ref<MissingItem[]>([]);
 const publishing = ref(false);
 const working = ref(false);
 const matchWith = ref<string | null>(null);
@@ -99,15 +103,19 @@ async function refresh() {
   loaded.value = true;
 }
 
-onMounted(async () => {
-  const mine = await call<{ visible: boolean }>("/profiles/mine", (session) => api.profiles.mine({ session }));
+async function loadMine() {
+  const mine = await call<PublishFields & { visible: boolean }>("/profiles/mine", (session) => api.profiles.mine({ session }));
+  hasProfile.value = mine.ok;
   hasPublished.value = mine.ok ? mine.data.visible : false;
-});
+  missing.value = mine.ok ? missingForPublish(mine.data) : [];
+}
+onMounted(loadMine);
 usePolling(refresh, 10000);
 
 /**
- * Publishes in one click when the profile is complete. Otherwise (no profile, or something missing) it opens
- * the Profile page, which lists what to add, with the reason as a toast.
+ * Publishes in one click. The button is only offered for a complete profile; if the server still
+ * refuses (the profile changed in another tab), this names exactly what is missing and opens the
+ * Profile page, where each missing item links to its field.
  */
 async function publish() {
   publishing.value = true;
@@ -117,10 +125,12 @@ async function publish() {
     hasPublished.value = true;
     show("Your profile is live. Finding your first matches…");
     await refresh();
-  } else {
-    show(result.message, "error");
-    if (result.error !== "UNAUTHORIZED") go("profile");
+    return;
   }
+  if (result.error === "UNAUTHORIZED") return;
+  await loadMine();
+  show(missing.value.length ? `Before you can publish, add ${listInWords(missing.value)}.` : result.message, "error");
+  go("profile");
 }
 
 const deckEl = ref<HTMLElement | null>(null);
@@ -251,12 +261,22 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
     </div>
 
     <div v-else-if="!top" class="empty">
-      <Sticker kind="star" tone="sun" :size="48" :rotate="-12" :delay="0.2" style="left: 18%; top: 22%" />
-      <Sticker kind="heart" tone="flame" :size="44" :rotate="12" :delay="0.35" style="right: 18%; top: 30%" />
+      <Sticker kind="star" tone="sun" :size="48" :rotate="-12" :delay="0.2" style="left: 7%; top: 7%" />
+      <Sticker kind="heart" tone="flame" :size="44" :rotate="12" :delay="0.35" style="right: 7%; top: 10%" />
       <EmptyTiles />
-      <template v-if="hasPublished === false">
+      <template v-if="hasProfile === false">
+        <strong>Create your profile to get recommendations</strong>
+        <p>Tell us what you do and what you care about. Your queue fills in once your profile is live.</p>
+        <button class="btn" type="button" @click="go('profile')">Create your profile</button>
+      </template>
+      <template v-else-if="hasPublished === false && missing.length">
+        <strong>Finish your profile to get recommendations</strong>
+        <p>Before you can publish, add {{ listInWords(missing) }}.</p>
+        <button class="btn" type="button" @click="go('profile')">Finish your profile</button>
+      </template>
+      <template v-else-if="hasPublished === false">
         <strong>Publish your profile to get recommendations</strong>
-        <p>Your queue fills in once your profile is live.</p>
+        <p>Everything is in place. Your queue fills in once your profile is live.</p>
         <button class="btn" type="button" :disabled="publishing" @click="publish">{{ publishing ? "Publishing…" : "Publish profile" }}</button>
       </template>
       <template v-else>
@@ -280,6 +300,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
               :style="index === 0 && drag.x ? { transform: `translateX(${drag.x}px) rotate(${drag.x / 24}deg)` } : undefined"
               :tabindex="index === 0 ? 0 : -1"
               :aria-hidden="index === 0 ? undefined : 'true'"
+              :inert="index !== 0"
               :aria-label="index === 0 ? `${nameOf(person.user)}, ${percent(person.score)} percent fit. Press the left arrow to skip.` : undefined"
               @keydown.left="onCardKey($event, index)"
               @pointerdown="index === 0 && onPointerDown($event)"
@@ -293,6 +314,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
                 :profile="profileOf(person.user)"
                 :score="person.score"
                 :interested="interestedInMe.has(person.user)"
+                :active="index === 0"
                 :live="index === 0"
                 :cue="index === 0"
                 class="card-profile"

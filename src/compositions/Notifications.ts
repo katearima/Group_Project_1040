@@ -6,18 +6,18 @@ const { Notifying, Sessioning } = concepts;
 
 const NotificationRows = former(
   "the notifications of (user)",
-  ({ user }, { notification, message, link, createdAt, status }) =>
+  ({ user }, { notification, actor, message, preview, link, createdAt, status }) =>
     each(
-      Notifying._getNotifications({ user }).is({ notification, message, link, createdAt, status }),
-    ).form({ notification, message, link, createdAt, status }),
+      Notifying._getNotifications({ user }).is({ notification, actor, message, preview, link, createdAt, status }),
+    ).form({ notification, actor, message, preview, link, createdAt, status }),
 );
 
 const UnreadNotificationRows = former(
   "the unread notifications of (user)",
-  ({ user }, { notification, message, link, createdAt }) =>
+  ({ user }, { notification, actor, message, preview, link, createdAt }) =>
     each(
-      Notifying._getUnreadNotifications({ user }).is({ notification, message, link, createdAt }),
-    ).form({ notification, message, link, createdAt }),
+      Notifying._getUnreadNotifications({ user }).is({ notification, actor, message, preview, link, createdAt }),
+    ).form({ notification, actor, message, preview, link, createdAt }),
 );
 
 const List = endpoint(

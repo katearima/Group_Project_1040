@@ -18,14 +18,14 @@ one internal reaction per trigger: a successful ProfileSetting `publishProfile` 
 as do a successful `updateProfile` [after an update](reaction:Profiles.Refreshing.RefreshOnUpdate),
 a successful `setStartupPitch` [after a new pitch](reaction:Profiles.Refreshing.RefreshOnPitch),
 and a successful `becomeBoth` [after a role change](reaction:Profiles.Refreshing.RefreshOnBecomeBoth).
-Becoming BOTH only widens the complementary roles, so the refresh adds recommendations with
+Becoming BOTH only widens the compatible roles, so the refresh adds recommendations with
 people who were not candidates before and keeps every existing one.
 Recommendations triggers the same refresh after saved preferences. A refused action
 triggers nothing. After its trigger, the reaction reads ProfileSetting
 `_recommendationData` for that user fresh. Only when that profile is
 visible does it read ProfileSetting `_visibleCandidates` for the session user: every
-visible profile, other than the user's own, with a complementary role (one side FOUNDER or
-BOTH and the other BUILDER or BOTH), oldest first. For each candidate it calls
+visible profile, other than the user's own, with a compatible role (any pair except two BUILDERs),
+oldest first. For each candidate it calls
 Recommending `refreshRecommendation` twice, once with the session user as viewer and once
 with the candidate as viewer, each time passing the viewer's data first and the
 candidate's data second. Recommending scores the pair from that data and its own stored
@@ -34,9 +34,9 @@ existing status.
 
 Each triggering endpoint answers only after its flow settles, that is, after every refresh
 the change caused has completed, including when there is nothing to refresh. A hidden profile refreshes
-nothing; its changes take effect when it is next published. Two founders, or two builders,
-never receive recommendations for each other because `_visibleCandidates` returns only
-complementary roles; a BOTH profile is a candidate for every other visible profile.
+nothing; its changes take effect when it is next published. Two builders never receive
+recommendations for each other because `_visibleCandidates` returns only compatible roles;
+two founders do, and a BOTH profile is a candidate for every other visible profile.
 Profile data that ProfileSetting accepted is always valid recommendation data, and the
 candidates exclude the session user, so the refreshes are not expected to refuse.
 
@@ -141,13 +141,13 @@ Profiles.Reads.Mine at /profiles/mine
 A signed-in user may [view another person's profile](reaction:Profiles.Reads.View) by
 naming that person's account as `other`. Only a visible profile can be viewed: when
 ProfileSetting `_getProfile` for `other` returns a visible profile, the endpoint returns
-its role, name, university, major, graduation year, skills, experience, interests,
+its role, display name (first name and last initial, from `displayName`) as `name`, university, major, graduation year, skills, experience, interests,
 location, weekly availability, and startup pitch when there is one. It never returns the
-latitude and longitude, which only the owner sees, the profile identity, or the visibility
-flag. When `other` has no profile, or has one that is hidden, the endpoint returns
+latitude and longitude, which only the owner sees, the full name (only `/profiles/mine`
+answers it), the profile identity, or the visibility flag. When `other` has no profile, or has one that is hidden, the endpoint returns
 `NO_PROFILE`, so a hidden profile is indistinguishable from a missing one. A user may view
 their own visible profile this way. Viewing is not limited to matches, because every
-visible profile is already shown to people with a complementary role. Reading changes no
+visible profile is already shown to people with a compatible role. Reading changes no
 state.
 
 ```endpoints

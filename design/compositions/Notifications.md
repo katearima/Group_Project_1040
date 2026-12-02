@@ -17,7 +17,7 @@ notifications await ProfileSetting.
 
 A signed-in user may [list their notifications](reaction:Notifications.Reads.List).
 Notifying `_getNotifications` returns the session user's UNREAD and READ notifications
-with message, link, creation time, and status. Results are newest first; ties use most
+with actor, message, preview, link, creation time, and status. Results are newest first; ties use most
 recently created first. Dismissed notifications are excluded. The list is empty when
 there are none, and reading changes no state.
 
@@ -29,7 +29,7 @@ Notifications.Reads.List at /notifications/list
 
 A signed-in user may [list unread notifications](reaction:Notifications.Reads.ListUnread).
 Notifying `_getUnreadNotifications` returns only the session user's UNREAD notifications,
-with message, link, and creation time, in the same newest-first order. It returns an empty
+with actor, message, preview, link, and creation time, in the same newest-first order. It returns an empty
 list when there are none.
 
 ```endpoints

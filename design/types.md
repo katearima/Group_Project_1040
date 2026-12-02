@@ -29,6 +29,12 @@ instantiate Chatting with
 
 instantiate Portraying with
   User is Authenticating.Account
+
+instantiate Picturing with
+  User is Authenticating.Account
+
+instantiate Introducing with
+  User is Authenticating.Account
 ```
 
 Profile owners and the viewers and candidates of recommendations are the same Account

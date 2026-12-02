@@ -8,7 +8,11 @@ export type NotificationStatus = "UNREAD" | "READ" | "DISMISSED";
 export interface NotificationRecord {
   notification: Notification;
   recipient: User;
+  /** Whose activity caused it; empty for notifications saved before actors were recorded. */
+  actor: User;
   message: string;
+  /** A short excerpt shown under the message; empty for none. */
+  preview: string;
   link: string;
   createdAt: Date;
   status: NotificationStatus;
@@ -59,18 +63,23 @@ export class NotifyingConcept {
     this.#freshNotification = freshNotification;
     this.#persistence = persistence;
     for (const record of persistence?.initial?.notifications ?? initial) {
-      this.#store({ ...record, createdAt: new Date(record.createdAt.getTime()) });
+      // Records saved before actors and previews existed get empty ones.
+      this.#store({ ...record, actor: record.actor ?? "", preview: record.preview ?? "", createdAt: new Date(record.createdAt.getTime()) });
     }
   }
 
   notify({
     recipient,
+    actor,
     message,
+    preview,
     link,
     createdAt,
   }: {
     recipient: User;
+    actor: User;
     message: string;
+    preview: string;
     link: string;
     createdAt: Date;
   }): { notification: Notification } {
@@ -80,7 +89,9 @@ export class NotifyingConcept {
     this.#store({
       notification,
       recipient,
+      actor,
       message,
+      preview,
       link,
       createdAt: new Date(createdAt.getTime()),
       status: "UNREAD",
@@ -124,15 +135,19 @@ export class NotifyingConcept {
 
   _getNotifications({ user }: { user: User }): Array<{
     notification: Notification;
+    actor: User;
     message: string;
+    preview: string;
     link: string;
     createdAt: Date;
     status: NotificationStatus;
   }> {
     return this.#inbox(user, (status) => status !== "DISMISSED").map(
-      ({ notification, message, link, createdAt, status }) => ({
+      ({ notification, actor, message, preview, link, createdAt, status }) => ({
         notification,
+        actor,
         message,
+        preview,
         link,
         createdAt: new Date(createdAt.getTime()),
         status,
@@ -142,14 +157,18 @@ export class NotifyingConcept {
 
   _getUnreadNotifications({ user }: { user: User }): Array<{
     notification: Notification;
+    actor: User;
     message: string;
+    preview: string;
     link: string;
     createdAt: Date;
   }> {
     return this.#inbox(user, (status) => status === "UNREAD").map(
-      ({ notification, message, link, createdAt }) => ({
+      ({ notification, actor, message, preview, link, createdAt }) => ({
         notification,
+        actor,
         message,
+        preview,
         link,
         createdAt: new Date(createdAt.getTime()),
       }),

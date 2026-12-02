@@ -39,10 +39,11 @@ stays deferred with the other Recommending integrations in Matching.
 When Chatting `sendMessage` succeeds (Reaction 9), an internal reaction
 [notifies the other participant](reaction:Chatting.Reacting.NotifyOnMessage). It reads
 Chatting `_otherParticipant` for the conversation and the sender, then Notifying `notify`
-sends that person "You have a new message!" with
-[the conversation's link](computation:conversationLink) and the message's `sentAt` as
-`createdAt`. The notification never includes the message text. A refused send notifies
-nobody.
+sends that person "You have a new message!" with the sender as `actor`,
+[a preview of the message](computation:messagePreview) (its text with whitespace collapsed,
+cut to 120 characters), [the conversation's link](computation:conversationLink), and the
+message's `sentAt` as `createdAt`. Only the recipient can read the preview, and they can
+already read the whole message. A refused send notifies nobody.
 
 The notification is best-effort, like the match notifications: the message stays sent
 if `notify` faults, and the conversation remains the source of truth.
@@ -50,6 +51,8 @@ if `notify` faults, and the conversation remains the source of truth.
 ```computations
 conversationLink(conversation: Chatting.Conversation) : String
   Produces the navigation link /chats/<conversation> for the given conversation.
+messagePreview(content: String) : String
+  Produces the message text with runs of whitespace collapsed to one space and trimmed, cut to its first 120 characters followed by an ellipsis when it is longer.
 ```
 
 ## List conversations

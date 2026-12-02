@@ -47,8 +47,8 @@ describe("NotifyingConcept construction", () => {
 
   test("default identities are fresh opaque strings", () => {
     const concept = new NotifyingConcept();
-    const a = concept.notify({ recipient: "bumba", message: "x", link: "/", createdAt: at("10:00") });
-    const b = concept.notify({ recipient: "bumba", message: "x", link: "/", createdAt: at("10:00") });
+    const a = concept.notify({ actor: "keti", preview: "", recipient: "bumba", message: "x", link: "/", createdAt: at("10:00") });
+    const b = concept.notify({ actor: "keti", preview: "", recipient: "bumba", message: "x", link: "/", createdAt: at("10:00") });
     expect(typeof a.notification).toBe("string");
     expect(a.notification).not.toBe(b.notification);
   });
@@ -58,6 +58,8 @@ describe("NotifyingConcept principle", () => {
   test("operational principle", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
     const first = n.notify({
+      actor: "keti",
+      preview: "",
       recipient: "bumba",
       message: "Someone is interested in you!",
       link: "/profile/keti",
@@ -67,6 +69,8 @@ describe("NotifyingConcept principle", () => {
     expect(n._getNotifications({ user: "bumba" })).toEqual([
       {
         notification: "n1",
+        actor: "keti",
+        preview: "",
         message: "Someone is interested in you!",
         link: "/profile/keti",
         createdAt: at("10:00"),
@@ -76,6 +80,8 @@ describe("NotifyingConcept principle", () => {
     expect(n._getUnreadNotifications({ user: "bumba" })).toEqual([
       {
         notification: "n1",
+        actor: "keti",
+        preview: "",
         message: "Someone is interested in you!",
         link: "/profile/keti",
         createdAt: at("10:00"),
@@ -83,6 +89,8 @@ describe("NotifyingConcept principle", () => {
     ]);
 
     const second = n.notify({
+      actor: "keti",
+      preview: "",
       recipient: "bumba",
       message: "It's a match!",
       link: "/matches",
@@ -100,6 +108,8 @@ describe("NotifyingConcept principle", () => {
     expect(n._getNotifications({ user: "bumba" })).toEqual([
       {
         notification: "n2",
+        actor: "keti",
+        preview: "",
         message: "It's a match!",
         link: "/matches",
         createdAt: at("10:05"),
@@ -107,6 +117,8 @@ describe("NotifyingConcept principle", () => {
       },
       {
         notification: "n1",
+        actor: "keti",
+        preview: "",
         message: "Someone is interested in you!",
         link: "/profile/keti",
         createdAt: at("10:00"),
@@ -132,14 +144,27 @@ describe("notify", () => {
   test("returns the new notification and adds it UNREAD", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
     expect(
-      n.notify({ recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") }),
+      n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") }),
     ).toEqual({ notification: "n1" });
     expect(n._getNotifications({ user: "bumba" })[0].status).toBe("UNREAD");
   });
 
+  test("keeps the actor and preview it was given", () => {
+    const n = new NotifyingConcept({ freshNotification: counter() });
+    n.notify({ recipient: "bumba", actor: "keti", message: "You have a new message!", preview: "Coffee at 3?", link: "/chats/c1", createdAt: at("10:06") });
+    expect(n._getNotifications({ user: "bumba" })[0]).toMatchObject({ actor: "keti", preview: "Coffee at 3?" });
+    expect(n._getUnreadNotifications({ user: "bumba" })[0]).toMatchObject({ actor: "keti", preview: "Coffee at 3?" });
+  });
+
+  test("records saved before actors existed load with empty actor and preview", () => {
+    const old = { notification: "n1", recipient: "bumba", message: "It's a match!", link: "/matches", createdAt: at("09:00"), status: "UNREAD" };
+    const n = new NotifyingConcept({ persistence: { initial: { notifications: [old as any] }, save: () => {} } });
+    expect(n._getNotifications({ user: "bumba" })[0]).toMatchObject({ actor: "", preview: "" });
+  });
+
   test("does not deduplicate identical notifications", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    const input = { recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") };
+    const input = { recipient: "bumba", actor: "keti", message: "hi", preview: "", link: "/x", createdAt: at("09:00") };
     n.notify(input);
     n.notify(input);
     expect(n._getNotifications({ user: "bumba" }).map((r) => r.notification)).toEqual(["n2", "n1"]);
@@ -147,29 +172,29 @@ describe("notify", () => {
 
   test("refuses an empty message without changing state", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
     const before = snapshot(n, USERS);
     expect(() =>
-      n.notify({ recipient: "bumba", message: "", link: "/x", createdAt: at("09:30") }),
+      n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "", link: "/x", createdAt: at("09:30") }),
     ).toThrow(EmptyMessage);
     expect(() =>
-      n.notify({ recipient: "keti", message: "", link: "/x", createdAt: at("09:30") }),
+      n.notify({ actor: "keti", preview: "", recipient: "keti", message: "", link: "/x", createdAt: at("09:30") }),
     ).toThrow("A notification message must not be empty.");
     expect(snapshot(n, USERS)).toEqual(before);
   });
 
   test("refuses a whitespace-only message without changing state", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
     const before = snapshot(n, USERS);
     for (const message of [" ", "   ", "\t\n "]) {
       expect(() =>
-        n.notify({ recipient: "bumba", message, link: "/x", createdAt: at("09:30") }),
+        n.notify({ actor: "keti", preview: "", recipient: "bumba", message, link: "/x", createdAt: at("09:30") }),
       ).toThrow(EmptyMessage);
     }
     expect(snapshot(n, USERS)).toEqual(before);
     expect(
-      n.notify({ recipient: "bumba", message: "  hi  ", link: "/x", createdAt: at("09:40") }),
+      n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "  hi  ", link: "/x", createdAt: at("09:40") }),
     ).toEqual({ notification: "n2" });
     expect(n._getNotifications({ user: "bumba" })[0].message).toBe("  hi  ");
   });
@@ -177,14 +202,14 @@ describe("notify", () => {
   test("an empty link is accepted", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
     expect(
-      n.notify({ recipient: "bumba", message: "hi", link: "", createdAt: at("09:00") }),
+      n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "hi", link: "", createdAt: at("09:00") }),
     ).toEqual({ notification: "n1" });
   });
 
   test("createdAt is copied, so later mutation of the caller's Date has no effect", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
     const createdAt = at("09:00");
-    n.notify({ recipient: "bumba", message: "hi", link: "/x", createdAt });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "hi", link: "/x", createdAt });
     createdAt.setTime(0);
     expect(n._getNotifications({ user: "bumba" })[0].createdAt).toEqual(at("09:00"));
     n._getNotifications({ user: "bumba" })[0].createdAt.setTime(0);
@@ -195,7 +220,7 @@ describe("notify", () => {
 describe("markAsRead", () => {
   test("repeating markAsRead on a READ notification succeeds without change", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
     expect(n.markAsRead({ user: "bumba", notification: "n1" })).toEqual({ notification: "n1" });
     const before = snapshot(n, USERS);
     expect(n.markAsRead({ user: "bumba", notification: "n1" })).toEqual({ notification: "n1" });
@@ -205,7 +230,7 @@ describe("markAsRead", () => {
 
   test("refuses an unknown notification and another user's notification identically", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
     const before = snapshot(n, USERS);
     let notYours: unknown;
     let missing: unknown;
@@ -228,15 +253,15 @@ describe("markAsRead", () => {
 
   test("refuses another user's dismissed notification as not found, not as dismissed", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
     n.dismissNotification({ user: "bumba", notification: "n1" });
     expect(() => n.markAsRead({ user: "keti", notification: "n1" })).toThrow(ReadTargetNotFound);
   });
 
   test("refuses a dismissed notification without changing state", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
-    n.notify({ recipient: "bumba", message: "yo", link: "/y", createdAt: at("09:10") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "hi", link: "/x", createdAt: at("09:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "yo", link: "/y", createdAt: at("09:10") });
     n.dismissNotification({ user: "bumba", notification: "n1" });
     const before = snapshot(n, USERS);
     expect(() => n.markAsRead({ user: "bumba", notification: "n1" })).toThrow(ReadTargetDismissed);
@@ -250,9 +275,9 @@ describe("markAsRead", () => {
 describe("dismissNotification", () => {
   test("dismisses UNREAD and READ notifications, removing them from both lists", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "a", link: "/a", createdAt: at("09:00") });
-    n.notify({ recipient: "bumba", message: "b", link: "/b", createdAt: at("09:10") });
-    n.notify({ recipient: "bumba", message: "c", link: "/c", createdAt: at("09:20") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "a", link: "/a", createdAt: at("09:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "b", link: "/b", createdAt: at("09:10") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "c", link: "/c", createdAt: at("09:20") });
     n.markAsRead({ user: "bumba", notification: "n2" });
     expect(n.dismissNotification({ user: "bumba", notification: "n1" })).toEqual({
       notification: "n1",
@@ -266,7 +291,7 @@ describe("dismissNotification", () => {
 
   test("repeating a dismiss succeeds without change", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "a", link: "/a", createdAt: at("09:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "a", link: "/a", createdAt: at("09:00") });
     n.dismissNotification({ user: "bumba", notification: "n1" });
     const before = snapshot(n, USERS);
     expect(n.dismissNotification({ user: "bumba", notification: "n1" })).toEqual({
@@ -278,7 +303,7 @@ describe("dismissNotification", () => {
 
   test("refuses unknown and another user's notification identically without changing state", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "a", link: "/a", createdAt: at("09:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "a", link: "/a", createdAt: at("09:00") });
     const before = snapshot(n, USERS);
     expect(() => n.dismissNotification({ user: "keti", notification: "n1" })).toThrow(
       DismissTargetNotFound,
@@ -299,9 +324,9 @@ describe("dismissNotification", () => {
 describe("queries", () => {
   test("order by createdAt newest first, not by creation order", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "mid", link: "/", createdAt: at("10:00") });
-    n.notify({ recipient: "bumba", message: "old", link: "/", createdAt: at("09:00") });
-    n.notify({ recipient: "bumba", message: "new", link: "/", createdAt: at("11:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "mid", link: "/", createdAt: at("10:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "old", link: "/", createdAt: at("09:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "new", link: "/", createdAt: at("11:00") });
     expect(n._getNotifications({ user: "bumba" }).map((r) => r.message)).toEqual([
       "new",
       "mid",
@@ -316,9 +341,9 @@ describe("queries", () => {
 
   test("equal createdAt values break ties by creation order, newest first", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "first", link: "/", createdAt: at("10:00") });
-    n.notify({ recipient: "bumba", message: "second", link: "/", createdAt: at("10:00") });
-    n.notify({ recipient: "bumba", message: "third", link: "/", createdAt: at("10:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "first", link: "/", createdAt: at("10:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "second", link: "/", createdAt: at("10:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "third", link: "/", createdAt: at("10:00") });
     expect(n._getNotifications({ user: "bumba" }).map((r) => r.message)).toEqual([
       "third",
       "second",
@@ -333,8 +358,8 @@ describe("queries", () => {
 
   test("answer only the user's own notifications, and none for unknown users", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "b", link: "/", createdAt: at("10:00") });
-    n.notify({ recipient: "keti", message: "k", link: "/", createdAt: at("10:01") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "b", link: "/", createdAt: at("10:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "keti", message: "k", link: "/", createdAt: at("10:01") });
     expect(n._getNotifications({ user: "bumba" }).map((r) => r.message)).toEqual(["b"]);
     expect(n._getUnreadNotifications({ user: "keti" }).map((r) => r.message)).toEqual(["k"]);
     expect(n._getNotifications({ user: "ghost" })).toEqual([]);
@@ -343,12 +368,12 @@ describe("queries", () => {
 
   test("rows carry exactly the declared fields", () => {
     const n = new NotifyingConcept({ freshNotification: counter() });
-    n.notify({ recipient: "bumba", message: "b", link: "/", createdAt: at("10:00") });
+    n.notify({ actor: "keti", preview: "", recipient: "bumba", message: "b", link: "/", createdAt: at("10:00") });
     expect(Object.keys(n._getNotifications({ user: "bumba" })[0]).sort()).toEqual(
-      ["notification", "message", "link", "createdAt", "status"].sort(),
+      ["notification", "actor", "message", "preview", "link", "createdAt", "status"].sort(),
     );
     expect(Object.keys(n._getUnreadNotifications({ user: "bumba" })[0]).sort()).toEqual(
-      ["notification", "message", "link", "createdAt"].sort(),
+      ["notification", "actor", "message", "preview", "link", "createdAt"].sort(),
     );
   });
 });

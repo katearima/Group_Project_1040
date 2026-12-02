@@ -129,7 +129,7 @@ const RefreshOnPitch = refreshAfter((user) =>
   ProfileSetting.setStartupPitch({ user } as any).responds({}),
 );
 
-/** Becoming both a founder and a builder widens the complementary roles, so refresh. */
+/** Becoming both lets a former builder meet other builders, so refresh. */
 const RefreshOnBecomeBoth = refreshAfter((user) =>
   ProfileSetting.becomeBoth({ user } as any).responds({}),
 );
@@ -257,16 +257,17 @@ const PUBLIC_ROW = ["role", ...PROFILE_FIELDS.filter((field) => field !== "latit
 const View = endpoint(
   "/profiles/view",
   (bag) => {
-    const v = take(bag, ["session", "user", "time", "other", "startupPitch", ...PUBLIC_ROW]);
-    const row = Object.fromEntries(PUBLIC_ROW.map((field) => [field, v[field]]));
+    const v = take(bag, ["session", "user", "time", "other", "startupPitch", "displayName", ...PUBLIC_ROW]);
+    // Others see the display name (first name, last initial), never the full name.
+    const row = Object.fromEntries(PUBLIC_ROW.filter((field) => field !== "name").map((field) => [field, v[field]]));
     return receive({ session: v.session, other: v.other })
       .then(sessionUser(v))
       .then(
         where(
-          ProfileSetting._getProfile({ user: v.other }).is({ ...row, visible: true } as any),
+          ProfileSetting._getProfile({ user: v.other }).is({ ...row, displayName: v.displayName, visible: true } as any),
           whether(ProfileSetting._getProfile({ user: v.other }).is({ startupPitch: v.startupPitch })),
         )
-          .then(respond({ ...row, startupPitch: v.startupPitch }))
+          .then(respond({ ...row, name: v.displayName, startupPitch: v.startupPitch }))
           .named("visible-profile"),
         where(ProfileSetting._getProfile({ user: v.other }).is({ visible: false }))
           .then(respond({ error: "NO_PROFILE" }))

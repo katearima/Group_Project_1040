@@ -58,7 +58,7 @@ describe("createProfile", () => {
     const c = fresh();
     expect(create(c, "keti", "BUILDER")).toEqual({ profile: "p1" });
     expect(c._getProfile({ user: "keti" })).toEqual([
-      { profile: "p1", role: "BUILDER", ...fields(), visible: false },
+      { profile: "p1", role: "BUILDER", ...fields(), displayName: "Keti A.", visible: false },
     ]);
     expect(c._getVisibleProfiles()).toEqual([]);
   });
@@ -245,7 +245,7 @@ describe("updateProfile", () => {
     const next = fields({ name: "Bumba B", skills: ["sales", "design"], availability: 20 });
     expect(c.updateProfile({ user: "bumba", ...next })).toEqual({});
     expect(c._getProfile({ user: "bumba" })).toEqual([
-      { profile: "p1", role: "FOUNDER", ...next, startupPitch: "Pitch", visible: true },
+      { profile: "p1", role: "FOUNDER", ...next, displayName: "Bumba B.", startupPitch: "Pitch", visible: true },
     ]);
   });
 
@@ -298,7 +298,7 @@ describe("reads", () => {
     expect(c._recommendationData({ user: "nobody" })).toEqual([]);
   });
 
-  test("_visibleCandidates returns visible opposite-role profiles in creation order", () => {
+  test("_visibleCandidates returns visible compatible profiles in creation order", () => {
     const c = fresh();
     create(c, "keti", "BUILDER");
     create(c, "bumba", "FOUNDER");
@@ -314,7 +314,7 @@ describe("reads", () => {
       "bumba",
       "dato",
     ]);
-    expect(c._visibleCandidates({ user: "bumba" }).map((row) => row.candidate)).toEqual(["ana"]);
+    expect(c._visibleCandidates({ user: "bumba" }).map((row) => row.candidate)).toEqual(["ana", "dato"]);
     expect(c._visibleCandidates({ user: "nobody" })).toEqual([]);
     expect(c._visibleCandidates({ user: "keti" })[0]).toEqual({
       candidate: "bumba",
@@ -336,7 +336,7 @@ describe("_visibleCandidates with BOTH", () => {
     c.publishProfile({ user });
   }
 
-  test("pairs BOTH with every role, never itself, and keeps same-role pairs apart", () => {
+  test("pairs BOTH with every role, never itself, and keeps two builders apart", () => {
     const c = fresh();
     publish(c, "keti", "BUILDER");
     publish(c, "bumba", "FOUNDER");
@@ -348,5 +348,18 @@ describe("_visibleCandidates with BOTH", () => {
     expect(candidates("ana")).toEqual(["keti", "bumba", "dato", "eka"]);
     expect(candidates("keti")).toEqual(["bumba", "ana", "dato"]);
     expect(candidates("bumba")).toEqual(["keti", "ana", "dato", "eka"]);
+  });
+
+  test("pairs founders with other founders, but never two builders", () => {
+    const c = fresh();
+    publish(c, "keti", "FOUNDER");
+    publish(c, "bumba", "FOUNDER");
+    publish(c, "ana", "BUILDER");
+    publish(c, "eka", "BUILDER");
+    const candidates = (user: string) =>
+      c._visibleCandidates({ user }).map((row) => row.candidate);
+    expect(candidates("keti")).toEqual(["bumba", "ana", "eka"]);
+    expect(candidates("bumba")).toEqual(["keti", "ana", "eka"]);
+    expect(candidates("ana")).toEqual(["keti", "bumba"]);
   });
 });

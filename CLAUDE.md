@@ -17,9 +17,11 @@ bun run start            # API under /api, /health, and frontend/dist, on HOST:P
 bun run dev:frontend     # Vite dev server on :5173, proxying /api/* to the backend on :8080
 bun run build            # build the frontend into frontend/dist
 bun run preview          # build, then serve the whole app on :3000 the way the platform does
+bun run seed             # add the sample people in scripts/seed-people.ts to a running app
 ```
 
-Run `bun install` in `frontend/` too. `bun run check` also type-checks the frontend
+Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored) for
+`MONGODB_URL` and `SEED_PASSWORD`; Bun loads it for tests, checks and the seed script. `bun run check` also type-checks the frontend
 (`vue-tsc`). The platform ignores `compose.yaml`; it only provides local MongoDB (`bun run db:up`).
 
 ## Layout
@@ -44,13 +46,24 @@ Run `bun install` in `frontend/` too. `bun run check` also type-checks the front
   The look is "Eggshell" (`src/styles/tokens.css`): warm paper surfaces, hairlines, Geist
   300 headlines, Inter body, Geist Mono labels, black pill buttons. Strong color appears only
   in visuals: each person's avatar, stickers (`Sticker.vue`), the sign-in ribbon and marquee.
-  Avatars (`src/components/Avatar.vue`) show the person's chosen emoji on its color circle
-  (Portraying), or their orb with an initial (`src/state/identity.ts`, team palette from
-  `documentation/colors.png`) until they choose one. `src/state/portraits.ts` fetches each
-  username's portrait once per page load; the picker is `src/components/AvatarPicker.vue` on
-  the Profile tab. The emoji catalogue and palette live in `src/concepts/portraits.ts`,
+  Avatars (`src/components/Avatar.vue`) draw a professional headshot figure
+  (`src/components/Figure.vue`: blazer, collar, eyes, a hairstyle, optional glasses) with the
+  face in a palette color, never a skin tone (team decision: avatars must not show race). People
+  pick a figure and color (Portraying); until then `defaultPortrait(username)` picks one from a
+  hash. An uploaded profile photo (Picturing) wins over both. `src/state/portraits.ts` fetches
+  each username's look (figure and photo, one `/avatars/get` read) once per page load; the
+  picker is `src/components/AvatarPicker.vue`, inside the Profile tab's "Profile picture" section
+  (`ProfilePicture.vue`: "Drawn figure" or "Photo", right after Details). The figure catalogue
+  (`HAIRSTYLES`, `PORTRAIT_FIGURES`), palette and default live in `src/concepts/portraits.ts`,
   imported by both the concept and the frontend (allowed in `frontend/vite.config.ts`
   `server.fs.allow` and `tsconfig.app.json`).
+  The Profile tab also has "About you" (`AboutForm.vue`: pronouns, languages, links, up to 3
+  prompts, what I'm looking for) and "Gallery" (`GalleryEditor.vue`: up to 4 photos at most
+  1200 px). Photos are resized in the browser by `src/state/images.ts` (profile photo: a 320 px
+  square JPEG).
+  `PersonProfile.vue` loads the active profile's introduction first and fetches gallery photos
+  near their position in the scroll area. The Profile tab loads the owner's data from the
+  `mine` endpoints. `copyIntroduction` uses JSON to copy Vue's reactive form values.
   Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile), shared pieces in
   `src/components/`, and state in `src/state/` (session in `localStorage`, hash navigation,
   polling, toasts, `profiles.ts` caching `/profiles/view` per visit, `chats.ts` finding a
@@ -63,12 +76,18 @@ Run `bun install` in `frontend/` too. `bun run check` also type-checks the front
   Reactions 4 and 5 exist. Icons come from `lucide-vue-next`. All motion respects
   `prefers-reduced-motion`. `src/api/errors.ts` maps each endpoint's HTTP error category to a
   sentence. There is no router dependency; lists refresh by polling.
+- `scripts/seed.ts`: seeds 25 fictional students (8 founders, 13 builders, 4 both) through the
+  public API, so recommendations, portraits and introductions come from the real reactions.
+  Usernames are first name plus last initial (`lena_o`); no photos and no links. Targets
+  `SEED_URL` (default `http://localhost:8080`, or the deployed URL); every account gets
+  `SEED_PASSWORD`. Re-running signs in and updates instead of duplicating, and it waits out the
+  rate limit (one 60 s pause for a full run).
 - `.sync-engine/work/<slug>/`: sync-engine skill work items (brief, prompts, run records).
 
 ## Status (as of 2026-11-23)
 
 Implemented: MutualMatching, Notifying, Authenticating, Sessioning, ProfileSetting,
-Recommending, Chatting, Portraying. Endpoints:
+Recommending, Chatting, Portraying, Picturing, Introducing. Endpoints:
 
 - `/accounts/register`, `/accounts/sign-in`, `/accounts/sign-out`
 - `/matching/show-interest`, `/matching/pass`, `/matching/unmatch`,
@@ -80,7 +99,15 @@ Recommending, Chatting, Portraying. Endpoints:
   but never coordinates; hidden and missing both answer `NO_PROFILE`)
 - `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`
 - `/chats/list`, `/chats/messages`, `/chats/send`
-- `/avatars/set`, `/avatars/get`
+- `/avatars/set`, `/avatars/get` (figure and, when uploaded, the profile photo as `image`)
+- `/photos/set-profile`, `/photos/remove-profile`, `/photos/profile`, `/photos/add`,
+  `/photos/remove`, `/photos/my-gallery`, `/photos/gallery` (others' only while their profile
+  is visible)
+- `/about/set`, `/about/mine`, `/about/view` (others' only while their profile is visible)
+
+Names: other people only ever receive `shortName(name)` ("Lena O.", `src/concepts/names.ts`)
+through ProfileSetting `_getProfile`'s `displayName`; only `/profiles/mine` has the full name.
+Photos are not moderated (nobody reviews uploads).
 
 Reactions 1 and 2 (create/update recommendations) are internal reactions in the
 `Refreshing` groups of `src/compositions/Profiles.ts` and `Recommendations.ts`; triggering
@@ -88,7 +115,9 @@ endpoints answer after the flow settles (`.afterFlowSettles()`), because an endp
 fan-out never answers when the candidate read is empty. Becoming BOTH (`becomeBoth`, the only
 role change: FOUNDER or BUILDER to BOTH, never back; a builder supplies a pitch in the same
 step) triggers the same refresh. Profiles carry an
-`availability` (hours/week) field. Work item:
+`availability` (hours/week) field. Roles are *compatible* unless both are BUILDER: founders also meet other
+founders (co-founders), BOTH meets everyone (`compatible` in `src/concepts/ProfileSetting.ts`).
+Startup backfills missing founder recommendations from saved profiles and decisions. Work item:
 `.sync-engine/work/recommending/`.
 
 Chatting reactions live in `Reacting` in `src/compositions/Chatting.ts`: Reaction 7 opens a
@@ -103,8 +132,8 @@ the acting user always comes from the session, never from the request body.
 
 Not yet implemented (deliberately documented as deferred in `design/compositions/Matching.md`):
 
-- The ProfileSetting guard on show interest (visible profiles, complementary roles), which will
-  also stop interest in nonexistent accounts, and the sender's name in interest notifications.
+- The ProfileSetting guard on show interest (visible profiles, compatible roles), which will
+  also stop interest in nonexistent accounts.
 - `/profiles/hide` and Reaction 3; viewing a matched person's profile after they hide it; See
   Later and Begin Browsing endpoints.
 - Reactions 4 and 5.
@@ -112,8 +141,9 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
 
 ## Conventions and decisions
 
-- **Persistence.** Chatting stores its rows in MongoDB itself (`src/concepts/Chatting.ts`).
-  Authenticating, ProfileSetting, MutualMatching, Notifying, Recommending and Portraying keep their logic
+- **Persistence.** Chatting and Picturing store their rows in MongoDB themselves
+  (`src/concepts/Chatting.ts`, `src/concepts/Picturing.ts`; images never go in a snapshot).
+  Authenticating, ProfileSetting, MutualMatching, Notifying, Recommending, Portraying and Introducing keep their logic
   in memory and take an optional `persistence` (`src/persistence.ts`): after each change they
   save a snapshot of their whole state to one document in the `state` collection, and
   `openStores()` in `src/assembly.ts` loads it at startup (`src/main.ts` also flushes on
@@ -146,6 +176,12 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
 - **Vendored catalog code is application-owned and modified**: the verifier caps concurrent
   Argon2id hashing at 4, and the Sessioning memory store sweeps expired sessions on `start`.
   Don't overwrite these files from the catalog without keeping those changes.
+- **Notifications name who caused them** (`actor`) and can carry a `preview`: a chat message
+  notification previews the text (`messagePreview` computation: whitespace collapsed, first
+  120 characters), which reverses the earlier "never includes the message text" decision.
+  `NotificationBell.vue` turns the stored message plus the actor's display name into
+  "Lena O. sent you a message" and shows a pop-up preview card for 6 s when a new UNREAD
+  notification arrives between polls (never for ones already there on page load).
 - **Interest and match notifications are best-effort**: if a notify fails after
   `showInterest` succeeds, the decision or match stays and nothing recreates the
   notification. The Interested in You and Matches lists are the source of truth.
@@ -155,8 +191,9 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
   "opened and never used". Optional query-row fields need `whether(...)` to match when absent.
 - Whitespace-only text counts as empty (team convention); usernames are the account
   identity, so they appear in links (`/profile/<user>`) and lists.
-- The host allows 120 requests per minute per client address (429 after that) and caps
-  request bodies at 16 KiB.
+- The host allows 120 requests per minute per client address (429 after that). Request
+  bodies are capped at 512 KiB (`appHttpPolicy`), because photo uploads need it; the package
+  has only one global limit, and it answers an oversized body with 400 INVALID_REQUEST.
 
 ## Sync-engine skill workflow
 

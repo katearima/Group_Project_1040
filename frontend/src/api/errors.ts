@@ -67,6 +67,17 @@ const messages: Record<string, Record<string, string>> = {
     NOT_FOUND: "Create your profile first.",
   },
   "/chats/messages": { NOT_FOUND: "This conversation no longer exists." },
+  "/photos/set-profile": { INVALID_REQUEST: "Choose a JPEG, PNG, or WebP image under 350 KB." },
+  "/photos/remove-profile": { NOT_FOUND: "You don't have a profile photo." },
+  "/photos/add": {
+    INVALID_REQUEST: "Choose a JPEG, PNG, or WebP image under 350 KB, with a caption of at most 140 characters.",
+    CONFLICT: "You can have up to 4 gallery photos. Remove one first.",
+  },
+  "/photos/remove": { NOT_FOUND: "That photo is already gone." },
+  "/about/set": {
+    INVALID_REQUEST:
+      "Check your details: links must start with https:// (LinkedIn and GitHub on their own sites), each prompt can be used once, and answers can be up to 300 characters.",
+  },
   "/notifications/mark-read": { NOT_FOUND: "That notification is already gone." },
   "/notifications/dismiss": { NOT_FOUND: "That notification is already gone." },
 };

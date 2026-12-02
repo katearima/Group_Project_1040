@@ -13,8 +13,7 @@ or matches.
 
 Deferred integrations:
 
-- ProfileSetting: require visible profiles with complementary roles for Show Interest and
-  supply the sender's name for interest notifications.
+- ProfileSetting: require visible profiles with compatible roles for Show Interest.
 - Recommending: update feeds after interest or a pass (Reactions 4 and 5) and allow passing
   from recommendations.
 These integrations are not linked. Chatting's reactions to matching (opening a
@@ -38,11 +37,13 @@ notifications use the flow's instant as `createdAt`.
 
 - If a match was created (Reaction 8), Notifying `notify` sends "It's a match!" first to
   the session user, then to the other person, each with
-  [their matches link](computation:matchesLink).
+  [their matches link](computation:matchesLink). Each names the other person of the pair as
+  `actor`, with an empty preview.
 - Otherwise (Reaction 6), the reaction reads MutualMatching `_decision` from the other
   person to the session user. Unless it is PASSED, `notify` sends that person
-  "Someone is interested in you!" with the [sender's profile link](computation:profileLink).
-  The generic message stands in for the deferred sender name and exposes no username.
+  "Someone is interested in you!" with the session user as `actor`, an empty preview, and the
+  [sender's profile link](computation:profileLink). The frontend shows the actor's display
+  name, which the Interested in You list already reveals to the recipient.
 
 Notifications are best-effort in this in-memory version. Recording a decision and
 creating notifications have separate owners and are not atomic. If `notify` faults,

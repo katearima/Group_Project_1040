@@ -26,13 +26,15 @@ const ShowInterest = endpoint(
           .then(
             Notifying.notify({
               recipient: user,
+              actor: other,
               message: MATCH_MESSAGE,
+              preview: "",
               link: userLink,
               createdAt: time,
             }).responds({}),
           )
           .named("match-notifies-session-user"),
-        // Reaction 6: interest without a match notifies the other person unless they passed.
+        // Reaction 6: interest without a match notifies the other person (naming the sender) unless they passed.
         where(
           is.among(matched, [false]),
           no(MutualMatching._decision({ from: other, to: user }).is({ status: "PASSED" })),
@@ -41,7 +43,9 @@ const ShowInterest = endpoint(
           .then(
             Notifying.notify({
               recipient: other,
+              actor: user,
               message: INTEREST_MESSAGE,
+              preview: "",
               link: profile,
               createdAt: time,
             }).responds({}),
@@ -63,7 +67,9 @@ const ShowInterest = endpoint(
         ).then(
           Notifying.notify({
             recipient: other,
+            actor: user,
             message: MATCH_MESSAGE,
+            preview: "",
             link: otherLink,
             createdAt: time,
           }).responds({}),

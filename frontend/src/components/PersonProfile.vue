@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { ArrowDown } from "lucide-vue-next";
+import { ArrowDown, Github, Globe, Linkedin, X } from "lucide-vue-next";
+import { COMMITMENTS, PROMPTS, STAGES, START_TIMES } from "../../../src/concepts/prompts.ts";
+import { type GalleryPhoto, galleryOf, introductionOf, loadGallery, loadIntroduction } from "../state/extras.ts";
 import { type ProfileState, ROLE_LABEL } from "../state/profiles.ts";
 import { percent } from "../state/format.ts";
 import Avatar from "./Avatar.vue";
@@ -17,15 +19,18 @@ const props = withDefaults(
     profile: ProfileState | undefined;
     score?: number;
     interested?: boolean;
+    /** Whether this card is available to browse. */
+    active?: boolean;
     /** Animate the score ring and number (the card in focus). */
     live?: boolean;
     /** Show the "scroll for more" cue until the reader scrolls. */
     cue?: boolean;
   }>(),
-  { score: undefined, interested: false, live: true, cue: false },
+  { score: undefined, interested: false, active: true, live: true, cue: false },
 );
 
 const scroller = ref<HTMLElement | null>(null);
+const details = ref<HTMLElement | null>(null);
 const progress = ref(0);
 const compact = ref(false);
 const scrolled = ref(false);
@@ -35,6 +40,61 @@ const overflows = ref(false);
 const p = computed(() => (props.profile && props.profile !== "missing" ? props.profile : null));
 const isFounder = computed(() => p.value?.role === "FOUNDER" || p.value?.role === "BOTH");
 const firstName = computed(() => p.value?.name.trim().split(/\s+/)[0] ?? props.user);
+const activeUser = computed(() => props.active && p.value ? props.user : "");
+watch(activeUser, (user) => void loadIntroduction(user), { immediate: true });
+
+// The gallery appears just before Details. Wait for that part of the active card to approach.
+watch(
+  [activeUser, details],
+  ([user, section], _previous, onCleanup) => {
+    if (!user || !section || galleryOf(user)?.ok) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (activeUser.value !== user || !entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      void loadGallery(user, true);
+    }, { root: scroller.value, rootMargin: "120px 0px" });
+    observer.observe(section);
+    onCleanup(() => observer.disconnect());
+  },
+  { flush: "post" },
+);
+const intro = computed(() => {
+  const result = introductionOf(activeUser.value);
+  return result?.ok ? result.data : null;
+});
+const gallery = computed(() => {
+  const result = galleryOf(activeUser.value);
+  return result?.ok ? result.data : [];
+});
+const PROMPT_LABEL = Object.fromEntries(PROMPTS.map((prompt) => [prompt.id, prompt.label]));
+const lookingFor = computed(() => {
+  const each = intro.value;
+  if (!each) return [];
+  return [
+    each.commitment !== "NONE" ? COMMITMENTS[each.commitment] : null,
+    each.start !== "NONE" ? `Can start: ${START_TIMES[each.start].toLowerCase()}` : null,
+    each.stage !== "NONE" ? `Stage: ${STAGES[each.stage].toLowerCase()}` : null,
+  ].filter((label): label is string => label !== null);
+});
+const links = computed(() => {
+  const each = intro.value;
+  if (!each) return [];
+  return [
+    { href: each.linkedin, label: "LinkedIn", icon: Linkedin },
+    { href: each.github, label: "GitHub", icon: Github },
+    { href: each.website, label: "Website", icon: Globe },
+  ].filter((link) => link.href);
+});
+const enlarged = ref<GalleryPhoto | null>(null);
+const lightbox = ref<HTMLDialogElement | null>(null);
+watch(lightbox, (dialog) => dialog?.showModal(), { flush: "post" });
+
+function closeLightbox() {
+  lightbox.value?.close();
+  enlarged.value = null;
+}
+watch(activeUser, closeLightbox);
+
 const experience = computed(() =>
   (p.value?.experience ?? "")
     .split(/\n+/)
@@ -110,6 +170,10 @@ watch(
     markSections();
   },
 );
+watch([intro, gallery], () => {
+  measure();
+  onScroll();
+}, { flush: "post" });
 watch(
   () => props.live,
   (live) => live && playScore(),
@@ -133,14 +197,16 @@ defineExpose({ scroller });
             <circle class="track" cx="56" cy="56" r="52" />
             <circle class="value" cx="56" cy="56" r="52" :stroke-dasharray="RING" :stroke-dashoffset="ringOffset" />
           </svg>
-          <Avatar :username="user" :size="92" :drift="live" class="orb-avatar" />
+          <Avatar :username="user" :size="92" class="orb-avatar" />
         </div>
         <div class="who">
           <div v-if="p" class="chips">
             <span class="chip outline">{{ ROLE_LABEL[p.role] }}</span>
             <span v-if="interested" class="chip dot">Interested in you</span>
           </div>
-          <h2 class="name">{{ p?.name ?? user }}</h2>
+          <h2 class="name">
+            {{ p?.name ?? user }}<span v-if="intro?.pronouns" class="pronouns">{{ intro.pronouns }}</span>
+          </h2>
           <p class="meta">
             <template v-if="p">{{ user }}, {{ p.university }} {{ p.graduationYear }}<template v-if="p.location.trim()"> · {{ p.location }}</template></template>
             <template v-else>{{ user }}</template>
@@ -171,6 +237,13 @@ defineExpose({ scroller });
           </div>
         </section>
 
+        <section v-if="lookingFor.length" class="sec">
+          <h3 class="label">Looking for</h3>
+          <div class="tags">
+            <span v-for="label in lookingFor" :key="label" class="tag outline">{{ label }}</span>
+          </div>
+        </section>
+
         <section class="sec">
           <h3 class="label">{{ isFounder ? "Background" : "What they've built" }}</h3>
           <ul v-if="experience.length > 1" class="built">
@@ -194,18 +267,71 @@ defineExpose({ scroller });
           </div>
         </section>
 
-        <section class="sec">
+        <section v-if="intro?.prompts.length" class="sec">
+          <h3 class="label">In their words</h3>
+          <div class="prompts">
+            <figure v-for="entry in intro.prompts" :key="entry.prompt" class="prompt-card">
+              <figcaption class="mono">{{ PROMPT_LABEL[entry.prompt] ?? entry.prompt }}</figcaption>
+              <p>{{ entry.answer }}</p>
+            </figure>
+          </div>
+        </section>
+
+        <section v-if="gallery.length" class="sec">
+          <h3 class="label">Gallery</h3>
+          <div class="gallery">
+            <button
+              v-for="item in gallery"
+              :key="item.photo"
+              type="button"
+              class="shot"
+              :aria-label="item.caption ? `Enlarge: ${item.caption}` : 'Enlarge photo'"
+              @click="enlarged = item"
+            >
+              <img :src="item.image" :alt="item.caption || `Photo from ${firstName}`" loading="lazy" />
+              <span v-if="item.caption" class="shot-caption">{{ item.caption }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section ref="details" class="sec">
           <h3 class="label">Details</h3>
           <dl class="facts">
             <div v-if="p.major"><dt>Studies</dt><dd>{{ p.major }}</dd></div>
             <div><dt>Hours per week</dt><dd>{{ p.availability }}</dd></div>
             <div><dt>Graduates</dt><dd>{{ p.graduationYear }}</dd></div>
+            <div v-if="intro?.languages.length"><dt>Languages</dt><dd>{{ intro.languages.join(", ") }}</dd></div>
           </dl>
+        </section>
+
+        <section v-if="links.length" class="sec">
+          <h3 class="label">Links</h3>
+          <div class="links">
+            <a v-for="link in links" :key="link.label" :href="link.href" target="_blank" rel="noopener noreferrer nofollow" class="link">
+              <component :is="link.icon" :size="15" />
+              {{ link.label }}
+            </a>
+          </div>
         </section>
 
         <p class="end mono">End of {{ firstName }}'s profile</p>
       </div>
     </div>
+    <Teleport to="body">
+      <dialog
+        v-if="enlarged"
+        ref="lightbox"
+        class="lightbox"
+        :aria-label="enlarged.caption || 'Photo'"
+        @keydown.stop
+        @cancel.prevent="closeLightbox"
+        @click.self="closeLightbox"
+      >
+        <button type="button" class="lightbox-close" aria-label="Close photo" autofocus @click="closeLightbox"><X :size="18" /></button>
+        <img :src="enlarged.image" :alt="enlarged.caption || 'Photo'" />
+        <p v-if="enlarged.caption">{{ enlarged.caption }}</p>
+      </dialog>
+    </Teleport>
     <span v-if="cue && p && overflows" class="cue" aria-hidden="true">
       <ArrowDown :size="14" />
       Scroll for more
@@ -271,14 +397,10 @@ defineExpose({ scroller });
 .orb-avatar {
   width: 82% !important;
   height: 82% !important;
-  transition: font-size 0.35s var(--ease-out);
 }
 .compact .orb {
   width: 52px;
   height: 52px;
-}
-.compact .orb-avatar {
-  font-size: 18px !important;
 }
 .orb svg {
   position: absolute;
@@ -524,5 +646,136 @@ blockquote {
   .body {
     padding: 4px 16px 24px;
   }
+}
+.pronouns {
+  margin-left: 0.5em;
+  font-size: 0.45em;
+  font-weight: 400;
+  color: var(--muted);
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+.tag.outline {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.prompts {
+  display: grid;
+  gap: 10px;
+}
+.prompt-card {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--band);
+}
+.prompt-card figcaption {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.prompt-card p {
+  margin: 0;
+  line-height: 1.45;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.shot {
+  position: relative;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  cursor: zoom-in;
+  background: var(--band);
+}
+.shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.shot-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  text-align: left;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: inherit;
+  text-decoration: none;
+  font-size: 14px;
+}
+.link:hover {
+  background: var(--band);
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: rgba(20, 20, 20, 0.82);
+  cursor: zoom-out;
+}
+.lightbox[open] {
+  display: flex;
+}
+.lightbox::backdrop {
+  background: transparent;
+}
+.lightbox img {
+  max-width: min(92vw, 1200px);
+  max-height: 80vh;
+  border-radius: 12px;
+  cursor: default;
+}
+.lightbox p {
+  margin: 0;
+  color: #fff;
+}
+.lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
 }
 </style>
