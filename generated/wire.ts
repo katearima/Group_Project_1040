@@ -319,6 +319,17 @@ export type AppWire = {
     };
     error: { error: AppWideError | "GALLERY_FULL" | "INVALID_IMAGE" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
   };
+  "/photos/add-slide": {
+    input: {
+      "caption"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["addPitchSlide"]>[0], ["caption"]>>;
+      "image": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["addPitchSlide"]>[0], ["image"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "slide": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["addPitchSlide"]>>, ["slide"]>>;
+    };
+    error: { error: AppWideError | "INVALID_IMAGE" | "INVALID_INPUT" | "NO_PROFILE" | "PITCH_FULL" | "SLIDES_NOT_FOUNDER" | "UNKNOWN_SESSION" };
+  };
   "/photos/gallery": {
     input: {
       "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>[0], ["user"]>>;
@@ -342,6 +353,19 @@ export type AppWire = {
         "caption": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["caption"]>>;
         "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["image"]>>;
         "photo": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["photo"]>>;
+      }[];
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
+  };
+  "/photos/my-slides": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "slides": {
+        "caption": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["caption"]>>;
+        "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["image"]>>;
+        "slide": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["slide"]>>;
       }[];
     };
     error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
@@ -375,6 +399,16 @@ export type AppWire = {
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NO_PROFILE_PHOTO" | "UNKNOWN_SESSION" };
   };
+  "/photos/remove-slide": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+      "slide": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["removePitchSlide"]>[0], ["slide"]>>;
+    };
+    output: {
+      "removed": true;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "PHOTO_NOT_FOUND" | "UNKNOWN_SESSION" };
+  };
   "/photos/set-profile": {
     input: {
       "image": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["setProfilePhoto"]>[0], ["image"]>>;
@@ -384,6 +418,20 @@ export type AppWire = {
       "saved": true;
     };
     error: { error: AppWideError | "INVALID_IMAGE" | "INVALID_INPUT" | "UNKNOWN_SESSION" };
+  };
+  "/photos/slides": {
+    input: {
+      "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>[0], ["user"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "slides": {
+        "caption": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["caption"]>>;
+        "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["image"]>>;
+        "slide": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["slide"]>>;
+      }[];
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NO_PROFILE" | "UNKNOWN_SESSION" };
   };
   "/profiles/become-both": {
     input: {
@@ -865,6 +913,17 @@ export type AppWireHttp = {
     };
     error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
+  "/photos/add-slide": {
+    input: {
+      "caption"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["addPitchSlide"]>[0], ["caption"]>>;
+      "image": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["addPitchSlide"]>[0], ["image"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "slide": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["addPitchSlide"]>>, ["slide"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
   "/photos/gallery": {
     input: {
       "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>[0], ["user"]>>;
@@ -888,6 +947,19 @@ export type AppWireHttp = {
         "caption": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["caption"]>>;
         "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["image"]>>;
         "photo": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getGallery"]>>>, ["photo"]>>;
+      }[];
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/photos/my-slides": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "slides": {
+        "caption": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["caption"]>>;
+        "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["image"]>>;
+        "slide": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["slide"]>>;
       }[];
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
@@ -921,6 +993,16 @@ export type AppWireHttp = {
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
+  "/photos/remove-slide": {
+    input: {
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+      "slide": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["removePitchSlide"]>[0], ["slide"]>>;
+    };
+    output: {
+      "removed": true;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
   "/photos/set-profile": {
     input: {
       "image": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Picturing"]["setProfilePhoto"]>[0], ["image"]>>;
@@ -930,6 +1012,20 @@ export type AppWireHttp = {
       "saved": true;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/photos/slides": {
+    input: {
+      "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_getProfile"]>[0], ["user"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "slides": {
+        "caption": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["caption"]>>;
+        "image": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["image"]>>;
+        "slide": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Picturing"]["_getPitchSlides"]>>>, ["slide"]>>;
+      }[];
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/profiles/become-both": {
     input: {

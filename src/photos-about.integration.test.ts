@@ -107,6 +107,39 @@ describe("photos", () => {
     });
   });
 
+  test("pitch slides: founders only, six at most, hidden profiles conceal them", async () => {
+    const keti = await register("keti");
+    const bumba = await register("bumba");
+    expect(await post("/photos/add-slide", { session: bumba, image: jpeg() })).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+    await publishedProfile(keti);
+    expect(await post("/photos/add-slide", { session: keti, image: jpeg() })).toEqual({ status: 403, body: { error: "FORBIDDEN" } });
+    expect((await post("/photos/my-slides", { session: keti })).body).toEqual({ slides: [] });
+
+    await publishedProfile(bumba, false, "FOUNDER");
+    const ids: string[] = [];
+    for (let index = 0; index < 6; index += 1) {
+      ids.push((await post("/photos/add-slide", { session: bumba, image: jpeg(32, index + 1), caption: `Slide ${index + 1}` })).body.slide);
+    }
+    expect(await post("/photos/add-slide", { session: bumba, image: jpeg() })).toEqual({ status: 409, body: { error: "CONFLICT" } });
+    expect((await post("/photos/add-slide", { session: bumba, image: "nope" })).status).toBe(400);
+    expect((await post("/photos/my-slides", { session: bumba })).body.slides).toHaveLength(6);
+    // Slides are not gallery photos.
+    expect((await post("/photos/my-gallery", { session: bumba })).body).toEqual({ photos: [] });
+
+    expect((await post("/photos/slides", { session: keti, other: "bumba" })).status).toBe(404);
+    await post("/profiles/set-pitch", { session: bumba, pitch: "Soil sensors" });
+    await post("/profiles/publish", { session: bumba });
+    expect((await post("/photos/slides", { session: keti, other: "bumba" })).body.slides[0]).toEqual({
+      slide: ids[0],
+      image: jpeg(32, 1),
+      caption: "Slide 1",
+    });
+
+    expect((await post("/photos/remove-slide", { session: keti, slide: ids[0] })).status).toBe(404);
+    expect((await post("/photos/remove-slide", { session: bumba, slide: ids[0] })).body).toEqual({ removed: true });
+    expect((await post("/photos/slides", { session: keti, other: "bumba" })).body.slides.map((row: Json) => row.slide)).toEqual(ids.slice(1));
+  });
+
   test("an invalid session can neither upload nor read", async () => {
     expect((await post("/photos/set-profile", { session: "invented", image: jpeg() })).status).toBe(401);
     expect((await post("/photos/profile", { session: "invented", user: "keti" })).status).toBe(401);

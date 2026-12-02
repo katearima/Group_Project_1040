@@ -32,7 +32,7 @@ import {
   EmptyChatMessage,
 } from "./concepts/Chatting.ts";
 import { IntroducingConcept, InvalidIntroduction, InvalidPitchDetails } from "./concepts/Introducing.ts";
-import { GalleryFull, InvalidImage, NoProfilePhoto, PhotoNotFound, PicturingConcept } from "./concepts/Picturing.ts";
+import { GalleryFull, InvalidImage, NoProfilePhoto, PhotoNotFound, PicturingConcept, PitchFull } from "./concepts/Picturing.ts";
 import { InvalidPortrait, PortrayingConcept } from "./concepts/Portraying.ts";
 import {
   InterestAlreadyDecided,
@@ -194,6 +194,7 @@ const picturing = registerConcept({
     INVALID_IMAGE: InvalidImage,
     NO_PROFILE_PHOTO: NoProfilePhoto,
     GALLERY_FULL: GalleryFull,
+    PITCH_FULL: PitchFull,
     PHOTO_NOT_FOUND: PhotoNotFound,
   },
 });

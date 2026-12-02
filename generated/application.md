@@ -151,11 +151,17 @@ Defined in [Picturing](../design/concepts/Picturing.md), line 1.
   - Refuses `GALLERY_FULL`: You can have up to 4 gallery photos. Remove one first.
 - `removeGalleryPhoto(user: User, photo: GalleryPhoto) : returns ()`
   - Refuses `PHOTO_NOT_FOUND`: No such photo.
+- `addPitchSlide(user: User, image: Image, caption: String, uploadedAt: DateTime) : returns (slide: PitchSlide)`
+  - Refuses `INVALID_IMAGE`: Choose a JPEG, PNG, or WebP image under 350 KB, with a caption of at most 140 characters.
+  - Refuses `PITCH_FULL`: You can have up to 6 pitch slides. Remove one first.
+- `removePitchSlide(user: User, slide: PitchSlide) : returns ()`
+  - Refuses `PHOTO_NOT_FOUND`: No such photo.
 
 #### Queries
 
 - `_getProfilePhoto(user: User) : optional (image: Image)`
 - `_getGallery(user: User) : many (photo: GalleryPhoto, image: Image, caption: String)`
+- `_getPitchSlides(user: User) : many (slide: PitchSlide, image: Image, caption: String)`
 
 #### Instances
 
@@ -359,6 +365,17 @@ Former "the notifications of (user)" — inputs (user); bindings (notification, 
       notification
       preview
       status
+```
+
+### the pitch slides of (user)
+
+```former
+Former "the pitch slides of (user)" — inputs (user); bindings (slide, image, caption); promises exactly one record — forms:
+  each Picturing._getPitchSlides (user) has (caption, image, slide)
+    form a record of
+      caption
+      image
+      slide
 ```
 
 ### the unread notifications of (user)
@@ -1483,6 +1500,34 @@ then
   RequestBoundary.respond (photos: former "the gallery photos of (user)" with (user), requestId)
 ```
 
+### Photos.Reads.MySlides
+
+Authored path: `Photos.Reads.MySlides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 65.
+- Covered by [Photos](../design/compositions/Photos.md), line 75.
+
+```reaction
+when RequestBoundary.request (path: "/photos/my-slides", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Photos.Reads.MySlides#2
+
+Authored path: `Photos.Reads.MySlides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 65.
+- Covered by [Photos](../design/compositions/Photos.md), line 75.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.MySlides
+where
+  earlier, RequestBoundary.request (path: "/photos/my-slides", requestId, session)
+then
+  RequestBoundary.respond (requestId, slides: former "the pitch slides of (user)" with (user))
+```
+
 ### Photos.Reads.Profile
 
 Authored path: `Photos.Reads.Profile`.
@@ -1527,6 +1572,65 @@ then
   RequestBoundary.respond (error: "NO_PHOTO", requestId)
 ```
 
+### Photos.Reads.Slides
+
+Authored path: `Photos.Reads.Slides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 66.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
+
+```reaction
+when RequestBoundary.request (other, path: "/photos/slides", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Photos.Reads.Slides:hidden-profile#2
+
+Authored path: `Photos.Reads.Slides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 66.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Slides
+where
+  earlier, RequestBoundary.request (other, path: "/photos/slides", requestId, session)
+  ProfileSetting._getProfile (user: other) has (visible: false)
+then
+  RequestBoundary.respond (error: "NO_PROFILE", requestId)
+```
+
+### Photos.Reads.Slides:no-profile#2
+
+Authored path: `Photos.Reads.Slides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 66.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Slides
+where
+  earlier, RequestBoundary.request (other, path: "/photos/slides", requestId, session)
+  no ProfileSetting._getProfile (user: other)
+then
+  RequestBoundary.respond (error: "NO_PROFILE", requestId)
+```
+
+### Photos.Reads.Slides:visible-profile#2
+
+Authored path: `Photos.Reads.Slides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 66.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Slides
+where
+  earlier, RequestBoundary.request (other, path: "/photos/slides", requestId, session)
+  ProfileSetting._getProfile (user: other) has (visible: true)
+then
+  RequestBoundary.respond (requestId, slides: former "the pitch slides of (user)" with (user: other))
+```
+
 ### Photos.Requests.Add
 
 Authored path: `Photos.Requests.Add`.
@@ -1567,6 +1671,80 @@ where
   earlier, RequestBoundary.request (caption, image, path: "/photos/add", requestId, session)
 then
   RequestBoundary.respond (photo, requestId)
+```
+
+### Photos.Requests.AddSlide
+
+Authored path: `Photos.Requests.AddSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 56.
+- Covered by [Photos](../design/compositions/Photos.md), line 73.
+
+```reaction
+when RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Photos.Requests.AddSlide:builder#2
+
+Authored path: `Photos.Requests.AddSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 56.
+- Covered by [Photos](../design/compositions/Photos.md), line 73.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.AddSlide
+where
+  ProfileSetting._getProfile (user) has (role: "BUILDER")
+  earlier, RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
+then
+  RequestBoundary.respond (error: "SLIDES_NOT_FOUNDER", requestId)
+```
+
+### Photos.Requests.AddSlide:founder#2
+
+Authored path: `Photos.Requests.AddSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 56.
+- Covered by [Photos](../design/compositions/Photos.md), line 73.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.AddSlide
+where
+  ProfileSetting._getProfile (user) has (role)
+  role is among ["FOUNDER", "BOTH"]
+  earlier, RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
+then
+  Picturing.addPitchSlide (caption, image, uploadedAt: time, user)
+```
+
+### Photos.Requests.AddSlide:founder#3
+
+Authored path: `Photos.Requests.AddSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 56.
+- Covered by [Photos](../design/compositions/Photos.md), line 73.
+
+```reaction
+when Picturing.addPitchSlide (caption, image, uploadedAt: time, user, slide), asked by Photos.Requests.AddSlide:founder#2
+where
+  earlier, RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
+then
+  RequestBoundary.respond (requestId, slide)
+```
+
+### Photos.Requests.AddSlide:no-profile#2
+
+Authored path: `Photos.Requests.AddSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 56.
+- Covered by [Photos](../design/compositions/Photos.md), line 73.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.AddSlide
+where
+  no ProfileSetting._getProfile (user)
+  earlier, RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
+then
+  RequestBoundary.respond (error: "NO_PROFILE", requestId)
 ```
 
 ### Photos.Requests.Remove
@@ -1647,6 +1825,48 @@ Authored path: `Photos.Requests.RemoveProfile`.
 when Picturing.removeProfilePhoto (user), asked by Photos.Requests.RemoveProfile#2
 where
   earlier, RequestBoundary.request (path: "/photos/remove-profile", requestId, session)
+then
+  RequestBoundary.respond (removed: true, requestId)
+```
+
+### Photos.Requests.RemoveSlide
+
+Authored path: `Photos.Requests.RemoveSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 62.
+- Covered by [Photos](../design/compositions/Photos.md), line 74.
+
+```reaction
+when RequestBoundary.request (path: "/photos/remove-slide", requestId, session, slide)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Photos.Requests.RemoveSlide#2
+
+Authored path: `Photos.Requests.RemoveSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 62.
+- Covered by [Photos](../design/compositions/Photos.md), line 74.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.RemoveSlide
+where
+  earlier, RequestBoundary.request (path: "/photos/remove-slide", requestId, session, slide)
+then
+  Picturing.removePitchSlide (slide, user)
+```
+
+### Photos.Requests.RemoveSlide#3
+
+Authored path: `Photos.Requests.RemoveSlide`.
+- Covered by [Photos](../design/compositions/Photos.md), line 62.
+- Covered by [Photos](../design/compositions/Photos.md), line 74.
+
+```reaction
+when Picturing.removePitchSlide (slide, user), asked by Photos.Requests.RemoveSlide#2
+where
+  earlier, RequestBoundary.request (path: "/photos/remove-slide", requestId, session, slide)
 then
   RequestBoundary.respond (removed: true, requestId)
 ```
@@ -2641,12 +2861,16 @@ not listed here have no explicit input contract.
 - `/notifications/mark-read` — requires `notification`; fills `session` with "" when absent
 - `/notifications/unread` — fills `session` with "" when absent
 - `/photos/add` — requires `image`; fills `caption` with "" when absent; fills `session` with "" when absent
+- `/photos/add-slide` — requires `image`; fills `caption` with "" when absent; fills `session` with "" when absent
 - `/photos/gallery` — requires `other`; fills `session` with "" when absent
 - `/photos/my-gallery` — fills `session` with "" when absent
+- `/photos/my-slides` — fills `session` with "" when absent
 - `/photos/profile` — requires `user`; fills `session` with "" when absent
 - `/photos/remove` — requires `photo`; fills `session` with "" when absent
 - `/photos/remove-profile` — fills `session` with "" when absent
+- `/photos/remove-slide` — requires `slide`; fills `session` with "" when absent
 - `/photos/set-profile` — requires `image`; fills `session` with "" when absent
+- `/photos/slides` — requires `other`; fills `session` with "" when absent
 - `/profiles/become-both` — fills `pitch` with "" when absent; fills `session` with "" when absent
 - `/profiles/create` — requires `role`, `name`, `university`, `major`, `graduationYear`, `skills`, `experience`, `interests`, `location`, `latitude`, `longitude`, `availability`; fills `session` with "" when absent
 - `/profiles/mine` — fills `session` with "" when absent

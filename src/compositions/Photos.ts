@@ -1,5 +1,5 @@
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
-import { each, former, no, where } from "@mit-sdg/sync-engine/language";
+import { each, former, is, no, where } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
 import { sessionUser, take } from "./Profiles.ts";
 
@@ -7,6 +7,10 @@ const { Picturing, ProfileSetting } = concepts;
 
 const GalleryRows = former("the gallery photos of (user)", ({ user }, { photo, image, caption }) =>
   each(Picturing._getGallery({ user }).is({ photo, image, caption })).form({ photo, image, caption }),
+);
+
+const SlideRows = former("the pitch slides of (user)", ({ user }, { slide, image, caption }) =>
+  each(Picturing._getPitchSlides({ user }).is({ slide, image, caption })).form({ slide, image, caption }),
 );
 
 /** Sets the session user's profile photo, replacing any earlier one. */
@@ -118,7 +122,81 @@ const Gallery = endpoint(
   { input: { required: ["other"], defaults: { session: "" } } },
 );
 
+/** Adds a pitch slide for a founder (FOUNDER or BOTH). */
+const AddSlide = endpoint(
+  "/photos/add-slide",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "role", "image", "caption", "slide"]);
+    return receive({ session: v.session, image: v.image, caption: v.caption })
+      .then(sessionUser(v))
+      .then(
+        where(ProfileSetting._getProfile({ user: v.user }).is({ role: v.role }), is.among(v.role, ["FOUNDER", "BOTH"]))
+          .then(
+            Picturing.addPitchSlide({ user: v.user, image: v.image, caption: v.caption, uploadedAt: v.time }).responds({
+              slide: v.slide,
+            }),
+          )
+          .then(respond({ slide: v.slide }))
+          .named("founder"),
+        where(ProfileSetting._getProfile({ user: v.user }).is({ role: "BUILDER" }))
+          .then(respond({ error: "SLIDES_NOT_FOUNDER" }))
+          .named("builder"),
+        where(no(ProfileSetting._getProfile({ user: v.user })))
+          .then(respond({ error: "NO_PROFILE" }))
+          .named("no-profile"),
+      );
+  },
+  { input: { required: ["image"], defaults: { session: "", caption: "" } } },
+);
+
+/** Removes one of the session user's pitch slides, whatever their role. */
+const RemoveSlide = endpoint(
+  "/photos/remove-slide",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "slide"]);
+    return receive({ session: v.session, slide: v.slide })
+      .then(sessionUser(v))
+      .then(Picturing.removePitchSlide({ user: v.user, slide: v.slide }).responds({}))
+      .then(respond({ removed: true }));
+  },
+  { input: { required: ["slide"], defaults: { session: "" } } },
+);
+
+/** The session user's own pitch slides. */
+const MySlides = endpoint(
+  "/photos/my-slides",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time"]);
+    return receive({ session: v.session })
+      .then(sessionUser(v))
+      .then(respond({ slides: SlideRows({ user: v.user }) }));
+  },
+  { input: { defaults: { session: "" } } },
+);
+
+/** Another person's pitch slides, only while their profile is visible (like /photos/gallery). */
+const Slides = endpoint(
+  "/photos/slides",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time", "other"]);
+    return receive({ session: v.session, other: v.other })
+      .then(sessionUser(v))
+      .then(
+        where(ProfileSetting._getProfile({ user: v.other }).is({ visible: true }))
+          .then(respond({ slides: SlideRows({ user: v.other }) }))
+          .named("visible-profile"),
+        where(ProfileSetting._getProfile({ user: v.other }).is({ visible: false }))
+          .then(respond({ error: "NO_PROFILE" }))
+          .named("hidden-profile"),
+        where(no(ProfileSetting._getProfile({ user: v.other })))
+          .then(respond({ error: "NO_PROFILE" }))
+          .named("no-profile"),
+      );
+  },
+  { input: { required: ["other"], defaults: { session: "" } } },
+);
+
 export const composition = {
-  Requests: { SetProfile, RemoveProfile, Add, Remove },
-  Reads: { Profile, MyGallery, Gallery },
+  Requests: { SetProfile, RemoveProfile, Add, Remove, AddSlide, RemoveSlide },
+  Reads: { Profile, MyGallery, Gallery, MySlides, Slides },
 };
