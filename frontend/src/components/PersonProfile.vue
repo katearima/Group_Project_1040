@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { ArrowDown, Check, ChevronLeft, ChevronRight, ExternalLink, Github, Globe, Linkedin, Users, X } from "lucide-vue-next";
 import { COMMITMENTS, COMPENSATIONS, PROMPTS, STAGES, START_TIMES, WORK_MODES } from "../../../src/concepts/prompts.ts";
-import { SKILLS } from "../../../src/concepts/skills.ts";
+import { SKILLS, hoursRange } from "../../../src/concepts/skills.ts";
 import { useMe } from "../state/me.ts";
 import { useSession } from "../state/session.ts";
 import { galleryOf, introductionOf, loadGallery, loadIntroduction, loadSlides, slidesOf } from "../state/extras.ts";
@@ -422,7 +422,7 @@ defineExpose({ scroller });
           <h3 class="label">Details</h3>
           <dl class="facts">
             <div v-if="p.major"><dt>Studies</dt><dd>{{ p.major }}</dd></div>
-            <div><dt>Hours per week</dt><dd>{{ p.availability }}</dd></div>
+            <div><dt>Hours per week</dt><dd>{{ hoursRange(p.availability).label }}</dd></div>
             <div><dt>Graduates</dt><dd>{{ p.graduationYear }}</dd></div>
             <div v-if="intro?.languages.length"><dt>Languages</dt><dd>{{ intro.languages.join(", ") }}</dd></div>
           </dl>

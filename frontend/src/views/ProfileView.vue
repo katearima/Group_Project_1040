@@ -8,7 +8,7 @@ import { useToast } from "../state/toast.ts";
 import { type PublicProfile, ROLE_LABEL } from "../state/profiles.ts";
 import { type MissingItem, listInWords, missingForPublish } from "../state/publishing.ts";
 import { shortName } from "../../../src/concepts/names.ts";
-import { MAX_NEEDED_SKILLS } from "../../../src/concepts/skills.ts";
+import { MAX_NEEDED_SKILLS, hoursRange } from "../../../src/concepts/skills.ts";
 import { refreshMe } from "../state/me.ts";
 import Avatar from "../components/Avatar.vue";
 import AboutForm from "../components/AboutForm.vue";
@@ -231,7 +231,7 @@ async function publish() {
               <div v-if="mine.major"><dt>Studies</dt><dd>{{ mine.major }}</dd></div>
               <div><dt>Graduates</dt><dd>{{ mine.graduationYear }}</dd></div>
               <div><dt>Based near</dt><dd>{{ mine.location }}</dd></div>
-              <div><dt>Hours per week</dt><dd>{{ mine.availability }}</dd></div>
+              <div><dt>Hours per week</dt><dd>{{ hoursRange(mine.availability).label }}</dd></div>
               <div class="wide" :class="{ empty: mine.skills.length === 0 }">
                 <dt>Skills</dt>
                 <dd>{{ mine.skills.length ? mine.skills.join(", ") : "None yet. Add at least one to publish." }}</dd>

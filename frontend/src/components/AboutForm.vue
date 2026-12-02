@@ -16,9 +16,22 @@ const loaded = computed(() => introductionOf(me.value));
 const saving = ref(false);
 const error = ref<string | null>(null);
 
+/** Common pronouns, plus "custom" for anything else typed in. */
+const PRONOUNS = ["she/her", "he/him", "they/them", "she/they", "he/they", "any pronouns"];
+const customPronouns = ref(false);
+const pronounChoice = computed({
+  get: () => (customPronouns.value ? "custom" : PRONOUNS.includes(form.pronouns) || !form.pronouns ? form.pronouns : "custom"),
+  set: (choice: string) => {
+    customPronouns.value = choice === "custom";
+    if (choice !== "custom") form.pronouns = choice;
+    else if (PRONOUNS.includes(form.pronouns)) form.pronouns = "";
+  },
+});
+
 watch(me, (user) => void loadIntroduction(user), { immediate: true });
 watch(loaded, (result) => {
   if (result?.ok) Object.assign(form, copyIntroduction(result.data ?? EMPTY_INTRODUCTION));
+  customPronouns.value = false;
 }, { immediate: true });
 
 const unusedPrompts = (current: string) =>
@@ -55,7 +68,18 @@ async function save() {
       <div class="grid two">
         <div class="field">
           <label for="about-pronouns">Pronouns</label>
-          <input id="about-pronouns" v-model="form.pronouns" maxlength="30" placeholder="she/her" />
+          <select id="about-pronouns" v-model="pronounChoice">
+            <option value="">Not stated</option>
+            <option v-for="each in PRONOUNS" :key="each" :value="each">{{ each }}</option>
+            <option value="custom">Something else…</option>
+          </select>
+          <input
+            v-if="pronounChoice === 'custom'"
+            v-model="form.pronouns"
+            aria-label="Your pronouns"
+            maxlength="30"
+            placeholder="e.g. xe/xem"
+          />
         </div>
         <TagInput id="about-languages" v-model="form.languages" label="Languages" placeholder="Type a language, press Enter" />
       </div>

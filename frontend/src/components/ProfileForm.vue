@@ -3,7 +3,7 @@ import { reactive, ref } from "vue";
 import { api } from "../api/client.ts";
 import { call } from "../state/session.ts";
 import { Hammer, Layers, Lightbulb } from "lucide-vue-next";
-import { MAX_INTERESTS, MAX_SKILLS } from "../../../src/concepts/skills.ts";
+import { HOURS, MAX_INTERESTS, MAX_SKILLS, hoursRange } from "../../../src/concepts/skills.ts";
 import SkillPicker from "./SkillPicker.vue";
 
 export interface ProfileData {
@@ -46,7 +46,7 @@ const form = reactive<ProfileData>(
         location: "",
         latitude: 42.3601,
         longitude: -71.0942,
-        availability: 10,
+        availability: 8,
       },
 );
 
@@ -150,7 +150,14 @@ async function save() {
       </div>
       <div class="field">
         <label for="pf-avail">Hours per week you can give</label>
-        <input id="pf-avail" v-model.number="form.availability" type="number" min="0" step="1" required />
+        <select id="pf-avail" v-model.number="form.availability" required>
+          <option v-for="range in HOURS" :key="range.value" :value="range.value">{{ range.label }} hours</option>
+          <!-- Older profiles stored an exact number; keep it until a range is chosen. -->
+          <option v-if="!HOURS.some((range) => range.value === form.availability)" :value="form.availability">
+            {{ hoursRange(form.availability).label }} hours ({{ form.availability }} saved)
+          </option>
+        </select>
+        <span class="hint">A range is enough. It's matched against the hours people ask for.</span>
       </div>
     </div>
 

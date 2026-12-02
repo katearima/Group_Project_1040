@@ -3,7 +3,10 @@ import { onMounted, ref } from "vue";
 import { api } from "../api/client.ts";
 import { call } from "../state/session.ts";
 import { useToast } from "../state/toast.ts";
-import { MAX_INTERESTS, MAX_SKILLS } from "../../../src/concepts/skills.ts";
+import { HOURS, MAX_INTERESTS, MAX_SKILLS } from "../../../src/concepts/skills.ts";
+
+/** "At least" choices: each range's lower bound (the lowest range, from 0, means any). */
+const AT_LEAST = HOURS.filter((range) => range.min > 0);
 import SkillPicker from "./SkillPicker.vue";
 import TagInput from "./TagInput.vue";
 
@@ -68,7 +71,14 @@ async function save() {
       </div>
       <div class="field">
         <label for="pr-avail">Hours per week they should have</label>
-        <input id="pr-avail" v-model.number="availability" type="number" min="0" step="any" placeholder="Any" />
+        <select id="pr-avail" v-model="availability">
+          <option :value="null">Any</option>
+          <option v-for="range in AT_LEAST" :key="range.min" :value="range.min">At least {{ range.min }} hours</option>
+          <!-- An older exact preference stays until another choice is saved. -->
+          <option v-if="availability !== null && !AT_LEAST.some((range) => range.min === availability)" :value="availability">
+            At least {{ availability }} hours
+          </option>
+        </select>
       </div>
     </div>
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
