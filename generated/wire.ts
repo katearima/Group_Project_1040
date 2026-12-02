@@ -22,6 +22,7 @@ export type AppWire = {
       "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
       "compensation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["compensation"]>>;
       "deckLink": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["deckLink"]>>;
+      "favorites": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["favorites"]>>;
       "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
       "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
       "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
@@ -43,6 +44,7 @@ export type AppWire = {
     input: {
       "commitment"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["commitment"]>>;
       "compensation"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["compensation"]>>;
+      "favorites"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["favorites"]>>;
       "github"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["github"]>>;
       "languages"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["languages"]>>;
       "linkedin"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["linkedin"]>>;
@@ -83,6 +85,7 @@ export type AppWire = {
       "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
       "compensation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["compensation"]>>;
       "deckLink": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["deckLink"]>>;
+      "favorites": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["favorites"]>>;
       "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
       "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
       "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
@@ -616,6 +619,7 @@ export type AppWireHttp = {
       "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
       "compensation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["compensation"]>>;
       "deckLink": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["deckLink"]>>;
+      "favorites": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["favorites"]>>;
       "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
       "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
       "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;
@@ -637,6 +641,7 @@ export type AppWireHttp = {
     input: {
       "commitment"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["commitment"]>>;
       "compensation"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["compensation"]>>;
+      "favorites"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["favorites"]>>;
       "github"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["github"]>>;
       "languages"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["languages"]>>;
       "linkedin"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Introducing"]["setIntroduction"]>[0], ["linkedin"]>>;
@@ -677,6 +682,7 @@ export type AppWireHttp = {
       "commitment": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["commitment"]>>;
       "compensation": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["compensation"]>>;
       "deckLink": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["deckLink"]>>;
+      "favorites": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["favorites"]>>;
       "github": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["github"]>>;
       "languages": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["languages"]>>;
       "linkedin": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Introducing"]["_getIntroduction"]>>>, ["linkedin"]>>;

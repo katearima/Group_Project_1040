@@ -154,6 +154,11 @@ describe("introductions", () => {
     github: "https://github.com/keti",
     website: "",
     prompts: [{ prompt: "ask-me-about", answer: "robot arms" }],
+    favorites: [
+      { favorite: "song", answer: "Can't Tell Me Nothing by Kanye" },
+      { favorite: "food", answer: "steak" },
+      { favorite: "artist", answer: "Kanye" },
+    ],
     commitment: "PART_TIME",
     start: "THIS_SEMESTER",
     stage: "PROTOTYPE",
@@ -194,6 +199,7 @@ describe("introductions", () => {
       github: "",
       website: "",
       prompts: [],
+      favorites: [],
       commitment: "NONE",
       start: "NONE",
       stage: "NONE",
@@ -205,6 +211,8 @@ describe("introductions", () => {
       status: 400,
       body: { error: "INVALID_REQUEST" },
     });
+    const twice = [{ favorite: "food", answer: "steak" }, { favorite: "food", answer: "sushi" }];
+    expect((await post("/about/set", { session: keti, favorites: twice })).status).toBe(400);
     expect((await post("/about/mine", { session: keti })).body.pronouns).toBe("they/them");
   });
 

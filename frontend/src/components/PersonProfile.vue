@@ -5,6 +5,7 @@ import { COMMITMENTS, COMPENSATIONS, PROMPTS, STAGES, START_TIMES, WORK_MODES } 
 import { SKILLS, hoursRange } from "../../../src/concepts/skills.ts";
 import { matchReasons } from "../../../src/concepts/reasons.ts";
 import { useMe } from "../state/me.ts";
+import { favoriteIcon, favoriteLabel } from "../state/favorites.ts";
 import { useSession } from "../state/session.ts";
 import { galleryOf, introductionOf, loadGallery, loadIntroduction, loadSlides, slidesOf } from "../state/extras.ts";
 import { type ProfileState, ROLE_LABEL } from "../state/profiles.ts";
@@ -376,6 +377,19 @@ defineExpose({ scroller });
           <div class="tags">
             <span v-for="label in lookingFor" :key="label" class="tag outline">{{ label }}</span>
           </div>
+        </section>
+
+        <section v-if="intro?.favorites?.length" class="sec">
+          <h3 class="label">A few favorites</h3>
+          <ul class="favorites">
+            <li v-for="entry in intro.favorites" :key="entry.favorite" class="favorite">
+              <span class="favorite-icon" aria-hidden="true"><component :is="favoriteIcon(entry.favorite)" :size="18" /></span>
+              <span class="favorite-text">
+                <span class="favorite-kind mono">{{ favoriteLabel(entry.favorite) }}</span>
+                <span class="favorite-answer">{{ entry.answer }}</span>
+              </span>
+            </li>
+          </ul>
         </section>
 
         <section class="sec">
@@ -941,6 +955,46 @@ blockquote {
 .need-note {
   margin: var(--space-2) 0 0;
   font-size: var(--text-xs);
+}
+.favorites {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.favorite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 14px;
+  background: var(--band);
+}
+.favorite-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--canvas);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.favorite-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.favorite-kind {
+  font-size: 11px;
+  color: var(--muted);
+}
+.favorite-answer {
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .prompts {
   display: grid;

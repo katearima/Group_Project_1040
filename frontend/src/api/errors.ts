@@ -88,7 +88,7 @@ const messages: Record<string, Record<string, string>> = {
   "/photos/remove-slide": { NOT_FOUND: "That slide is already gone." },
   "/about/set": {
     INVALID_REQUEST:
-      "Check your details: links must start with https:// (LinkedIn and GitHub on their own sites), each prompt can be used once, and answers can be up to 300 characters.",
+      "Check your details: links must start with https:// (LinkedIn and GitHub on their own sites), each prompt and favorite can be used once, answers can be up to 300 characters, and favorites up to 80.",
   },
   "/about/set-pitch": {
     INVALID_REQUEST:

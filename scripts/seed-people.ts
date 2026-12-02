@@ -38,6 +38,7 @@ export interface SeedAbout {
   stage: "NONE" | "IDEA" | "PROTOTYPE" | "LAUNCHED";
   workMode?: "NONE" | "IN_PERSON" | "HYBRID" | "REMOTE";
   compensation?: "NONE" | "EQUITY" | "PAID" | "UNPAID" | "CREDIT" | "OPEN";
+  favorites?: { favorite: string; answer: string }[];
 }
 
 const about = (
@@ -121,6 +122,38 @@ const WORK_STYLE: Record<string, [NonNullable<SeedAbout["workMode"]>, NonNullabl
   yusuf_d: ["REMOTE", "EQUITY"], priya_i: ["HYBRID", "EQUITY"], mateo_s: ["REMOTE", "OPEN"], elena_p: ["HYBRID", "EQUITY"],
   ruth_m: ["IN_PERSON", "UNPAID"],
 };
+/** Up to three favorites each (ids from `FAVORITES` in `src/concepts/prompts.ts`). */
+const FAVORITE_THINGS: Record<string, [string, string][]> = {
+  lena_o: [["food", "Elote"], ["podcast", "How I Built This"], ["drink", "Horchata"]],
+  jonah_a: [["song", "Essence by Wizkid"], ["sports-team", "Arsenal"], ["food", "Jollof rice"]],
+  sofia_m: [["book", "Being Mortal"], ["drink", "Cortado"], ["movie", "Coco"]],
+  omar_h: [["local-restaurant", "The falafel cart by the Pru"], ["food", "Shawarma"], ["tv-show", "The Bear"]],
+  grace_l: [["book", "Mindstorms"], ["game", "Codenames"], ["drink", "Bubble tea"]],
+  daniel_c: [["podcast", "Radiolab"], ["movie-genre", "Sci-fi"], ["food", "Shakshuka"]],
+  amara_n: [["artist", "Burna Boy"], ["food", "Suya"], ["tv-show", "Abbott Elementary"]],
+  lucas_b: [["book", "The Power Broker"], ["sports-team", "Red Sox"], ["drink", "Cold brew"]],
+  kai_t: [["game", "Factorio"], ["food", "Ramen"], ["song", "Plastic Love by Mariya Takeuchi"]],
+  noor_r: [["movie", "Interstellar"], ["food", "Biryani"], ["game", "Kerbal Space Program"]],
+  ethan_b: [["sports-team", "Celtics"], ["artist", "Kendrick Lamar"], ["food", "Steak"]],
+  maria_r: [["food", "Cacio e pepe"], ["podcast", "Hard Fork"], ["movie-genre", "Mystery"]],
+  sam_o: [["game", "Celeste"], ["book", "The Left Hand of Darkness"], ["drink", "Chai"]],
+  hana_k: [["tv-show", "Severance"], ["food", "Tteokbokki"], ["artist", "NewJeans"]],
+  arjun_m: [["song", "Can't Tell Me Nothing by Kanye West"], ["food", "Dosa"], ["artist", "Kanye West"]],
+  zoe_w: [["podcast", "Acquired"], ["drink", "Iced oat latte"], ["movie", "Everything Everywhere All at Once"]],
+  diego_a: [["sports-team", "Real Madrid"], ["food", "Tacos al pastor"], ["movie-genre", "Action"]],
+  fatima_z: [["food", "Tagine"], ["local-restaurant", "The bakery near Kenmore"], ["book", "Atomic Habits"]],
+  ben_c: [["game", "Catan"], ["podcast", "Freakonomics Radio"], ["drink", "Root beer"]],
+  isla_m: [["book", "The Gene"], ["drink", "Earl Grey"], ["movie-genre", "Documentary"]],
+  yusuf_d: [["food", "Iskender kebab"], ["game", "Chess"], ["song", "Bohemian Rhapsody by Queen"]],
+  priya_i: [["artist", "A. R. Rahman"], ["food", "Pani puri"], ["tv-show", "Grey's Anatomy"]],
+  mateo_s: [["artist", "Bad Bunny"], ["song", "Titi Me Pregunto by Bad Bunny"], ["food", "Feijoada"]],
+  elena_p: [["book", "Thinking, Fast and Slow"], ["drink", "Espresso"], ["movie", "The Big Short"]],
+  ruth_m: [["podcast", "Hidden Brain"], ["food", "Waakye"], ["song", "Golden Hour by JVKE"]],
+};
+for (const [username, things] of Object.entries(FAVORITE_THINGS)) {
+  const intro = ABOUT[username];
+  if (intro) intro.favorites = things.map(([favorite, answer]) => ({ favorite, answer }));
+}
 for (const [username, [workMode, compensation]] of Object.entries(WORK_STYLE)) {
   const intro = ABOUT[username];
   if (intro) Object.assign(intro, { workMode, compensation });

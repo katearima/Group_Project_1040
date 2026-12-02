@@ -9,6 +9,7 @@ Meet the founders and builders you'd want to start something with. Founders find
 ## What you can do
 
 - **Sign up and build a profile** as a founder, builder or both, then publish it. Skills and interests come from a searchable catalogue of about 300 skills and 90 interests (type a few letters or an alias like "js"), and hours per week are picked as ranges.
+- **Share a few favorites** (a song, a food, an artist, a local restaurant…) so people meet the person behind the profile. They're shown on your profile and never used for matching.
 - **Pitch your startup** as a founder: a one-liner, up to 6 slides or screenshots, the problem, solution and traction, team size, open roles, a deck link, and the skills you need.
 - **Set preferences** (skills, interests, universities, distance, hours) that shape your feed.
 - **Discover** a ranked feed with a match percentage and "why you match" reasons, and show interest. Skills count most: a builder who has the skills a founder needs ranks highest, with half credit for related skills.

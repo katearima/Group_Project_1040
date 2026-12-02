@@ -58,7 +58,9 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   imported by both the concept and the frontend (allowed in `frontend/vite.config.ts`
   `server.fs.allow` and `tsconfig.app.json`).
   The Profile tab also has "About you" (`AboutForm.vue`: pronouns dropdown with a custom
-  option, languages, links, up to 3 prompts, what I'm looking for including work mode and
+  option, languages, links, up to 3 prompts, up to 3 favorites from the 12 categories in
+  `FAVORITES` in `src/concepts/prompts.ts` (shown with icons from `src/state/favorites.ts`;
+  display only, never matched on), what I'm looking for including work mode and
   compensation) and "Gallery" (`GalleryEditor.vue`: up to 4 photos at most 1200 px). Founders
   get a pitch builder in the "Startup pitch" card: the one-liner, pitch slides
   (`PitchSlidesEditor.vue`: up to 6 at most 1600 px), problem/solution/traction/team/roles/deck
