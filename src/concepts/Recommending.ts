@@ -218,6 +218,12 @@ export interface RecommendingInitialState {
   /** Keeps preferences and recommendations across restarts; its saved state replaces the two lists above. */
   persistence?: Persistence<{ preferences: PreferencesRow[]; recommendations: RecommendationRow[] }>;
   missingRecommendations?: Iterable<{ input: RefreshInput; status?: RecommendationStatus }>;
+  /**
+   * Each person's current recommendation data, used once at startup to recompute every saved
+   * score with the current formula (scores saved by an older formula would otherwise stay until
+   * one of the pair changes). Pairs without data for both people keep their score.
+   */
+  currentData?: (user: User) => RecommendationData | undefined;
 }
 
 export interface RefreshInput {
@@ -249,7 +255,13 @@ export class RecommendingConcept {
     | Persistence<{ preferences: PreferencesRow[]; recommendations: RecommendationRow[] }>
     | undefined;
 
-  constructor({ preferences = [], recommendations = [], persistence, missingRecommendations = [] }: RecommendingInitialState = {}) {
+  constructor({
+    preferences = [],
+    recommendations = [],
+    persistence,
+    missingRecommendations = [],
+    currentData,
+  }: RecommendingInitialState = {}) {
     this.#persistence = persistence;
     preferences = persistence?.initial?.preferences ?? preferences;
     recommendations = persistence?.initial?.recommendations ?? recommendations;
@@ -259,13 +271,34 @@ export class RecommendingConcept {
       this.#recommendations.push(copy);
       this.#byPair.set(pairKey(copy.viewer, copy.candidate), copy);
     }
-    let added = false;
+    let changed = currentData !== undefined && this.#rescore(currentData);
     for (const { input, status } of missingRecommendations) {
       if (this.#byPair.has(pairKey(input.viewer, input.candidate))) continue;
       this.#refresh(input, status);
-      added = true;
+      changed = true;
     }
-    if (added) this.#changed();
+    if (changed) this.#changed();
+  }
+
+  /** Recomputes saved scores from current data, keeping status and eligibility; true if any changed. */
+  #rescore(currentData: (user: User) => RecommendationData | undefined): boolean {
+    let changed = false;
+    for (const row of this.#recommendations) {
+      const viewerData = currentData(row.viewer);
+      const candidateData = currentData(row.candidate);
+      if (!viewerData || !candidateData || !validData(viewerData) || !validData(candidateData)) continue;
+      const value = score(
+        this.#preferences.get(row.viewer) ?? NO_PREFERENCES,
+        this.#preferences.get(row.candidate) ?? NO_PREFERENCES,
+        viewerData,
+        candidateData,
+      );
+      if (value !== row.score) {
+        row.score = value;
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   setPreferences({

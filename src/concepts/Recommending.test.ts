@@ -129,6 +129,50 @@ describe("setPreferences", () => {
   });
 });
 
+describe("rescoring saved recommendations at startup", () => {
+  const saved = (score: number, status: "AVAILABLE" | "PASSED" = "AVAILABLE", eligible = true) => ({
+    viewer: "keti",
+    candidate: "bumba",
+    score,
+    status,
+    eligible,
+  });
+
+  test("recomputes old scores from current data, keeping status and eligibility, and saves once", () => {
+    const saves: unknown[] = [];
+    const people: Record<string, RecommendationData> = {
+      keti: data({ skills: ["Vue"] }),
+      bumba: data({ neededSkills: ["React"] }),
+    };
+    const c = new RecommendingConcept({
+      persistence: {
+        initial: { preferences: [], recommendations: [saved(0.2, "PASSED", false)] },
+        save: (snapshot) => saves.push(snapshot),
+      },
+      currentData: (user) => people[user],
+    });
+    expect(c._recommendation({ viewer: "keti", candidate: "bumba" })).toEqual([
+      { score: weighted({ skills: 0.5 }), status: "PASSED", eligible: false },
+    ]);
+    expect(saves).toHaveLength(1);
+  });
+
+  test("leaves pairs without current data, and saves nothing when no score changes", () => {
+    const saves: unknown[] = [];
+    const c = new RecommendingConcept({
+      persistence: { initial: { preferences: [], recommendations: [saved(0.3)] }, save: (s) => saves.push(s) },
+      currentData: (user) => (user === "keti" ? data() : undefined),
+    });
+    expect(c._recommendation({ viewer: "keti", candidate: "bumba" })[0]!.score).toBe(0.3);
+    expect(saves).toHaveLength(0);
+    new RecommendingConcept({
+      persistence: { initial: { preferences: [], recommendations: [saved(1)] }, save: (s) => saves.push(s) },
+      currentData: () => data(),
+    });
+    expect(saves).toHaveLength(0);
+  });
+});
+
 describe("refreshRecommendation", () => {
   test("creates an AVAILABLE eligible recommendation with full score by default", () => {
     const c = new RecommendingConcept();

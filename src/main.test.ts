@@ -51,7 +51,7 @@ describe("HTTP policy limits", () => {
   });
 });
 
-test("restored founders get missing recommendations without reviving earlier decisions", async () => {
+test("restored founders get missing recommendations without reviving earlier decisions, and saved scores are recomputed", async () => {
   const founder = (owner: string): SavedProfileRow => ({
     owner, profile: owner, role: "FOUNDER", visible: true, name: owner, startupPitch: "A data tool",
     university: "MIT", major: "CS", graduationYear: 2028, skills: ["code"], experience: "",
@@ -87,8 +87,9 @@ test("restored founders get missing recommendations without reviving earlier dec
   expect(await post("/recommendations/feed", { session: alice.session })).toEqual({ feed: [{ user: "betty", score: 1 }] });
   expect((await post("/recommendations/feed", { session: betty.session })).feed).toContainEqual({ user: "alice", score: 1 });
   expect(saves).toHaveLength(1);
+  // The saved 0.5 came from an older formula: it is recomputed, keeping the status.
   expect(saves[0]!.recommendations).toContainEqual(
-    { viewer: "alice", candidate: "diana", status: "SEE_LATER", score: 0.5, eligible: true },
+    { viewer: "alice", candidate: "diana", status: "SEE_LATER", score: 1, eligible: true },
   );
   createApplicationHttpHandler({ stores: {
     ...stores,

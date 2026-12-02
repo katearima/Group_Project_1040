@@ -63,6 +63,24 @@ function* founderRecommendations(profiles: SavedProfileRow[], matching: MutualMa
   }
 }
 
+/** Each saved profile's current recommendation data, for rescoring saved recommendations at startup. */
+function currentRecommendationData(profiles: SavedProfileRow[]) {
+  const byOwner = new Map(profiles.map((profile) => [profile.owner, profile]));
+  return (user: string) => {
+    const profile = byOwner.get(user);
+    if (profile === undefined) return undefined;
+    return {
+      skills: profile.skills,
+      neededSkills: profile.neededSkills ?? [],
+      interests: profile.interests,
+      university: profile.university,
+      latitude: profile.latitude,
+      longitude: profile.longitude,
+      availability: profile.availability,
+    };
+  };
+}
+
 /** Loads each concept's saved state from MongoDB. Call `flush` before the process exits. */
 export async function openStores(database: Db = db): Promise<{ stores: AppStores; flush: () => Promise<void> }> {
   const opened = {
@@ -90,6 +108,7 @@ export async function openStores(database: Db = db): Promise<{ stores: AppStores
  */
 export function assembleApplication({ database = db, stores = {} }: { database?: Db; stores?: AppStores } = {}) {
   const matching = new MutualMatchingConcept({ persistence: stores.MutualMatching });
+  const savedProfiles = stores.ProfileSetting?.initial?.profiles ?? [];
   return assemble({
     conceptSet: applicationConceptSet,
     instances: {
@@ -106,7 +125,8 @@ export function assembleApplication({ database = db, stores = {} }: { database?:
       ...(stores.Notifying && { Notifying: new NotifyingConcept({ persistence: stores.Notifying }) }),
       Recommending: new RecommendingConcept({
         persistence: stores.Recommending,
-        missingRecommendations: founderRecommendations(stores.ProfileSetting?.initial?.profiles ?? [], matching),
+        missingRecommendations: founderRecommendations(savedProfiles, matching),
+        currentData: currentRecommendationData(savedProfiles),
       }),
       ...(stores.Portraying && { Portraying: new PortrayingConcept({ persistence: stores.Portraying }) }),
       ...(stores.Introducing && { Introducing: new IntroducingConcept({ persistence: stores.Introducing }) }),

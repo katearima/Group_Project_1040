@@ -117,7 +117,8 @@ role change: FOUNDER or BUILDER to BOTH, never back; a builder supplies a pitch 
 step) triggers the same refresh. Profiles carry an
 `availability` (hours/week) field. Roles are *compatible* unless both are BUILDER: founders also meet other
 founders (co-founders), BOTH meets everyone (`compatible` in `src/concepts/ProfileSetting.ts`).
-Startup backfills missing founder recommendations from saved profiles and decisions. Work item:
+Startup backfills missing founder recommendations from saved profiles and decisions, and
+recomputes every saved score from the saved profiles, so a scoring change applies to old pairs too. Work item:
 `.sync-engine/work/recommending/`.
 
 Chatting reactions live in `Reacting` in `src/compositions/Chatting.ts`: Reaction 7 opens a
