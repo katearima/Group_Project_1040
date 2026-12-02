@@ -39,8 +39,10 @@ export type Result<T> = { ok: true; data: T } | { ok: false; error: string; mess
 /** Splits an endpoint answer into its success value or a sentence to show. */
 function settle<T>(path: string, answer: unknown): Result<T> {
   if (answer && typeof answer === "object" && "error" in answer) {
-    const error = String((answer as { error: unknown }).error);
-    return { ok: false, error, message: messageFor(path, error) };
+    const record = answer as { error: unknown; retryAfter?: unknown };
+    const error = String(record.error);
+    const retryAfter = typeof record.retryAfter === "number" ? record.retryAfter : undefined;
+    return { ok: false, error, message: messageFor(path, error, { retryAfter }) };
   }
   return { ok: true, data: answer as T };
 }

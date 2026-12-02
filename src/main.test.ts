@@ -8,6 +8,7 @@ import type { SavedProfileRow } from "./concepts/ProfileSetting.ts";
 import {
   checkHealth,
   createApplicationHttpHandler,
+  createClientRateBudget,
   createClientRateLimiter,
   serveSite,
 } from "./main.ts";
@@ -24,6 +25,21 @@ describe("client rate limiter", () => {
     expect(allow("a")).toBe(false);
     now = 1_000;
     expect(allow("a")).toBe(true);
+  });
+
+  test("reports remaining retryAfter seconds accurately as the window counts down", () => {
+    let now = 0;
+    const check = createClientRateBudget({ limit: 2, windowMs: 60_000 }, () => now);
+    expect(check("a")).toEqual({ allowed: true, retryAfter: 0 });
+    expect(check("a")).toEqual({ allowed: true, retryAfter: 0 });
+    now = 40_000;
+    expect(check("a")).toEqual({ allowed: false, retryAfter: 20 });
+    now = 41_000;
+    expect(check("a")).toEqual({ allowed: false, retryAfter: 19 });
+    now = 59_500;
+    expect(check("a")).toEqual({ allowed: false, retryAfter: 1 });
+    now = 60_000;
+    expect(check("a")).toEqual({ allowed: true, retryAfter: 0 });
   });
 });
 
