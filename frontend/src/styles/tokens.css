@@ -15,8 +15,23 @@
   /* Text */
   --ink: #000000; /* headings, primary text, filled buttons */
   --text: #44403b; /* body */
-  --muted: #777169; /* secondary */
-  --faint: #a59f97; /* captions, placeholders */
+  --muted: #66605a; /* secondary; 5:1 even on plate */
+  --faint: #6b655e; /* captions, placeholders; 4.7:1 even on plate */
+  --raised: #fdfcfc; /* elevated objects */
+  --on-ink: #ffffff; /* text and icons on an ink fill (buttons, toasts, own bubbles) */
+  --ink-hover: #2b2926; /* a filled button under the pointer */
+
+  /* Glass and scrims */
+  --bar-glass: rgba(253, 252, 252, 0.86); /* the blurred top and bottom bars */
+  --scrim: rgba(20, 18, 15, 0.32); /* behind sheets and dialogs */
+  --tint-paper: #f3f0e6; /* empty photo slots */
+  --tint-cobalt: #eef1fc; /* the selected choice in pickers */
+  --tint-sky: #e2edf7; /* your own chat messages: a pale wash of --spark-sky */
+
+  /* State layers: an ink wash over any surface, so hover and press read the same everywhere */
+  --state-hover: rgba(0, 0, 0, 0.04);
+  --state-press: rgba(0, 0, 0, 0.08);
+  --focus-ring: var(--spark-cobalt);
 
   /* The team palette, used inside visuals only (avatars, stickers, ribbon) */
   --spark-cobalt: #1f3fbf;
@@ -68,10 +83,19 @@
   --shadow-lift: rgba(0, 0, 0, 0.4) 0 0 1px, rgba(0, 0, 0, 0.07) 0 14px 32px;
   --shadow-float: rgba(0, 0, 0, 0.35) 0 0 1px, rgba(0, 0, 0, 0.12) 0 24px 48px -12px;
 
+  /* Motion: emphasized curves for things that enter, quick accelerating exits. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
   --dur-fast: 140ms;
   --dur: 280ms;
+  --dur-exit: 180ms;
+
+  /* Smallest hit area for anything tappable, whatever its drawn size */
+  --hit: 44px;
 
   --bottom-nav-height: 76px;
+  /* Height of the sticky top bar; AppShell keeps it current. */
+  --bar-height: 61px;
 }

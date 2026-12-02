@@ -1,4 +1,4 @@
-# Startup Matchmaker
+# MatchUP
 
 Meet the founders and builders you'd want to start something with. Founders find teammates who can ship their idea, builders find a startup worth joining, and people across MIT, Harvard, BU and Tufts are ranked by skills, interests, availability, university and distance. When both sides show interest it's a match, and a private chat opens.
 

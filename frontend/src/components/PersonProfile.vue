@@ -30,10 +30,16 @@ const props = withDefaults(
     live?: boolean;
     /** Show the "scroll for more" cue until the reader scrolls. */
     cue?: boolean;
+    /**
+     * Lay the profile out in the page's flow, so the page itself scrolls (Discover, the profile
+     * preview). Without it the profile is a fixed-height box that scrolls on its own (sheets).
+     */
+    flow?: boolean;
   }>(),
-  { score: undefined, interested: false, active: true, live: true, cue: false },
+  { score: undefined, interested: false, active: true, live: true, cue: false, flow: false },
 );
 
+const root = ref<HTMLElement | null>(null);
 const scroller = ref<HTMLElement | null>(null);
 const details = ref<HTMLElement | null>(null);
 const progress = ref(0);
@@ -60,7 +66,7 @@ watch(
       if (activeUser.value !== user || !entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
       void loadGallery(user, true);
-    }, { root: scroller.value, rootMargin: "120px 0px" });
+    }, { root: props.flow ? null : scroller.value, rootMargin: "120px 0px" });
     observer.observe(section);
     onCleanup(() => observer.disconnect());
   },
@@ -74,6 +80,25 @@ const gallery = computed(() => {
   const result = galleryOf(activeUser.value);
   return result?.ok ? result.data : [];
 });
+
+// The gallery is a strip that scrolls sideways; the arrows show only when there is more that way.
+const strip = ref<HTMLElement | null>(null);
+const canBack = ref(false);
+const canForward = ref(false);
+function onStripScroll() {
+  const box = strip.value;
+  if (!box) return;
+  canBack.value = box.scrollLeft > 4;
+  canForward.value = box.scrollLeft + box.clientWidth < box.scrollWidth - 4;
+}
+function scrollStrip(direction: 1 | -1) {
+  const box = strip.value;
+  if (!box) return;
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  box.scrollBy({ left: direction * box.clientWidth * 0.8, behavior: smooth ? "smooth" : "auto" });
+}
+watch([strip, gallery], () => onStripScroll(), { flush: "post" });
+
 const slides = computed(() => {
   const result = slidesOf(activeFounder.value);
   return result?.ok ? result.data : [];
@@ -191,37 +216,84 @@ function playScore(animate = true) {
 
 function measure() {
   const box = scroller.value;
-  if (box) overflows.value = box.scrollHeight > box.clientHeight + 4;
+  if (box && !props.flow) overflows.value = box.scrollHeight > box.clientHeight + 4;
+}
+
+/** The app's sticky top bar covers this much of the window (AppShell keeps `--bar-height` current). */
+function barHeight(): number {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar-height")) || 0;
+}
+
+/**
+ * Where each section sits relative to the bottom of what you can see: in the window for a
+ * profile in the page's flow, in the profile's own box otherwise.
+ */
+function sectionsBelow(margin: number, selector: string): HTMLElement[] {
+  const box = scroller.value;
+  if (!box) return [];
+  const sections = [...box.querySelectorAll<HTMLElement>(selector)];
+  if (props.flow) return sections.filter((section) => section.getBoundingClientRect().top > window.innerHeight - margin);
+  return sections.filter((section) => section.offsetTop > box.scrollTop + box.clientHeight - margin);
 }
 
 // Sections below the first screen start faded and slide in as they are reached.
 function markSections() {
-  const box = scroller.value;
-  if (!box) return;
+  if (!scroller.value) return;
   measure();
-  for (const section of box.querySelectorAll<HTMLElement>(".sec")) {
-    if (section.offsetTop > box.clientHeight - 40) section.classList.add("pre");
+  for (const section of sectionsBelow(40, ".sec")) section.classList.add("pre");
+}
+function revealSections() {
+  const below = new Set(sectionsBelow(30, ".sec.pre"));
+  for (const section of scroller.value?.querySelectorAll<HTMLElement>(".sec.pre") ?? []) {
+    if (!below.has(section)) section.classList.remove("pre");
   }
 }
 function onScroll() {
-  const box = scroller.value;
-  if (!box) return;
-  const max = box.scrollHeight - box.clientHeight;
-  progress.value = max > 0 ? box.scrollTop / max : 0;
-  compact.value = box.scrollTop > 28;
-  scrolled.value = box.scrollTop > 16;
-  const edge = box.scrollTop + box.clientHeight - 30;
-  for (const section of box.querySelectorAll<HTMLElement>(".sec.pre")) {
-    if (section.offsetTop < edge) section.classList.remove("pre");
+  if (props.flow) {
+    const person = root.value;
+    if (!person) return;
+    // How far the profile has moved up under the top bar, out of how far it can.
+    const bar = barHeight();
+    const rect = person.getBoundingClientRect();
+    const passed = bar - rect.top;
+    const max = rect.height - (window.innerHeight - bar);
+    progress.value = max > 0 ? Math.min(1, Math.max(0, passed / max)) : 0;
+    compact.value = passed > 28;
+    scrolled.value = passed > 16;
+  } else {
+    const box = scroller.value;
+    if (!box) return;
+    const max = box.scrollHeight - box.clientHeight;
+    progress.value = max > 0 ? box.scrollTop / max : 0;
+    compact.value = box.scrollTop > 28;
+    scrolled.value = box.scrollTop > 16;
   }
+  revealSections();
+  onStripScroll();
 }
+
+// A profile in the page's flow follows the window's scrolling, but only while it is the one on show.
+watch(
+  () => props.flow && props.active,
+  (following, _previous, onCleanup) => {
+    if (!following) return;
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    onCleanup(() => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    });
+  },
+  { immediate: true },
+);
 
 let resizeObserver: ResizeObserver | undefined;
 onMounted(async () => {
   await nextTick();
   markSections();
   playScore();
-  if (scroller.value) {
+  if (props.flow) onScroll();
+  if (scroller.value && !props.flow) {
     resizeObserver = new ResizeObserver(measure);
     resizeObserver.observe(scroller.value);
   }
@@ -248,14 +320,14 @@ watch(
   (now, before) => now !== before && playScore(false),
 );
 
-defineExpose({ scroller });
+defineExpose({ scroller, onScroll });
 </script>
 
 <template>
-  <div class="person" :class="{ compact, scrolled }">
-    <span class="progress" :style="{ transform: `scaleX(${progress})` }" aria-hidden="true"></span>
-    <div ref="scroller" class="scroll" @scroll.passive="onScroll">
+  <div ref="root" class="person" :class="{ compact, scrolled, flow }">
+    <div ref="scroller" class="scroll" @scroll.passive="!flow && onScroll()">
       <header class="head">
+        <span class="progress" :style="{ transform: `scaleX(${progress})` }" aria-hidden="true"></span>
         <div class="orb">
           <svg v-if="score !== undefined" viewBox="0 0 112 112" aria-hidden="true">
             <circle class="track" cx="56" cy="56" r="52" />
@@ -282,7 +354,7 @@ defineExpose({ scroller });
         </div>
       </header>
 
-      <div v-if="profile === undefined" class="body" aria-busy="true">
+      <div v-if="profile === undefined" class="body" role="status"><span class="visually-hidden">Loading profile…</span>
         <div class="skeleton" style="height: 150px; border-radius: 18px"></div>
         <div class="skeleton" style="height: 14px; width: 30%"></div>
         <div class="skeleton" style="height: 28px; width: 70%"></div>
@@ -427,7 +499,8 @@ defineExpose({ scroller });
 
         <section v-if="gallery.length" class="sec">
           <h3 class="label">Gallery</h3>
-          <div class="gallery">
+          <div class="gallery-wrap">
+          <div ref="strip" class="gallery" @scroll.passive="onStripScroll">
             <button
               v-for="item in gallery"
               :key="item.photo"
@@ -439,6 +512,13 @@ defineExpose({ scroller });
               <img :src="item.image" :alt="item.caption || `Photo from ${firstName}`" loading="lazy" />
               <span v-if="item.caption" class="shot-caption">{{ item.caption }}</span>
             </button>
+          </div>
+          <button v-if="canBack" type="button" class="strip-step back" aria-label="Previous photos" @click="scrollStrip(-1)">
+            <ChevronLeft :size="18" aria-hidden="true" />
+          </button>
+          <button v-if="canForward" type="button" class="strip-step forward" aria-label="More photos" @click="scrollStrip(1)">
+            <ChevronRight :size="18" aria-hidden="true" />
+          </button>
           </div>
         </section>
 
@@ -480,7 +560,7 @@ defineExpose({ scroller });
         <p v-if="enlarged.caption">{{ enlarged.caption }}</p>
       </dialog>
     </Teleport>
-    <span v-if="cue && p && overflows" class="cue" aria-hidden="true">
+    <span v-if="cue && p && overflows && !flow" class="cue" aria-hidden="true">
       <ArrowDown :size="14" />
       Scroll for more
     </span>
@@ -512,6 +592,17 @@ defineExpose({ scroller });
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+}
+/* In the page's flow the window scrolls, and the header pins just under the app's top bar. */
+.person.flow {
+  height: auto;
+}
+.flow .scroll {
+  flex: none;
+  overflow: visible;
+}
+.flow .head {
+  top: var(--bar-height, 0px);
 }
 .head {
   position: sticky;
@@ -791,7 +882,7 @@ blockquote {
 }
 .link.deck {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   box-shadow: none;
 }
 .link.deck:hover {
@@ -877,7 +968,7 @@ blockquote {
   padding: 7px 14px;
   border-radius: var(--radius-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
@@ -1015,13 +1106,53 @@ blockquote {
   margin: 0;
   line-height: 1.45;
 }
+.gallery-wrap {
+  position: relative;
+}
+/* A sideways strip: each photo snaps into place and the next one peeks in from the right. */
 .gallery {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
   gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+.gallery::-webkit-scrollbar {
+  display: none;
+}
+.strip-step {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--canvas);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.strip-step::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.strip-step.back {
+  left: 8px;
+}
+.strip-step.forward {
+  right: 8px;
 }
 .shot {
   position: relative;
+  flex: 0 0 min(420px, 78%);
+  scroll-snap-align: start;
   padding: 0;
   border: none;
   border-radius: 12px;
@@ -1108,11 +1239,12 @@ blockquote {
   right: 16px;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: none;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.92);
+  color: #000;
   cursor: pointer;
 }
 </style>

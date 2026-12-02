@@ -134,7 +134,7 @@ async function save() {
 }
 .chip-toggle.on {
   border-color: var(--ink);
-  background: #eef1fc;
+  background: var(--tint-cobalt);
   color: var(--ink);
   font-weight: 600;
 }
@@ -171,11 +171,11 @@ async function save() {
   cursor: pointer;
 }
 .cell:hover {
-  background: #f3f0e6;
+  background: var(--tint-paper);
 }
 .cell.on {
   border-color: var(--ink);
-  background: #eef1fc;
+  background: var(--tint-cobalt);
 }
 .thumb {
   width: 52px;

@@ -120,7 +120,7 @@ onUnmounted(() => {
   <div class="auth">
     <section class="art" aria-labelledby="art-title">
       <div class="art-header">
-        <span class="brand"><BrandMark :size="40" /> Startup Matchmaker</span>
+        <span class="brand"><BrandMark :size="40" /> MatchUP</span>
         <Sticker kind="rocket" tone="flame" :size="52" :rotate="14" :delay="0.9" />
       </div>
 
@@ -315,7 +315,7 @@ onUnmounted(() => {
   padding: 6px 12px;
   border-radius: var(--radius-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;

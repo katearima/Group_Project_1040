@@ -77,7 +77,7 @@ defineExpose({ close });
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(20, 18, 15, 0.28);
+  background: var(--scrim);
   animation: fade 0.25s ease both;
 }
 .sheet {

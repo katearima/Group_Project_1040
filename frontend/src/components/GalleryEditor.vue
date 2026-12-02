@@ -168,6 +168,7 @@ async function remove(photoId: string) {
   border: none;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.92);
+  color: #000;
   cursor: pointer;
 }
 .tile.add {
@@ -182,7 +183,7 @@ async function remove(photoId: string) {
   cursor: pointer;
 }
 .tile.add:hover {
-  background: #f3f0e6;
+  background: var(--tint-paper);
 }
 .draft {
   display: flex;

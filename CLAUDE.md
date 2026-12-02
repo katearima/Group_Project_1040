@@ -1,6 +1,7 @@
-# Startup Matching App
+# MatchUP
 
-Matches student founders with student builders. Built on `@mit-sdg/sync-engine` (concept
+MatchUP matches student founders with student builders (the `matchmaker.*` localStorage keys
+keep the old name on purpose, so a rename never signs anyone out). Built on `@mit-sdg/sync-engine` (concept
 design: independent concepts wired together by declarative syncs/endpoints). 6.104 team
 project; product spec in `documentation/concept-design.md`.
 
@@ -46,23 +47,33 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   The look is "Eggshell" (`src/styles/tokens.css`): warm paper surfaces, hairlines, Geist
   300 headlines, Inter body, Geist Mono labels, black pill buttons. Strong color appears only
   in visuals: each person's avatar, stickers (`Sticker.vue`), the sign-in ribbon and marquee.
+  The app is light only. Use tokens, never raw colors, for chrome: `--on-ink` for text on an ink fill,
+  `--state-hover`/`--state-press` for hover and press, `--scrim`, `--bar-glass`, `--raised`.
+  Text tokens meet WCAG AA on canvas, band and plate; small controls get a `--hit` (44 px) tap area.
+  Message drafts are kept per conversation in `sessionStorage` (`matchmaker.draft.<user>.<id>`).
   Avatars (`src/components/Avatar.vue`) draw a professional headshot figure
   (`src/components/Figure.vue`: blazer, collar, eyes, a hairstyle, optional glasses) with the
   face in a palette color, never a skin tone (team decision: avatars must not show race). People
   pick a figure and color (Portraying); until then `defaultPortrait(username)` picks one from a
   hash. An uploaded profile photo (Picturing) wins over both. `src/state/portraits.ts` fetches
   each username's look (figure and photo, one `/avatars/get` read) once per page load; the
-  picker is `src/components/AvatarPicker.vue`, inside the Profile tab's "Profile picture" section
-  (`ProfilePicture.vue`: "Drawn figure" or "Photo", right after Details). The figure catalogue
+  picker is `src/components/AvatarPicker.vue`, on the Profile tab's "Profile picture" subpage
+  (`ProfilePicture.vue`: "Drawn figure" or "Photo"). The figure catalogue
   (`HAIRSTYLES`, `PORTRAIT_FIGURES`), palette and default live in `src/concepts/portraits.ts`,
   imported by both the concept and the frontend (allowed in `frontend/vite.config.ts`
   `server.fs.allow` and `tsconfig.app.json`).
+  The Profile tab is a side menu of subpages at `#/profile/<id>` (`src/views/profile/sections.ts`
+  lists them: overview, basics, skills, interests, picture, about, gallery, pitch for founders,
+  preferences, role unless BOTH, preview); on phones the Overview list is the menu. Basics,
+  Skills & experience and Interests are `ProfileForm.vue` with a `part` prop: it shows only that
+  part but always sends the whole profile to `/profiles/update`, and is keyed by a load counter so
+  unsaved edits never ride along. `missingForPublish` names each item's subpage (`page`).
   The Profile tab also has "About you" (`AboutForm.vue`: pronouns dropdown with a custom
   option, languages, links, up to 3 prompts, up to 3 favorites from the 12 categories in
   `FAVORITES` in `src/concepts/prompts.ts` (shown with icons from `src/state/favorites.ts`;
   display only, never matched on), what I'm looking for including work mode and
   compensation) and "Gallery" (`GalleryEditor.vue`: up to 4 photos at most 1200 px). Founders
-  get a pitch builder in the "Startup pitch" card: the one-liner, pitch slides
+  get a pitch builder on the "Startup pitch" subpage (`ProfilePitch.vue`): the one-liner, pitch slides
   (`PitchSlidesEditor.vue`: up to 6 at most 1600 px), problem/solution/traction/team/roles/deck
   link (`PitchDetailsForm.vue`), and needed skills. Photos are resized in the browser by
   `src/state/images.ts` (profile photo: a 320 px square JPEG).
@@ -79,9 +90,13 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   `src/components/`, and state in `src/state/` (session in `localStorage`, hash navigation,
   polling, toasts, `profiles.ts` caching `/profiles/view` per visit, `chats.ts` finding a
   match's conversation by username). `PersonProfile.vue` is the scrolling profile (shrinking
-  header, progress line, sections that slide in) used by the Discover deck, `ProfileSheet.vue`
-  (someone else's profile, opened from Matches and Messages) and the Profile page's "How
-  others see you" preview. Discover is a deck: drag left or press ←
+  header, progress line, sections that slide in). With `flow` (Discover, the Profile "How others
+  see you" subpage) it lies in the page and the window scrolls, its header pinned under the top
+  bar (`--bar-height`, kept current by `AppShell.vue`); without it (`ProfileSheet.vue`, someone
+  else's profile from Matches and Messages) it scrolls inside its own box. Pinned elements need
+  ancestors without `overflow: hidden` (use `overflow: clip`). Discover shows one person at a
+  time as the whole page (no frame or side rail), with a strip above it (queue size, Up next
+  faces, Waiting on you) and Skip / Show interest in a bar pinned to the bottom: drag left or press ←
   to skip (skips last for the visit; passing from recommendations is deferred), Show interest
   is button-only, and people you showed interest in are hidden through `localStorage` until
   Reactions 4 and 5 exist. Icons come from `lucide-vue-next`. All motion respects

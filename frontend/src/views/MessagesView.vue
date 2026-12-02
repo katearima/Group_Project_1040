@@ -32,7 +32,28 @@ const status = ref<"OPEN" | "CLOSED">("OPEN");
 const loaded = ref(false);
 const error = ref<string | null>(null);
 const threadError = ref<string | null>(null);
-const draft = ref("");
+/**
+ * Unsent text is kept per conversation for this tab, so switching threads, a reload or a failed
+ * send never loses what someone was typing, and one thread's draft never shows up in another.
+ */
+const draftKey = (id: string) => `matchmaker.draft.${state.username}.${id}`;
+function readDraft(id: string | undefined): string {
+  if (!id) return "";
+  try {
+    return sessionStorage.getItem(draftKey(id)) ?? "";
+  } catch {
+    return "";
+  }
+}
+function keepDraft(id: string, text: string) {
+  try {
+    if (text.trim()) sessionStorage.setItem(draftKey(id), text);
+    else sessionStorage.removeItem(draftKey(id));
+  } catch {
+    // Storage can be full or blocked; the draft then lives only in the field.
+  }
+}
+const draft = ref(readDraft(route.value.id));
 const sending = ref(false);
 const log = ref<HTMLElement | null>(null);
 const viewing = ref<string | null>(null);
@@ -95,6 +116,10 @@ async function scrollDown(smooth = false) {
   log.value?.scrollTo({ top: log.value.scrollHeight, behavior: smooth ? "smooth" : "auto" });
 }
 
+watch(draft, (text) => {
+  if (route.value.id) keepDraft(route.value.id, text);
+});
+
 usePolling(async () => {
   await refreshList();
   await refreshThread();
@@ -102,7 +127,8 @@ usePolling(async () => {
 
 watch(
   () => route.value.id,
-  async () => {
+  async (id) => {
+    draft.value = readDraft(id);
     messages.value = [];
     fresh.value = new Set();
     threadLoaded = false;
@@ -114,14 +140,19 @@ watch(
 
 async function send() {
   const id = route.value.id;
-  const content = draft.value.trim();
+  const typed = draft.value;
+  const content = typed.trim();
   if (!id || !content) return;
   sending.value = true;
   threadError.value = null;
   const result = await call("/chats/send", (session) => api.chats.send({ session, conversation: id, content }));
   sending.value = false;
   if (result.ok) {
-    draft.value = "";
+    // Clear only what was sent: anything typed while the request was out stays in the draft.
+    const now = route.value.id === id ? draft.value : readDraft(id);
+    const rest = now.startsWith(typed) ? now.slice(typed.length).trimStart() : now;
+    keepDraft(id, rest);
+    if (route.value.id === id) draft.value = rest;
     await refreshThread();
     await scrollDown(true);
   } else {
@@ -135,12 +166,9 @@ const firstName = (user: string) => nameOf(user).split(/\s+/)[0];
 
 <template>
   <main class="page messages">
-    <header class="page-head" :class="{ 'hide-on-phone': route.id }">
-      <h1>Messages</h1>
-      <p>Conversations with your matches.</p>
-    </header>
+    <h1 class="visually-hidden">Messages</h1>
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <div v-else-if="!loaded" class="skeleton" style="height: 520px; border-radius: 20px" aria-busy="true"></div>
+    <div v-else-if="!loaded" class="skeleton" style="height: 520px; border-radius: 20px" role="status"><span class="visually-hidden">Loading conversations…</span></div>
 
     <div v-else-if="conversations.length === 0" class="empty">
       <EmptyTiles :names="['mo', 'ren', 'zia']" />
@@ -220,23 +248,27 @@ const firstName = (user: string) => nameOf(user).split(/\s+/)[0];
 
 <style scoped>
 .messages {
-  max-width: 1080px;
+  max-width: 1120px;
+}
+/* The chat is the page: no frame around it, and it fills the window under the top bar. */
+.messages:has(.chat) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--bar-height));
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
 }
 .chat {
+  flex: 1;
   display: grid;
-  grid-template-columns: 290px 1fr;
-  height: min(660px, calc(100dvh - 230px));
-  min-height: 460px;
-  border-radius: var(--radius-card);
-  background: var(--canvas);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
+  grid-template-columns: 300px minmax(0, 1fr);
+  min-height: 420px;
 }
 .people {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
   border-right: 1px solid var(--line);
   overflow: auto;
 }
@@ -351,8 +383,8 @@ const firstName = (user: string) => nameOf(user).split(/\s+/)[0];
 .bubble.mine {
   align-self: flex-end;
   border-radius: 20px 20px 6px 20px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--tint-sky);
+  color: var(--ink);
 }
 .bubble.pop {
   animation: pop 0.4s var(--ease-spring) both;
@@ -393,7 +425,7 @@ const firstName = (user: string) => nameOf(user).split(/\s+/)[0];
   border: 0;
   border-radius: 50%;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   cursor: pointer;
   transition:
     transform 0.15s var(--ease-spring),
@@ -415,15 +447,12 @@ const firstName = (user: string) => nameOf(user).split(/\s+/)[0];
 
 /* Phones: the list and the open conversation take turns filling the screen. */
 @media (max-width: 720px) {
-  .hide-on-phone {
-    display: none;
+  .messages:has(.chat) {
+    height: calc(100dvh - var(--bar-height) - var(--bottom-nav-height) - env(safe-area-inset-bottom));
+    padding-bottom: var(--space-2);
   }
   .chat {
     grid-template-columns: 1fr;
-    height: calc(100dvh - 150px - var(--bottom-nav-height));
-  }
-  .chat:not(.thread-open) {
-    height: auto;
     min-height: 0;
   }
   .chat:not(.thread-open) .thread,
@@ -431,6 +460,7 @@ const firstName = (user: string) => nameOf(user).split(/\s+/)[0];
     display: none;
   }
   .people {
+    padding-right: 0;
     border-right: 0;
   }
   .back {

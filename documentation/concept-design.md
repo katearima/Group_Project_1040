@@ -1,4 +1,4 @@
-# Startup Matching App — Concept Design
+# MatchUP — Concept Design
 
 ## 1. ProfileSetting
 

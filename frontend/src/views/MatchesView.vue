@@ -103,7 +103,7 @@ async function unmatch(user: string) {
     </header>
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <div v-else-if="!loaded" class="stack" aria-busy="true">
+    <div v-else-if="!loaded" class="stack" role="status"><span class="visually-hidden">Loading matches…</span>
       <div class="skeleton" style="height: 74px; border-radius: 20px"></div>
       <div class="skeleton" style="height: 74px; border-radius: 20px"></div>
     </div>

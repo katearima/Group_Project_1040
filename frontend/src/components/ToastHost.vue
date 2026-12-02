@@ -7,7 +7,7 @@ const { toasts } = useToast();
 
 <template>
   <TransitionGroup tag="div" name="toast" class="toasts" aria-live="polite">
-    <p v-for="toast in toasts" :key="toast.id" class="toast" :class="toast.kind">
+    <p v-for="toast in toasts" :key="toast.id" class="toast" :class="toast.kind" :role="toast.kind === 'error' ? 'alert' : undefined">
       <CircleAlert v-if="toast.kind === 'error'" :size="18" aria-hidden="true" />
       <CircleCheck v-else :size="18" aria-hidden="true" />
       <span>{{ toast.text }}</span>
@@ -42,7 +42,7 @@ const { toasts } = useToast();
   padding: 11px 18px;
   border-radius: var(--radius-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-weight: 500;
   font-size: var(--text-sm);
   box-shadow: var(--shadow-float);
@@ -60,8 +60,8 @@ const { toasts } = useToast();
 }
 .toast-leave-active {
   transition:
-    opacity 0.25s ease,
-    transform 0.25s ease;
+    opacity var(--dur-exit) var(--ease-exit),
+    transform var(--dur-exit) var(--ease-exit);
 }
 .toast-enter-from {
   opacity: 0;

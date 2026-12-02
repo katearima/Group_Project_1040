@@ -79,7 +79,7 @@ onUnmounted(() => {
   display: grid;
   place-items: center;
   padding: var(--space-8) var(--space-6);
-  background: rgba(20, 18, 15, 0.35);
+  background: var(--scrim);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   animation: fade 0.3s ease both;

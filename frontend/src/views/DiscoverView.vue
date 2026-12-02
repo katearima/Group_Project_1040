@@ -83,9 +83,8 @@ const queue = computed(() => {
 const savedList = computed(() =>
   saved.value.filter((each) => !sent.value.has(each.user) && !matched.value.has(each.user)),
 );
-/** The three cards on the table, top card first. */
-const deck = computed(() => queue.value.slice(0, 3));
-const top = computed(() => deck.value[0] ?? null);
+/** The person on show; the rest of the queue waits in the rail. */
+const top = computed(() => queue.value[0] ?? null);
 const upNext = computed(() => queue.value.slice(1, 5));
 
 // Load the profiles that are on screen, the next few in the deck, and any saved profiles.
@@ -144,7 +143,7 @@ async function publish() {
   if (result.error === "UNAUTHORIZED") return;
   await loadMine();
   show(missing.value.length ? `Before you can publish, add ${listInWords(missing.value)}.` : result.message, "error");
-  go("profile");
+  go("profile", missing.value[0]?.page);
 }
 
 const deckEl = ref<HTMLElement | null>(null);
@@ -152,8 +151,26 @@ const deckEl = ref<HTMLElement | null>(null);
 async function focusTop() {
   await nextTick();
   const user = top.value?.user;
-  if (user) deckEl.value?.querySelector<HTMLElement>(`.deck-card[data-user="${CSS.escape(user)}"]`)?.focus();
+  deckEl.value?.querySelector<HTMLElement>(`.person-card[data-user="${CSS.escape(user ?? "")}"]`)?.focus({ preventScroll: true });
 }
+
+/**
+ * The profile scrolls with the page, so when the next person comes up after you scrolled
+ * down through the last one, bring the page back to where their header starts.
+ */
+const stageEl = ref<HTMLElement | null>(null);
+watch(
+  () => top.value?.user,
+  (user, previous) => {
+    const stage = stageEl.value;
+    if (!user || !previous || !stage) return;
+    const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar-height")) || 0;
+    const target = stage.getBoundingClientRect().top + window.scrollY - bar - 12;
+    if (window.scrollY <= target) return;
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.max(0, target), behavior: smooth ? "smooth" : "auto" });
+  },
+);
 
 function skip(refocus = false) {
   const person = top.value;
@@ -164,8 +181,8 @@ function skip(refocus = false) {
 }
 
 /** ← skips only while the card itself has focus, not one of its buttons. */
-function onCardKey(event: KeyboardEvent, index: number) {
-  if (index !== 0 || event.target !== event.currentTarget) return;
+function onCardKey(event: KeyboardEvent) {
+  if (event.target !== event.currentTarget) return;
   event.preventDefault();
   skip(true);
 }
@@ -262,13 +279,14 @@ async function messageMatch() {
   if (user) await openChatWith(user);
 }
 
-// Dragging the top card left skips; vertical movement is left to the profile's own scrolling.
+// Dragging the card left skips; vertical movement is left to the page's scrolling.
 const drag = ref({ x: 0, active: false });
 let startX = 0;
 let startY = 0;
 let mode: "pending" | "drag" | null = null;
 function onPointerDown(event: PointerEvent) {
-  if ((event.target as HTMLElement).closest("button")) return;
+  // Buttons and the sideways photo strip handle their own drags; only the rest of the card skips.
+  if ((event.target as HTMLElement).closest("button, .gallery")) return;
   startX = event.clientX;
   startY = event.clientY;
   mode = "pending";
@@ -302,13 +320,14 @@ function onPointerUp() {
 const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120)));
 </script>
 
+
 <template>
   <main class="page discover">
     <header class="page-head">
       <div class="page-head-row">
         <div>
           <h1>Discover</h1>
-          <p>One person at a time, best fit first. Scroll a card to read their pitch or what they've built.</p>
+          <p>One person at a time, best fit first. Scroll to read their pitch or what they've built.</p>
         </div>
         <div v-if="loaded && !error && hasPublished" class="subtabs" role="tablist" aria-label="Discover views">
           <button
@@ -335,21 +354,15 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
 
-    <div v-else-if="!loaded" class="layout" aria-busy="true">
-      <div class="stage band">
-        <div class="deck">
-          <div class="deck-card loading surface" data-depth="0">
-            <div class="row" style="gap: 18px; padding: 24px">
-              <div class="skeleton" style="width: 92px; height: 92px; border-radius: 50%"></div>
-              <div style="flex: 1">
-                <div class="skeleton" style="width: 40%; height: 22px; border-radius: 999px"></div>
-                <div class="skeleton" style="width: 70%; height: 30px; margin-top: 10px"></div>
-              </div>
-            </div>
-            <div class="skeleton" style="height: 150px; margin: 0 24px; border-radius: 18px"></div>
-          </div>
+    <div v-else-if="!loaded" class="stage" role="status"><span class="visually-hidden">Loading people…</span>
+      <div class="row" style="gap: 18px; padding: 24px">
+        <div class="skeleton" style="width: 92px; height: 92px; border-radius: 50%"></div>
+        <div style="flex: 1">
+          <div class="skeleton" style="width: 20%; height: 22px; border-radius: 999px"></div>
+          <div class="skeleton" style="width: 45%; height: 30px; margin-top: 10px"></div>
         </div>
       </div>
+      <div class="skeleton" style="height: 150px; margin: 0 24px 24px; border-radius: 18px"></div>
     </div>
 
     <div v-else-if="tab === 'saved'" class="saved-wrap">
@@ -371,7 +384,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
               <small>{{ savedSummary(person.user) || "Saved from Discover" }}</small>
             </span>
           </button>
-          <span class="actions">
+          <span class="row-actions">
             <button
               class="btn quiet small"
               type="button"
@@ -405,7 +418,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
       <template v-else-if="hasPublished === false && missing.length">
         <strong>Finish your profile to get recommendations</strong>
         <p>Before you can publish, add {{ listInWords(missing) }}.</p>
-        <button class="btn" type="button" @click="go('profile')">Finish your profile</button>
+        <button class="btn" type="button" @click="go('profile', missing[0]?.page)">Finish your profile</button>
       </template>
       <template v-else-if="hasPublished === false">
         <strong>Publish your profile to get recommendations</strong>
@@ -419,90 +432,74 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
           <button v-if="savedList.length > 0" class="btn" type="button" @click="tab = 'saved'">
             Review saved ({{ savedList.length }})
           </button>
-          <button class="btn quiet" type="button" @click="go('profile')">Adjust preferences</button>
+          <button class="btn quiet" type="button" @click="go('profile', 'preferences')">Adjust preferences</button>
         </div>
       </template>
     </div>
 
-    <div v-else class="layout">
-      <section class="stage band" aria-label="Recommended people">
-        <div ref="deckEl" class="deck" :data-leave="leaving">
-          <TransitionGroup name="deal">
-            <article
-              v-for="(person, index) in deck"
+    <div v-else class="main">
+      <div class="strip">
+        <span class="mono queue">{{ queue.length }} {{ queue.length === 1 ? "person" : "people" }} in your queue</span>
+        <span v-if="upNext.length" class="up-next">
+          <span class="mono">Up next</span>
+          <span class="faces">
+            <Avatar
+              v-for="person in upNext"
               :key="person.user"
-              class="deck-card surface"
-              :data-user="person.user"
-              :data-depth="index"
-              :class="{ dragging: index === 0 && drag.active }"
-              :style="index === 0 && drag.x ? { transform: `translateX(${drag.x}px) rotate(${drag.x / 24}deg)` } : undefined"
-              :tabindex="index === 0 ? 0 : -1"
-              :aria-hidden="index === 0 ? undefined : 'true'"
-              :inert="index !== 0"
-              :aria-label="index === 0 ? `${nameOf(person.user)}, ${percent(person.score)} percent fit. Press the left arrow to skip.` : undefined"
-              @keydown.left="onCardKey($event, index)"
-              @pointerdown="index === 0 && onPointerDown($event)"
-              @pointermove="index === 0 && onPointerMove($event)"
+              :username="person.user"
+              :size="28"
+              :title="`${nameOf(person.user)}, ${percent(person.score)}% fit`"
+            />
+          </span>
+        </span>
+        <button v-if="interestedInMe.size > 0" type="button" class="waiting" @click="go('matches')">
+          <Heart :size="15" aria-hidden="true" />
+          {{ interestedInMe.size }} {{ interestedInMe.size === 1 ? "person is" : "people are" }} waiting on you
+          <span class="waiting-cta">Review</span>
+        </button>
+        <span class="mono keys">Drag left or press ← to skip</span>
+      </div>
+
+      <section ref="stageEl" class="stage" aria-label="Recommended person">
+        <div ref="deckEl" class="deck" :data-leave="leaving">
+          <Transition name="deal">
+            <article
+              :key="top.user"
+              class="person-card"
+              :data-user="top.user"
+              :class="{ dragging: drag.active }"
+              :style="drag.x ? { transform: `translateX(${drag.x}px) rotate(${drag.x / 60}deg)` } : undefined"
+              tabindex="0"
+              :aria-label="`${nameOf(top.user)}, ${percent(top.score)} percent fit. Press the left arrow to skip.`"
+              @keydown.left="onCardKey"
+              @pointerdown="onPointerDown"
+              @pointermove="onPointerMove"
               @pointerup="onPointerUp"
               @pointercancel="onPointerUp"
             >
-              <span v-if="index === 0" class="drag-hint" :style="{ opacity: hintOpacity }" aria-hidden="true">Skip</span>
+              <span class="drag-hint" :style="{ opacity: hintOpacity }" aria-hidden="true">Skip</span>
               <PersonProfile
-                :user="person.user"
-                :profile="profileOf(person.user)"
-                :score="person.score"
-                :interested="interestedInMe.has(person.user)"
-                :active="index === 0"
-                :live="index === 0"
-                :cue="index === 0"
-                class="card-profile"
+                :user="top.user"
+                :profile="profileOf(top.user)"
+                :score="top.score"
+                :interested="interestedInMe.has(top.user)"
+                flow
               />
-              <footer class="card-foot">
-                <button class="btn quiet large" type="button" :disabled="working || index !== 0" @click="skip()">
-                  <X :size="18" aria-hidden="true" /> Skip
-                </button>
-                <button
-                  class="btn quiet large save-btn"
-                  type="button"
-                  :disabled="working || index !== 0"
-                  title="Save for later"
-                  @click="saveForLater()"
-                >
-                  <Bookmark :size="18" aria-hidden="true" /> <span class="save-label">Save</span>
-                </button>
-                <button class="btn large" type="button" :disabled="working || index !== 0" @click="interested()">
-                  <Heart :size="18" aria-hidden="true" /> {{ working && index === 0 ? "Sending…" : "Show interest" }}
-                </button>
-              </footer>
             </article>
-          </TransitionGroup>
+          </Transition>
         </div>
-        <p class="deck-foot">
-          <span class="mono">{{ queue.length }} {{ queue.length === 1 ? "person" : "people" }} in your queue</span>
-          <span class="mono keys">Drag left or press ← to skip</span>
-        </p>
+        <footer class="actions">
+          <button class="btn quiet large" type="button" :disabled="working" @click="skip()">
+            <X :size="18" aria-hidden="true" /> Skip
+          </button>
+          <button class="btn quiet large" type="button" :disabled="working" title="Save for later" @click="saveForLater()">
+            <Bookmark :size="18" aria-hidden="true" /> <span class="save-label">Save</span>
+          </button>
+          <button class="btn large" type="button" :disabled="working" @click="interested()">
+            <Heart :size="18" aria-hidden="true" /> {{ working ? "Sending…" : "Show interest" }}
+          </button>
+        </footer>
       </section>
-
-      <aside class="rail">
-        <button v-if="interestedInMe.size > 0" type="button" class="waiting rise" style="--i: 0" @click="go('matches')">
-          <Sticker kind="heart" tone="flame" :size="42" :rotate="12" :delay="0.5" style="right: 16px; top: 14px" />
-          <span class="label">Waiting on you</span>
-          <span class="big">{{ interestedInMe.size }}</span>
-          <span class="waiting-text">{{ interestedInMe.size === 1 ? "person is" : "people are" }} interested in you. Say yes back to match.</span>
-          <span class="waiting-cta">Review in Matches</span>
-        </button>
-        <div v-if="upNext.length" class="next card rise" style="--i: 1">
-          <h2 class="label">Up next</h2>
-          <ul>
-            <li v-for="person in upNext" :key="person.user">
-              <Avatar :username="person.user" :size="32" />
-              <span class="next-name">{{ nameOf(person.user) }}</span>
-              <span class="mono pct">{{ percent(person.score) }}%</span>
-              <span class="bar" aria-hidden="true"><i :style="{ width: `${percent(person.score)}%` }"></i></span>
-            </li>
-          </ul>
-        </div>
-      </aside>
     </div>
 
     <ProfileSheet
@@ -632,75 +629,89 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.actions {
+.row-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: var(--space-5);
-  align-items: start;
+/* Above the profile: the queue, who's next and who's waiting on you, in one quiet line. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
 }
+.up-next {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.faces {
+  display: inline-flex;
+}
+.faces > * + * {
+  margin-left: -8px;
+}
+.faces > * {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--canvas);
+}
+.waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--band);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: background var(--dur-fast) ease;
+}
+.waiting:hover {
+  background: var(--plate);
+}
+.waiting-cta {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.keys {
+  margin-left: auto;
+}
+/* The profile is the page: no frame around it, and the window does the scrolling. */
 .stage {
-  padding: var(--space-6) var(--space-6) var(--space-4);
-  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* Line the profile's own padding up with the page title. */
+  margin: 0 calc(-1 * var(--space-6));
 }
 .deck {
   position: relative;
-  height: min(600px, max(470px, calc(100dvh - 240px)));
-  max-width: 580px;
-  margin: 0 auto;
 }
-.deck-card {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: calc(100% - 28px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+.person-card {
+  position: relative;
+  background: var(--canvas);
   touch-action: pan-y;
   user-select: none;
   transform-origin: 50% 100%;
   transition:
     transform 0.5s var(--ease-spring),
-    opacity 0.35s var(--ease-out),
-    box-shadow 0.3s;
+    opacity 0.35s var(--ease-out);
 }
-.deck-card[data-depth="0"] {
-  z-index: 3;
+.person-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-card);
 }
-.deck-card[data-depth="1"] {
-  z-index: 2;
-  transform: translateY(14px) scale(0.955);
-}
-.deck-card[data-depth="2"] {
-  z-index: 1;
-  transform: translateY(28px) scale(0.91);
-  opacity: 0.6;
-}
-.deck-card[data-depth="1"] > *,
-.deck-card[data-depth="2"] > * {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-.deck-card.dragging {
+.person-card.dragging {
   transition: none;
-  box-shadow: var(--shadow-lift);
-}
-.card-profile {
-  flex: 1;
-  min-height: 0;
-}
-.card-foot {
-  flex: none;
-  display: grid;
-  grid-template-columns: auto auto 1fr;
-  gap: 10px;
-  padding: 14px 20px 18px;
-  border-top: 1px solid var(--line);
-  background: var(--canvas);
 }
 .drag-hint {
   position: absolute;
@@ -710,21 +721,28 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   padding: 5px 12px;
   border-radius: var(--radius-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-size: 12px;
   font-weight: 600;
   pointer-events: none;
 }
-.deck-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  max-width: 580px;
-  margin: var(--space-1) auto 0;
-  color: var(--muted);
+/* Skip and Show interest stay at the bottom of the window while you read. */
+.actions {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr auto 1.5fr;
+  gap: 10px;
+  width: min(640px, calc(100% - 2 * var(--space-6)));
+  margin: 0 auto;
+  padding: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  box-shadow: var(--shadow-float);
 }
 
-/* New cards are dealt in from behind; the top card leaves the way you sent it. */
+/* The next profile rises in; the one you decided on leaves the way you sent it, without taking up room. */
 .deal-enter-active {
   transition:
     opacity 0.45s var(--ease-out),
@@ -732,11 +750,15 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 }
 .deal-enter-from {
   opacity: 0;
-  transform: translateY(44px) scale(0.86);
+  transform: translateY(24px);
 }
 .deal-leave-active {
-  z-index: 4 !important;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
   pointer-events: none;
+  /* Only the keyframes below time the exit, so the card is gone as soon as it has flown. */
+  transition: none;
 }
 .deck[data-leave="skip"] .deal-leave-active {
   animation: fly-left 0.38s cubic-bezier(0.4, 0, 0.6, 1) forwards;
@@ -746,107 +768,14 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 }
 @keyframes fly-left {
   to {
-    transform: translateX(-140%) rotate(-16deg);
+    transform: translateX(-120%) rotate(-8deg);
     opacity: 0;
   }
 }
 @keyframes lift-away {
   to {
-    transform: translateY(-40px) scale(0.96);
+    transform: translateY(-40px);
     opacity: 0;
-  }
-}
-
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.waiting {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: var(--space-5);
-  border: 0;
-  border-radius: var(--radius-card);
-  background: var(--band);
-  text-align: left;
-  color: var(--ink);
-  cursor: pointer;
-  transition: background var(--dur-fast) ease;
-}
-.waiting:hover {
-  background: var(--plate);
-}
-.big {
-  font-family: var(--font-display);
-  font-weight: 300;
-  font-size: 3.5rem;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-.waiting-text {
-  margin-top: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.waiting-cta {
-  margin-top: var(--space-3);
-  font-weight: 500;
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.next {
-  padding: var(--space-5);
-}
-.next ul {
-  list-style: none;
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.next li {
-  display: grid;
-  grid-template-columns: 32px 1fr auto;
-  gap: 10px;
-  align-items: center;
-}
-.next-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-  color: var(--ink);
-  font-size: var(--text-sm);
-}
-.pct {
-  color: var(--muted);
-}
-.bar {
-  grid-column: 2 / 4;
-  height: 3px;
-  margin-top: -8px;
-  border-radius: 3px;
-  background: var(--line);
-  overflow: hidden;
-}
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--ink);
-  transform-origin: left;
-  animation: grow 0.9s var(--ease-out) 0.2s both;
-}
-@keyframes grow {
-  from {
-    transform: scaleX(0);
   }
 }
 .empty {
@@ -854,51 +783,32 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   justify-content: center;
 }
 
-@media (max-width: 960px) {
-  .layout {
-    grid-template-columns: 1fr;
+@media (max-width: 720px) {
+  .stage {
+    margin: 0 calc(-1 * var(--space-4));
   }
-  .rail {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  /* Clear the floating tab bar at the bottom. */
+  .actions {
+    bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 6px);
+    width: calc(100% - 2 * var(--space-4));
   }
 }
 @media (max-width: 600px) {
-  .stage {
-    padding: 10px 10px 6px;
-    margin: 0 -10px;
-  }
   .page-head p {
     display: none;
   }
-  .deck {
-    height: max(440px, min(590px, calc(100dvh - 268px)));
+  .actions {
+    grid-template-columns: 1fr auto 1.4fr;
+    padding: 8px;
   }
-  .deck-card {
-    height: calc(100% - 28px);
-  }
-  .deck-foot {
-    margin-top: 0;
-  }
-  .card-foot {
-    grid-template-columns: auto auto 1fr;
-    padding: 12px 14px 14px;
-  }
-  .card-foot .btn {
+  .actions .btn {
     padding: 0 12px;
   }
   .save-label {
     display: none;
   }
-  .actions {
-    width: 100%;
-    padding-left: 58px;
-  }
-  .keys {
-    display: none;
-  }
 }
-@media (hover: none) {
+@media (max-width: 600px), (hover: none) {
   .keys {
     display: none;
   }

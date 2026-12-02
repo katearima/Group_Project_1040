@@ -29,6 +29,19 @@ onMounted(async () => {
   if (!mine.ok && mine.error === "NOT_FOUND") go("profile");
 });
 
+// Pages pin things just under the sticky top bar, so its height is kept in `--bar-height`.
+const bar = ref<HTMLElement | null>(null);
+let barObserver: ResizeObserver | undefined;
+onMounted(() => {
+  if (!bar.value) return;
+  barObserver = new ResizeObserver(() => {
+    const height = bar.value?.offsetHeight ?? 0;
+    document.documentElement.style.setProperty("--bar-height", `${height}px`);
+  });
+  barObserver.observe(bar.value);
+});
+onUnmounted(() => barObserver?.disconnect());
+
 // The active tab sits on a pill that slides between tabs.
 const nav = ref<HTMLElement | null>(null);
 const pill = ref({ x: 0, y: 0, w: 0, h: 0, ready: false });
@@ -57,10 +70,10 @@ watch(
 </script>
 
 <template>
-  <header class="bar">
-    <button type="button" class="brand" aria-label="Startup Matchmaker" @click="go('discover')">
+  <header ref="bar" class="bar">
+    <button type="button" class="brand" aria-label="MatchUP" @click="go('discover')">
       <BrandMark />
-      <span>Startup Matchmaker</span>
+      <span>MatchUP</span>
     </button>
     <nav ref="nav" aria-label="Main" class="tabs">
       <span
@@ -112,7 +125,7 @@ watch(
   align-items: center;
   gap: var(--space-3);
   padding: 12px var(--space-6);
-  background: rgba(253, 252, 252, 0.86);
+  background: var(--bar-glass);
   backdrop-filter: saturate(1.3) blur(14px);
   -webkit-backdrop-filter: saturate(1.3) blur(14px);
   border-bottom: 1px solid var(--line);
@@ -207,8 +220,8 @@ watch(
 /* Page changes: the old page fades up and out, the new one rises in. */
 .view-enter-active {
   transition:
-    opacity 0.38s var(--ease-out),
-    transform 0.38s var(--ease-out);
+    opacity 0.38s var(--ease-enter),
+    transform 0.38s var(--ease-enter);
 }
 .view-leave-active {
   transition:

@@ -90,8 +90,18 @@ async function signIn(username: string, password: string): Promise<string | null
   return null;
 }
 
+/** Unsent message drafts (MessagesView keeps them as `matchmaker.draft.<user>.<id>`). */
+function forgetDrafts() {
+  try {
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith("matchmaker.draft.")) sessionStorage.removeItem(key);
+  } catch {
+    // Storage can be blocked; then nothing was kept.
+  }
+}
+
 async function signOut() {
   const session = state.session;
+  forgetDrafts();
   end(null);
   if (session) await api.accounts["sign-out"]({ session });
 }

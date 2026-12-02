@@ -11,7 +11,7 @@
   border: 1px solid var(--ink);
   border-radius: var(--radius-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-weight: 500;
   font-size: var(--text-sm);
   white-space: nowrap;
@@ -26,8 +26,8 @@
   flex: none;
 }
 .btn:hover:not(:disabled) {
-  background: #2b2926;
-  border-color: #2b2926;
+  background: var(--ink-hover);
+  border-color: var(--ink-hover);
 }
 .btn:active:not(:disabled) {
   transform: scale(0.97);
@@ -42,8 +42,12 @@
   color: var(--ink);
 }
 .btn.quiet:hover:not(:disabled) {
-  background: var(--band);
+  background: var(--canvas) linear-gradient(var(--state-hover), var(--state-hover));
   border-color: var(--line-strong);
+}
+.btn.quiet:active:not(:disabled),
+.btn.ghost:active:not(:disabled) {
+  background-image: linear-gradient(var(--state-press), var(--state-press));
 }
 .btn.ghost {
   background: transparent;
@@ -51,7 +55,7 @@
   color: var(--text);
 }
 .btn.ghost:hover:not(:disabled) {
-  background: var(--band);
+  background-color: var(--state-hover);
   border-color: transparent;
 }
 .btn.danger {
@@ -64,9 +68,20 @@
   border-color: var(--danger-tint);
 }
 .btn.small {
+  position: relative;
   min-height: 34px;
   padding: 0 14px;
   font-size: var(--text-xs);
+}
+/* Small controls keep their drawn size but answer taps across a full --hit square. */
+.btn.small::after,
+.icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, var(--hit));
+  height: max(100%, var(--hit));
+  transform: translate(-50%, -50%);
 }
 .btn.large {
   min-height: 50px;
@@ -93,14 +108,28 @@
     border-color var(--dur-fast) ease;
 }
 .icon-btn:hover:not(:disabled) {
-  background: var(--band);
+  background: var(--canvas) linear-gradient(var(--state-hover), var(--state-hover));
+}
+.icon-btn:active:not(:disabled) {
+  background-image: linear-gradient(var(--state-press), var(--state-press));
+}
+.icon-btn.bare:hover:not(:disabled) {
+  background-color: var(--state-hover);
+  background-image: none;
+}
+.icon-btn.bare:active:not(:disabled) {
+  background-image: linear-gradient(var(--state-press), var(--state-press));
+}
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .icon-btn.bare {
   border-color: transparent;
 }
 
 :focus-visible {
-  outline: 2px solid var(--spark-cobalt);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -118,7 +147,7 @@
 /* ---------- Surfaces ---------- */
 /* An elevated object: the one thing on the page that sits above the paper. */
 .surface {
-  background: var(--canvas);
+  background: var(--raised);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
@@ -245,7 +274,11 @@ textarea:focus,
 select:focus {
   outline: none;
   border-color: var(--ink);
-  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 0 0 4px var(--state-press);
+}
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 .grid2 {
   display: grid;
@@ -313,6 +346,7 @@ select:focus {
   background: var(--plate);
 }
 .tag button {
+  position: relative;
   border: 0;
   background: none;
   padding: 0 0 0 2px;
@@ -320,6 +354,11 @@ select:focus {
   color: var(--muted);
   display: inline-grid;
   place-items: center;
+}
+.tag button::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 .tag button:hover {
   color: var(--ink);
@@ -332,7 +371,7 @@ select:focus {
   padding: 0 6px;
   border-radius: var(--radius-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-family: var(--font-mono);
   font-size: 11px;
 }
@@ -382,7 +421,7 @@ select:focus {
   margin-top: var(--space-2);
 }
 .skeleton {
-  background: linear-gradient(90deg, var(--band) 0%, #fbfaf9 45%, var(--band) 90%);
+  background: linear-gradient(90deg, var(--band) 0%, var(--plate) 45%, var(--band) 90%);
   background-size: 200% 100%;
   animation: shimmer 1.2s linear infinite;
   border-radius: var(--radius-sm);

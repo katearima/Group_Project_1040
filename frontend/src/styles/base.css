@@ -56,7 +56,7 @@ select {
 
 ::selection {
   background: var(--spark-sun);
-  color: var(--ink);
+  color: #000;
 }
 
 .muted {

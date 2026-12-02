@@ -23,10 +23,17 @@ export interface ProfileData {
   availability: number;
 }
 
-const props = defineProps<{ initial: ProfileData | null }>();
+/**
+ * Which fields to show. The Profile page edits one part per subpage, but every save still sends
+ * the whole profile (`/profiles/update` takes all fields), filled from `initial` for the rest.
+ */
+export type ProfilePart = "all" | "basics" | "skills" | "interests";
+
+const props = withDefaults(defineProps<{ initial: ProfileData | null; part?: ProfilePart }>(), { part: "all" });
 const emit = defineEmits<{ saved: [] }>();
 
 const creating = props.initial === null;
+const shows = (part: Exclude<ProfilePart, "all">) => props.part === "all" || props.part === part;
 
 const ROLES = [
   { value: "BUILDER", label: "Builder", note: "Looking for a startup to join", icon: Hammer },
@@ -56,7 +63,7 @@ const form = reactive<ProfileData>(
  * Where you usually work from. It starts as your university's campus and follows the University
  * field until you pick a place yourself; a saved profile keeps its place.
  */
-const followsUniversity = ref(creating || !props.initial?.location.trim());
+const followsUniversity = ref((creating || !props.initial?.location.trim()) && shows("basics"));
 const located = computed<Located>({
   get: () => ({ location: form.location, latitude: form.latitude, longitude: form.longitude }),
   set: (place) => {
@@ -113,7 +120,7 @@ async function save() {
       <span class="hint">You can't change this later.</span>
     </fieldset>
 
-    <div class="grid2">
+    <div v-if="shows('basics')" class="grid2">
       <div class="field">
         <label for="pf-name">Name</label>
         <input id="pf-name" v-model="form.name" type="text" required />
@@ -132,16 +139,16 @@ async function save() {
       </div>
     </div>
 
-    <SkillPicker id="pf-skills" v-model="form.skills" kind="skills" label="Skills" :max="MAX_SKILLS" hint="Pick from the list. If yours isn't there, type it and choose “Add”." />
-    <SkillPicker id="pf-interests" v-model="form.interests" kind="interests" label="Interests" :max="MAX_INTERESTS" hint="Industries or problems you care about." />
+    <SkillPicker v-if="shows('skills')" id="pf-skills" v-model="form.skills" kind="skills" label="Skills" :max="MAX_SKILLS" hint="Pick from the list. If yours isn't there, type it and choose “Add”." />
+    <SkillPicker v-if="shows('interests')" id="pf-interests" v-model="form.interests" kind="interests" label="Interests" :max="MAX_INTERESTS" hint="Industries or problems you care about." />
 
-    <div class="field">
+    <div v-if="shows('skills')" class="field">
       <label for="pf-exp">Experience and projects</label>
       <textarea id="pf-exp" v-model="form.experience" placeholder="Dorm energy dashboard: live power use for 12 dorms&#10;TA for a web programming class"></textarea>
       <span class="hint">One item per line. Each line shows as its own entry on your profile, so list what you've built or worked on.</span>
     </div>
 
-    <div class="grid2">
+    <div v-if="shows('basics')" class="grid2">
       <PlacePicker
         id="pf-place"
         v-model="located"
@@ -217,7 +224,7 @@ async function save() {
   transform: translateY(-2px);
 }
 .role-card:has(input:focus-visible) {
-  outline: 2px solid var(--spark-cobalt);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .role-name {
