@@ -57,12 +57,21 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   (`HAIRSTYLES`, `PORTRAIT_FIGURES`), palette and default live in `src/concepts/portraits.ts`,
   imported by both the concept and the frontend (allowed in `frontend/vite.config.ts`
   `server.fs.allow` and `tsconfig.app.json`).
-  The Profile tab also has "About you" (`AboutForm.vue`: pronouns, languages, links, up to 3
-  prompts, what I'm looking for) and "Gallery" (`GalleryEditor.vue`: up to 4 photos at most
-  1200 px). Photos are resized in the browser by `src/state/images.ts` (profile photo: a 320 px
-  square JPEG).
-  `PersonProfile.vue` loads the active profile's introduction first and fetches gallery photos
-  near their position in the scroll area. The Profile tab loads the owner's data from the
+  The Profile tab also has "About you" (`AboutForm.vue`: pronouns dropdown with a custom
+  option, languages, links, up to 3 prompts, what I'm looking for including work mode and
+  compensation) and "Gallery" (`GalleryEditor.vue`: up to 4 photos at most 1200 px). Founders
+  get a pitch builder in the "Startup pitch" card: the one-liner, pitch slides
+  (`PitchSlidesEditor.vue`: up to 6 at most 1600 px), problem/solution/traction/team/roles/deck
+  link (`PitchDetailsForm.vue`), and needed skills. Photos are resized in the browser by
+  `src/state/images.ts` (profile photo: a 320 px square JPEG).
+  Skills, interests, needed skills and preferred skills/interests are picked from the catalogue
+  in `src/concepts/skills.ts` (`SkillPicker.vue`: type-to-filter by word prefix and alias,
+  grouped list, custom entries allowed). Hours are chosen as ranges (`HOURS`); a profile stores
+  the range's middle value and a preference its lower bound, and `hoursRange` labels any stored
+  number. `src/concepts/reasons.ts` builds the "Why you match" chips on profile cards from
+  public fields only.
+  `PersonProfile.vue` loads the active profile's introduction (and a founder's pitch slides)
+  first and fetches gallery photos near their position in the scroll area. The Profile tab loads the owner's data from the
   `mine` endpoints. `copyIntroduction` uses JSON to copy Vue's reactive form values.
   Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile), shared pieces in
   `src/components/`, and state in `src/state/` (session in `localStorage`, hash navigation,
@@ -78,13 +87,15 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   sentence. There is no router dependency; lists refresh by polling.
 - `scripts/seed.ts`: seeds 25 fictional students (8 founders, 13 builders, 4 both) through the
   public API, so recommendations, portraits and introductions come from the real reactions.
-  Usernames are first name plus last initial (`lena_o`); no photos and no links. Targets
+  Usernames are first name plus last initial (`lena_o`); skills and interests use catalogue
+  names, hours use range values, and founders get needed skills and pitch details; no photos
+  and no links (deck links included). Targets
   `SEED_URL` (default `http://localhost:8080`, or the deployed URL); every account gets
   `SEED_PASSWORD`. Re-running signs in and updates instead of duplicating, and it waits out the
   rate limit (one 60 s pause for a full run).
 - `.sync-engine/work/<slug>/`: sync-engine skill work items (brief, prompts, run records).
 
-## Status (as of 2026-11-23)
+## Status (as of 2026-12-02)
 
 Implemented: MutualMatching, Notifying, Authenticating, Sessioning, ProfileSetting,
 Recommending, Chatting, Portraying, Picturing, Introducing. Endpoints:
@@ -94,7 +105,8 @@ Recommending, Chatting, Portraying, Picturing, Introducing. Endpoints:
   `/matching/interested-in-you`, `/matching/matches`
 - `/notifications/list`, `/notifications/unread`, `/notifications/mark-read`,
   `/notifications/dismiss`
-- `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/become-both`, `/profiles/publish`,
+- `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/set-needed-skills`
+  (founders only), `/profiles/become-both`, `/profiles/publish`,
   `/profiles/mine`, `/profiles/view` (another person's visible profile, with the location name
   but never coordinates; hidden and missing both answer `NO_PROFILE`)
 - `/recommendations/set-preferences`, `/recommendations/preferences`, `/recommendations/feed`
@@ -102,8 +114,10 @@ Recommending, Chatting, Portraying, Picturing, Introducing. Endpoints:
 - `/avatars/set`, `/avatars/get` (figure and, when uploaded, the profile photo as `image`)
 - `/photos/set-profile`, `/photos/remove-profile`, `/photos/profile`, `/photos/add`,
   `/photos/remove`, `/photos/my-gallery`, `/photos/gallery` (others' only while their profile
-  is visible)
-- `/about/set`, `/about/mine`, `/about/view` (others' only while their profile is visible)
+  is visible), `/photos/add-slide` (founders only), `/photos/remove-slide`,
+  `/photos/my-slides`, `/photos/slides` (same visibility rule as the gallery)
+- `/about/set`, `/about/set-pitch` (founders only), `/about/mine`, `/about/view` (others' only
+  while their profile is visible)
 
 Names: other people only ever receive `shortName(name)` ("Lena O.", `src/concepts/names.ts`)
 through ProfileSetting `_getProfile`'s `displayName`; only `/profiles/mine` has the full name.
@@ -114,7 +128,11 @@ Reactions 1 and 2 (create/update recommendations) are internal reactions in the
 endpoints answer after the flow settles (`.afterFlowSettles()`), because an endpoint-owned
 fan-out never answers when the candidate read is empty. Becoming BOTH (`becomeBoth`, the only
 role change: FOUNDER or BUILDER to BOTH, never back; a builder supplies a pitch in the same
-step) triggers the same refresh. Profiles carry an
+step) triggers the same refresh, and so does setting needed skills. The score is a weighted
+sum (`WEIGHTS` in `src/concepts/Recommending.ts`: skills 0.45, interests 0.20, availability
+0.15, proximity 0.10, university 0.10); skills compare each side's needed and preferred skills
+with the other's skills through `SKILLS.coverage` (related skills in the same catalogue group
+earn half credit). Profiles carry an
 `availability` (hours/week) field. Roles are *compatible* unless both are BUILDER: founders also meet other
 founders (co-founders), BOTH meets everyone (`compatible` in `src/concepts/ProfileSetting.ts`).
 Startup backfills missing founder recommendations from saved profiles and decisions, and

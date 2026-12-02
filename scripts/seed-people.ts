@@ -20,6 +20,10 @@ export interface SeedPerson {
   availability: number;
   /** Required for FOUNDER and BOTH. */
   pitch?: string;
+  /** Founders only: the skills their team needs. */
+  neededSkills?: string[];
+  /** Founders only. No deck links: invented URLs could point at real sites. */
+  pitchDetails?: { problem: string; solution: string; traction: string; teamSize: number; rolesOpen: string[] };
   /** A figure and color from `src/concepts/portraits.ts`; without one the default figure shows. */
   avatar?: { figure: string; color: string };
 }
@@ -32,6 +36,8 @@ export interface SeedAbout {
   commitment: "NONE" | "SIDE_PROJECT" | "PART_TIME" | "FULL_TIME";
   start: "NONE" | "NOW" | "THIS_SEMESTER" | "NEXT_SEMESTER" | "SUMMER";
   stage: "NONE" | "IDEA" | "PROTOTYPE" | "LAUNCHED";
+  workMode?: "NONE" | "IN_PERSON" | "HYBRID" | "REMOTE";
+  compensation?: "NONE" | "EQUITY" | "PAID" | "UNPAID" | "CREDIT" | "OPEN";
 }
 
 const about = (
@@ -105,6 +111,21 @@ export const ABOUT: Record<string, SeedAbout> = {
     ["ideal-teammate", "Someone who builds with care, because the people using this are struggling."]),
 };
 
+/** How and for what each person wants to work, added to their introduction. */
+const WORK_STYLE: Record<string, [NonNullable<SeedAbout["workMode"]>, NonNullable<SeedAbout["compensation"]>]> = {
+  lena_o: ["HYBRID", "EQUITY"], jonah_a: ["REMOTE", "EQUITY"], sofia_m: ["IN_PERSON", "OPEN"], omar_h: ["IN_PERSON", "PAID"],
+  grace_l: ["HYBRID", "CREDIT"], daniel_c: ["IN_PERSON", "CREDIT"], amara_n: ["REMOTE", "EQUITY"], lucas_b: ["HYBRID", "UNPAID"],
+  kai_t: ["HYBRID", "EQUITY"], noor_r: ["IN_PERSON", "OPEN"], ethan_b: ["REMOTE", "PAID"], maria_r: ["HYBRID", "CREDIT"],
+  sam_o: ["REMOTE", "UNPAID"], hana_k: ["HYBRID", "OPEN"], arjun_m: ["IN_PERSON", "EQUITY"], zoe_w: ["REMOTE", "PAID"],
+  diego_a: ["IN_PERSON", "OPEN"], fatima_z: ["HYBRID", "PAID"], ben_c: ["REMOTE", "CREDIT"], isla_m: ["IN_PERSON", "CREDIT"],
+  yusuf_d: ["REMOTE", "EQUITY"], priya_i: ["HYBRID", "EQUITY"], mateo_s: ["REMOTE", "OPEN"], elena_p: ["HYBRID", "EQUITY"],
+  ruth_m: ["IN_PERSON", "UNPAID"],
+};
+for (const [username, [workMode, compensation]] of Object.entries(WORK_STYLE)) {
+  const intro = ABOUT[username];
+  if (intro) Object.assign(intro, { workMode, compensation });
+}
+
 type Campus = "MIT" | "Harvard" | "Northeastern" | "BU" | "Tufts" | "Wellesley";
 
 /** Same places the profile form offers. */
@@ -134,166 +155,250 @@ export const PEOPLE: readonly SeedPerson[] = [
   // Founders
   person("MIT", {
     username: "lena_o", name: "Lena Ortiz", role: "FOUNDER", major: "Mechanical Engineering", graduationYear: 2027,
-    skills: ["hardware", "product design", "operations"], interests: ["climate", "energy", "hardware"],
+    skills: ["Hardware prototyping", "Product design", "Operations"], interests: ["Climate", "Agriculture", "Hardware"],
     experience: "Built a solar-powered water sensor for a D-Lab project; interned at a battery startup.",
-    availability: 15, pitch: "Cheap soil-moisture sensors that tell small farms exactly when to water. Looking for someone strong in embedded systems.",
+    availability: 13, pitch: "Cheap soil-moisture sensors that tell small farms exactly when to water. Looking for someone strong in embedded systems.",
     avatar: { figure: "ponytail", color: "#e8552e" },
+    neededSkills: ["Embedded systems", "PCB design", "Mobile development"],
+    pitchDetails: {
+      problem: "Small farms over-water by up to 30% because soil moisture is expensive to measure, so they guess.",
+      solution: "A $20 probe that reads soil moisture every hour and texts the farmer when a field actually needs water.",
+      traction: "Working prototype from a D-Lab project; three farms in western Massachusetts agreed to a spring pilot.",
+      teamSize: 1, rolesOpen: ["Embedded engineer", "Mobile developer"],
+    },
   }),
   person("Harvard", {
     username: "jonah_a", name: "Jonah Adeyemi", role: "FOUNDER", major: "Economics", graduationYear: 2026,
-    skills: ["sales", "finance", "operations"], interests: ["fintech", "social impact"],
+    skills: ["Sales", "Financial modeling", "Operations"], interests: ["Fintech", "Social impact"],
     experience: "Ran the Harvard student credit union's outreach; summer analyst at a community bank.",
-    availability: 20, pitch: "A savings app that rounds up gig-worker payouts into an emergency fund. Need a mobile engineer.",
+    availability: 18, pitch: "A savings app that rounds up gig-worker payouts into an emergency fund. Need a mobile engineer.",
     avatar: { figure: "short+glasses", color: "#1f3fbf" },
+    neededSkills: ["React Native", "Backend development", "Payments integration"],
+    pitchDetails: {
+      problem: "Gig workers get paid in irregular bursts, so one slow week can mean a missed rent payment.",
+      solution: "An app that rounds up every payout into an emergency fund and smooths withdrawals across slow weeks.",
+      traction: "Interviewed 45 rideshare and delivery drivers; 120 people on the waitlist.",
+      teamSize: 1, rolesOpen: ["Mobile engineer"],
+    },
   }),
   person("Northeastern", {
     username: "sofia_m", name: "Sofia Marín", role: "FOUNDER", major: "Health Sciences", graduationYear: 2027,
-    skills: ["UX research", "operations", "writing"], interests: ["health", "accessibility"],
+    skills: ["UX research", "Operations", "Writing"], interests: ["Health", "Accessibility"],
     experience: "Co-op at a Boston hospital patient-experience team; volunteer EMT.",
-    availability: 12, pitch: "Discharge instructions patients actually understand: plain-language, translated, with reminders. Looking for a full-stack builder.",
+    availability: 13, pitch: "Discharge instructions patients actually understand: plain-language, translated, with reminders. Looking for a full-stack builder.",
     avatar: { figure: "long", color: "#d59bd6" },
+    neededSkills: ["Full-stack development", "Natural language processing", "Web accessibility"],
+    pitchDetails: {
+      problem: "Patients leave the hospital with pages of jargon, and many are readmitted because they misread their care plan.",
+      solution: "Discharge instructions rewritten in plain language, translated, and turned into day-by-day reminders.",
+      traction: "A nurse manager wants to try it on one unit; 20 patient interviews done.",
+      teamSize: 2, rolesOpen: ["Full-stack developer"],
+    },
   }),
   person("BU", {
     username: "omar_h", name: "Omar Haddad", role: "FOUNDER", major: "Business Administration", graduationYear: 2026,
-    skills: ["marketing", "growth", "sales"], interests: ["food", "creator economy"],
+    skills: ["Marketing", "Growth", "Sales"], interests: ["Food", "Creator economy"],
     experience: "Grew a campus food-pop-up Instagram to 8k followers; marketing intern at a meal-kit company.",
     availability: 18, pitch: "A marketplace for student home cooks to sell weekly meal plans to busy classmates. Need a builder for payments and ordering.",
     avatar: { figure: "side-part", color: "#f2c94c" },
+    neededSkills: ["Full-stack development", "Payments integration", "UI design"],
+    pitchDetails: {
+      problem: "Busy students pay for expensive takeout while talented home cooks nearby have no easy way to sell.",
+      solution: "A marketplace where student cooks sell weekly meal plans, with ordering, pickup times, and payments built in.",
+      traction: "Four campus pop-ups sold out; 8k followers on the food account.",
+      teamSize: 1, rolesOpen: ["Full-stack developer"],
+    },
   }),
   person("Tufts", {
     username: "grace_l", name: "Grace Liu", role: "FOUNDER", major: "Education", graduationYear: 2027,
-    skills: ["product design", "writing", "UX research"], interests: ["education", "AI tools"],
+    skills: ["Product design", "Writing", "Curriculum design"], interests: ["Education", "AI tools"],
     experience: "Taught middle-school math through Breakthrough; designed a tutoring curriculum.",
-    availability: 10, pitch: "An AI practice partner that gives middle schoolers hints instead of answers. Looking for an ML engineer.",
+    availability: 8, pitch: "An AI practice partner that gives middle schoolers hints instead of answers. Looking for an ML engineer.",
     avatar: { figure: "bun+glasses", color: "#afcfe6" },
+    neededSkills: ["Machine learning", "Natural language processing", "Frontend development"],
+    pitchDetails: {
+      problem: "Homework apps hand middle schoolers the answer, so they finish faster and learn less.",
+      solution: "An AI practice partner that gives one hint at a time and reveals the answer only after a real attempt.",
+      traction: "Paper prototype tested with 30 students; two teachers want a classroom pilot.",
+      teamSize: 1, rolesOpen: ["ML engineer", "Frontend developer"],
+    },
   }),
   person("MIT", {
     username: "daniel_c", name: "Daniel Cohen", role: "FOUNDER", major: "Chemical Engineering", graduationYear: 2028,
-    skills: ["data science", "biotech", "operations"], interests: ["biotech", "health", "climate"],
+    skills: ["Data science", "Biotech", "Operations"], interests: ["Biotech", "Health", "Climate"],
     experience: "Undergrad researcher in a protein-engineering lab; iGEM team member.",
     availability: 8, pitch: "Lab-inventory tracking that predicts reagent shortages before experiments stall. Need a backend engineer.",
+    neededSkills: ["Backend development", "PostgreSQL", "Data visualization"],
+    pitchDetails: {
+      problem: "Experiments stall for a week when one reagent runs out, because labs track stock in shared spreadsheets.",
+      solution: "Inventory tracking that learns how fast each lab uses reagents and reorders before they run out.",
+      traction: "Two labs in the department use the spreadsheet version; it already saved one stalled run.",
+      teamSize: 1, rolesOpen: ["Backend engineer"],
+    },
   }),
   person("Wellesley", {
     username: "amara_n", name: "Amara Nwosu", role: "FOUNDER", major: "Computer Science and Economics", graduationYear: 2027,
-    skills: ["product design", "finance", "frontend"], interests: ["fintech", "education"],
+    skills: ["Product design", "Finance", "Frontend development"], interests: ["Fintech", "Education"],
     experience: "Founded Wellesley's personal-finance workshop series; PM intern at a payments company.",
-    availability: 15, pitch: "Financial literacy as short weekly challenges for first-generation college students. Looking for a mobile builder.",
+    availability: 13, pitch: "Financial literacy as short weekly challenges for first-generation college students. Looking for a mobile builder.",
     avatar: { figure: "headwrap", color: "#9b4fa0" },
+    neededSkills: ["Mobile development", "React Native", "UI design"],
+    pitchDetails: {
+      problem: "First-generation students often manage money alone for the first time, with no one to ask.",
+      solution: "Short weekly money challenges with friendly nudges and a group leaderboard.",
+      traction: "The workshop series reached 200 students; 60 joined a text-message version of the challenges.",
+      teamSize: 2, rolesOpen: ["Mobile developer"],
+    },
   }),
   person("Harvard", {
     username: "lucas_b", name: "Lucas Bernard", role: "FOUNDER", major: "Government", graduationYear: 2026,
-    skills: ["writing", "sales", "growth"], interests: ["civic tech", "social impact"],
+    skills: ["Writing", "Sales", "Growth"], interests: ["Civic tech", "Social impact"],
     experience: "Organized voter-registration drives; interned with the city of Cambridge's digital services team.",
-    availability: 12, pitch: "A tool that turns city council agendas into plain-English alerts for each neighborhood. Need a data/backend builder.",
+    availability: 13, pitch: "A tool that turns city council agendas into plain-English alerts for each neighborhood. Need a data/backend builder.",
     avatar: { figure: "short", color: "#e8552e" },
+    neededSkills: ["Backend development", "Web scraping", "Natural language processing"],
+    pitchDetails: {
+      problem: "City council agendas are long PDFs, so most residents learn about decisions after they're made.",
+      solution: "A tool that reads each agenda and sends plain-English alerts to the neighborhoods it affects.",
+      traction: "Hand-written alerts for one Cambridge neighborhood grew to 300 subscribers.",
+      teamSize: 1, rolesOpen: ["Data engineer"],
+    },
   }),
 
   // Builders
   person("MIT", {
     username: "kai_t", name: "Kai Tanaka", role: "BUILDER", major: "Computer Science", graduationYear: 2027,
-    skills: ["backend", "software engineering", "data science"], interests: ["climate", "data tools"],
+    skills: ["Backend development", "Go", "PostgreSQL", "Data science"], interests: ["Climate", "Data tools"],
     experience: "Backend intern at a logistics startup (Go, Postgres); TA for 6.1020.",
-    availability: 15, avatar: { figure: "short", color: "#afcfe6" },
+    availability: 13, avatar: { figure: "short", color: "#afcfe6" },
   }),
   person("MIT", {
     username: "noor_r", name: "Noor Rahman", role: "BUILDER", major: "Electrical Engineering", graduationYear: 2026,
-    skills: ["embedded systems", "hardware", "software engineering"], interests: ["climate", "hardware", "robotics"],
+    skills: ["Embedded systems", "PCB design", "Hardware engineering", "Software engineering"], interests: ["Climate", "Hardware", "Robotics"],
     experience: "Built firmware for the MIT Solar Electric Vehicle Team; PCB design.",
-    availability: 10, avatar: { figure: "headwrap+glasses", color: "#1f3fbf" },
+    availability: 8, avatar: { figure: "headwrap+glasses", color: "#1f3fbf" },
   }),
   person("Northeastern", {
     username: "ethan_b", name: "Ethan Brooks", role: "BUILDER", major: "Computer Science", graduationYear: 2027,
-    skills: ["mobile", "frontend", "software engineering"], interests: ["fintech", "games"],
+    skills: ["Mobile development", "React Native", "Frontend development", "Software engineering"], interests: ["Fintech", "Games"],
     experience: "Two co-ops building React Native apps; shipped a habit tracker with 2k users.",
-    availability: 20, avatar: { figure: "curly", color: "#e8552e" },
+    availability: 18, avatar: { figure: "curly", color: "#e8552e" },
   }),
   person("BU", {
     username: "maria_r", name: "Maria Rossi", role: "BUILDER", major: "Data Science", graduationYear: 2027,
-    skills: ["machine learning", "data science", "backend"], interests: ["health", "AI tools"],
+    skills: ["Machine learning", "Natural language processing", "Python", "PyTorch"], interests: ["Health", "AI tools"],
     experience: "Research assistant on clinical NLP; Kaggle competitions; Python and PyTorch.",
-    availability: 12, avatar: { figure: "long+glasses", color: "#d59bd6" },
+    availability: 13, avatar: { figure: "long+glasses", color: "#d59bd6" },
   }),
   person("Harvard", {
     username: "sam_o", name: "Sam Okoro", role: "BUILDER", major: "Computer Science", graduationYear: 2028,
-    skills: ["frontend", "product design", "software engineering"], interests: ["education", "accessibility"],
+    skills: ["Frontend development", "Web accessibility", "Design systems", "Software engineering"], interests: ["Education", "Accessibility"],
     experience: "Built the accessibility audit tool for a Harvard student org; loves design systems.",
     availability: 8,
   }),
   person("Tufts", {
     username: "hana_k", name: "Hana Kim", role: "BUILDER", major: "Human Factors Engineering", graduationYear: 2026,
-    skills: ["UX research", "product design", "frontend"], interests: ["health", "accessibility", "education"],
+    skills: ["UX research", "User interviews", "Product design", "Frontend development"], interests: ["Health", "Accessibility", "Education"],
     experience: "UX intern at a health-tech company; ran 40+ usability sessions.",
-    availability: 15, avatar: { figure: "bun", color: "#f2c94c" },
+    availability: 13, avatar: { figure: "bun", color: "#f2c94c" },
   }),
   person("MIT", {
     username: "arjun_m", name: "Arjun Mehta", role: "BUILDER", major: "Computer Science and AI", graduationYear: 2027,
-    skills: ["machine learning", "backend", "software engineering"], interests: ["AI tools", "education"],
+    skills: ["Machine learning", "Natural language processing", "Backend development", "Python"], interests: ["AI tools", "Education"],
     experience: "Fine-tuned tutoring models in a CSAIL UROP; built a RAG search engine for course notes.",
     availability: 18, avatar: { figure: "side-part+glasses", color: "#9b4fa0" },
   }),
   person("Wellesley", {
     username: "zoe_w", name: "Zoe Williams", role: "BUILDER", major: "Computer Science", graduationYear: 2027,
-    skills: ["mobile", "backend", "software engineering"], interests: ["fintech", "social impact"],
+    skills: ["iOS development", "SwiftUI", "Backend development", "Mobile development"], interests: ["Fintech", "Social impact"],
     experience: "iOS intern at a neobank; built a SwiftUI app for Wellesley's dining hall menus.",
-    availability: 12, avatar: { figure: "ponytail+glasses", color: "#1f3fbf" },
+    availability: 13, avatar: { figure: "ponytail+glasses", color: "#1f3fbf" },
   }),
   person("Northeastern", {
     username: "diego_a", name: "Diego Álvarez", role: "BUILDER", major: "Computer Engineering", graduationYear: 2026,
-    skills: ["embedded systems", "hardware", "mobile"], interests: ["hardware", "mobility", "climate"],
+    skills: ["Embedded systems", "Hardware engineering", "Mobile development"], interests: ["Hardware", "Mobility", "Climate"],
     experience: "Co-op on e-bike battery firmware; Bluetooth companion apps.",
-    availability: 15, avatar: { figure: "short", color: "#f2c94c" },
+    availability: 13, avatar: { figure: "short", color: "#f2c94c" },
   }),
   person("BU", {
     username: "fatima_z", name: "Fatima Zahra", role: "BUILDER", major: "Computer Science", graduationYear: 2028,
-    skills: ["frontend", "backend", "software engineering"], interests: ["food", "creator economy", "social impact"],
+    skills: ["Full-stack development", "Vue", "Node.js", "Payments integration"], interests: ["Food", "Creator economy", "Social impact"],
     experience: "Full-stack projects with Vue and Node; built a Stripe checkout for a campus bakery.",
-    availability: 10,
+    availability: 8,
   }),
   person("Harvard", {
     username: "ben_c", name: "Ben Carter", role: "BUILDER", major: "Statistics", graduationYear: 2027,
-    skills: ["data science", "backend", "machine learning"], interests: ["civic tech", "data tools"],
+    skills: ["Data science", "Web scraping", "Data visualization", "Backend development"], interests: ["Civic tech", "Data tools"],
     experience: "Scraped and cleaned Massachusetts open-data sets for a policy lab; dashboards in D3.",
-    availability: 10, avatar: { figure: "bald+glasses", color: "#afcfe6" },
+    availability: 8, avatar: { figure: "bald+glasses", color: "#afcfe6" },
   }),
   person("Tufts", {
     username: "isla_m", name: "Isla Morgan", role: "BUILDER", major: "Biomedical Engineering", graduationYear: 2027,
-    skills: ["data science", "biotech", "software engineering"], interests: ["biotech", "health"],
+    skills: ["Data science", "Bioinformatics", "Python", "R"], interests: ["Biotech", "Health"],
     experience: "Wrote analysis pipelines for a tissue-engineering lab; Python and R.",
     availability: 8, avatar: { figure: "curly+glasses", color: "#d59bd6" },
   }),
   person("MIT", {
     username: "yusuf_d", name: "Yusuf Demir", role: "BUILDER", major: "Computer Science", graduationYear: 2026,
-    skills: ["backend", "software engineering", "operations"], interests: ["fintech", "data tools"],
+    skills: ["Backend development", "Kubernetes", "PostgreSQL", "Message queues"], interests: ["Fintech", "Data tools"],
     experience: "Infrastructure intern at a payments company; Kubernetes, Postgres, Kafka.",
-    availability: 20, avatar: { figure: "short+glasses", color: "#e8552e" },
+    availability: 18, avatar: { figure: "short+glasses", color: "#e8552e" },
   }),
 
   // Both
   person("MIT", {
     username: "priya_i", name: "Priya Iyer", role: "BOTH", major: "Computer Science", graduationYear: 2027,
-    skills: ["machine learning", "product design", "software engineering"], interests: ["health", "AI tools"],
+    skills: ["Machine learning", "Product design", "Python"], interests: ["Health", "AI tools"],
     experience: "Built a symptom-triage chatbot at HackMIT (won best health hack); ML intern.",
-    availability: 15, pitch: "Voice notes to structured clinic intake forms for community health workers. Open to joining other health startups too.",
+    availability: 13, pitch: "Voice notes to structured clinic intake forms for community health workers. Open to joining other health startups too.",
     avatar: { figure: "long", color: "#9b4fa0" },
+    neededSkills: ["Natural language processing", "Mobile development", "UX research"],
+    pitchDetails: {
+      problem: "Community health workers spend hours retyping visit notes into clinic intake forms.",
+      solution: "Record a voice note after each visit, and the app fills in the structured intake form.",
+      traction: "Best health hack at HackMIT; a community health center offered test data.",
+      teamSize: 2, rolesOpen: ["Mobile developer", "UX researcher"],
+    },
   }),
   person("Northeastern", {
     username: "mateo_s", name: "Mateo Silva", role: "BOTH", major: "Computer Science and Design", graduationYear: 2026,
-    skills: ["frontend", "product design", "growth"], interests: ["creator economy", "music", "games"],
+    skills: ["Frontend development", "Product design", "Growth"], interests: ["Creator economy", "Music", "Games"],
     experience: "Freelance web designer for local musicians; built a beat-sharing app.",
     availability: 18, pitch: "A collaboration space where student musicians split royalties automatically. Happy to build for others too.",
     avatar: { figure: "curly", color: "#afcfe6" },
+    neededSkills: ["Backend development", "Payments integration"],
+    pitchDetails: {
+      problem: "Student musicians collaborate constantly but split royalties by handshake, and someone always loses out.",
+      solution: "A shared workspace that records who did what on each track and pays everyone their share automatically.",
+      traction: "The beat-sharing app has 400 student musicians; 25 asked for royalty splits.",
+      teamSize: 1, rolesOpen: ["Backend developer"],
+    },
   }),
   person("Harvard", {
     username: "elena_p", name: "Elena Popescu", role: "BOTH", major: "Applied Mathematics", graduationYear: 2027,
-    skills: ["data science", "finance", "backend"], interests: ["fintech", "climate"],
+    skills: ["Data science", "Financial modeling", "Backend development"], interests: ["Fintech", "Climate"],
     experience: "Quant research intern; built a carbon-credit price model for a class project.",
-    availability: 12, pitch: "Transparent carbon-offset ratings for small businesses. Also glad to join a fintech team as a builder.",
+    availability: 13, pitch: "Transparent carbon-offset ratings for small businesses. Also glad to join a fintech team as a builder.",
     avatar: { figure: "bun", color: "#1f3fbf" },
+    neededSkills: ["Frontend development", "Data visualization", "Sales"],
+    pitchDetails: {
+      problem: "Small businesses want to offset emissions but can't tell good carbon credits from worthless ones.",
+      solution: "Transparent ratings for carbon-offset projects, with the evidence behind each score.",
+      traction: "A price model from a class project; three local cafés asked for ratings.",
+      teamSize: 1, rolesOpen: ["Frontend developer", "Sales lead"],
+    },
   }),
   person("Wellesley", {
     username: "ruth_m", name: "Ruth Mensah", role: "BOTH", major: "Neuroscience", graduationYear: 2028,
-    skills: ["UX research", "writing", "frontend"], interests: ["health", "education", "accessibility"],
+    skills: ["UX research", "Writing", "Frontend development"], interests: ["Mental health", "Education", "Accessibility"],
     experience: "Peer counselor; built a mood-journal prototype in a Wellesley HCI class.",
-    availability: 10, pitch: "A peer-support check-in app for college students, built with campus counseling centers.",
+    availability: 8, pitch: "A peer-support check-in app for college students, built with campus counseling centers.",
+    neededSkills: ["Mobile development", "Backend development"],
+    pitchDetails: {
+      problem: "Students wait weeks for counseling appointments and often have no one to talk to in between.",
+      solution: "A peer check-in app where trained student volunteers follow up between counseling sessions.",
+      traction: "HCI class prototype; the campus counseling center agreed to advise.",
+      teamSize: 1, rolesOpen: ["Mobile developer"],
+    },
   }),
 ];

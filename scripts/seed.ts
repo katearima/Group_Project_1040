@@ -71,10 +71,16 @@ async function seed(person: SeedPerson): Promise<"new" | "updated" | "skipped"> 
     expectOk(person, "update profile", await post("/profiles/update", { session, ...fields }));
   }
   if (person.pitch) expectOk(person, "set pitch", await post("/profiles/set-pitch", { session, pitch: person.pitch }));
+  if (person.neededSkills) {
+    expectOk(person, "set needed skills", await post("/profiles/set-needed-skills", { session, skills: person.neededSkills }));
+  }
   expectOk(person, "publish", await post("/profiles/publish", { session }));
   if (person.avatar) expectOk(person, "set avatar", await post("/avatars/set", { session, ...person.avatar }));
   const intro = ABOUT[person.username];
   if (intro) expectOk(person, "set about", await post("/about/set", { session, linkedin: "", github: "", website: "", ...intro }));
+  if (person.pitchDetails) {
+    expectOk(person, "set pitch details", await post("/about/set-pitch", { session, deckLink: "", ...person.pitchDetails }));
+  }
   await post("/accounts/sign-out", { session });
   return isNew ? "new" : "updated";
 }
