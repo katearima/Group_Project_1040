@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
-import { Heart, X } from "lucide-vue-next";
+import { Bookmark, Heart, RotateCcw, X } from "lucide-vue-next";
 import { api } from "../api/client.ts";
 import { call, useSession } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
 import { percent } from "../state/format.ts";
 import { openChatWith } from "../state/chats.ts";
-import { loadProfile, nameOf, profileOf } from "../state/profiles.ts";
+import { loadProfile, nameOf, profileOf, ROLE_LABEL } from "../state/profiles.ts";
 import { type MissingItem, type PublishFields, listInWords, missingForPublish } from "../state/publishing.ts";
 import { usePolling } from "../state/polling.ts";
 import { useToast } from "../state/toast.ts";
@@ -14,6 +14,7 @@ import Avatar from "../components/Avatar.vue";
 import EmptyTiles from "../components/EmptyTiles.vue";
 import MatchMoment from "../components/MatchMoment.vue";
 import PersonProfile from "../components/PersonProfile.vue";
+import ProfileSheet from "../components/ProfileSheet.vue";
 import Sticker from "../components/Sticker.vue";
 
 interface Candidate {
@@ -25,7 +26,9 @@ const { go } = useNav();
 const { show } = useToast();
 const { state } = useSession();
 
+const tab = ref<"queue" | "saved">("queue");
 const feed = ref<Candidate[]>([]);
+const saved = ref<Candidate[]>([]);
 const matched = ref<Set<string>>(new Set());
 const interestedInMe = ref<Set<string>>(new Set());
 const loaded = ref(false);
@@ -37,6 +40,8 @@ const missing = ref<MissingItem[]>([]);
 const publishing = ref(false);
 const working = ref(false);
 const matchWith = ref<string | null>(null);
+const viewing = ref<string | null>(null);
+const sheet = ref<InstanceType<typeof ProfileSheet> | null>(null);
 /** Which way the top card leaves, so the motion shows what happened to it. */
 const leaving = ref<"skip" | "send">("skip");
 
@@ -74,21 +79,29 @@ const queue = computed(() => {
     .filter((each): each is Candidate => each !== undefined);
   return [...fresh, ...later];
 });
+/** Saved profiles still waiting for a decision, in server score order. */
+const savedList = computed(() =>
+  saved.value.filter((each) => !sent.value.has(each.user) && !matched.value.has(each.user)),
+);
 /** The three cards on the table, top card first. */
 const deck = computed(() => queue.value.slice(0, 3));
 const top = computed(() => deck.value[0] ?? null);
 const upNext = computed(() => queue.value.slice(1, 5));
 
-// Load the profiles that are on screen, and the next few so the deck never waits.
+// Load the profiles that are on screen, the next few in the deck, and any saved profiles.
 watch(
-  () => queue.value.slice(0, 5).map((each) => each.user),
-  (users) => users.forEach((user) => void loadProfile(user)),
+  () => [
+    ...queue.value.slice(0, 5).map((each) => each.user),
+    ...savedList.value.map((each) => each.user),
+  ],
+  (users) => new Set(users).forEach((user) => void loadProfile(user)),
   { immediate: true },
 );
 
 async function refresh() {
-  const [result, matches, incoming] = await Promise.all([
+  const [result, savedResult, matches, incoming] = await Promise.all([
     call<{ feed: Candidate[] }>("/recommendations/feed", (session) => api.recommendations.feed({ session })),
+    call<{ saved: Candidate[] }>("/recommendations/saved", (session) => api.recommendations.saved({ session })),
     call<{ matches: { user: string }[] }>("/matching/matches", (session) => api.matching.matches({ session })),
     call<{ interested: { user: string }[] }>("/matching/interested-in-you", (session) =>
       api.matching["interested-in-you"]({ session }),
@@ -97,6 +110,7 @@ async function refresh() {
   ]);
   if (matches.ok) matched.value = new Set(matches.data.matches.map((each) => each.user));
   if (incoming.ok) interestedInMe.value = new Set(incoming.data.interested.map((each) => each.user));
+  if (savedResult.ok) saved.value = savedResult.data.saved;
   if (result.ok) {
     feed.value = result.data.feed;
     error.value = null;
@@ -156,20 +170,66 @@ function onCardKey(event: KeyboardEvent, index: number) {
   skip(true);
 }
 
-async function interested() {
+async function saveForLater() {
   const person = top.value;
   if (!person || working.value) return;
   working.value = true;
-  const result = await call<{ matched: boolean }>("/matching/show-interest", (session) =>
-    api.matching["show-interest"]({ session, other: person.user }),
+  const result = await call("/recommendations/see-later", (session) =>
+    api.recommendations["see-later"]({ session, candidate: person.user }),
   );
   working.value = false;
-  const name = nameOf(person.user);
+  if (!result.ok) {
+    show(result.message, "error");
+    await refresh();
+    return;
+  }
+  leaving.value = "send";
+  feed.value = feed.value.filter((each) => each.user !== person.user);
+  skipped.value = skipped.value.filter((user) => user !== person.user);
+  if (!saved.value.some((each) => each.user === person.user)) {
+    saved.value = [...saved.value, person].sort((a, b) => b.score - a.score);
+  }
+  show(`Saved ${nameOf(person.user)} for later.`);
+  void refresh();
+}
+
+async function returnToFeed(user: string) {
+  if (working.value) return;
+  working.value = true;
+  const result = await call("/recommendations/return-to-feed", (session) =>
+    api.recommendations["return-to-feed"]({ session, candidate: user }),
+  );
+  working.value = false;
+  if (!result.ok) {
+    show(result.message, "error");
+    await refresh();
+    return;
+  }
+  show(`${nameOf(user)} returned to your Discover queue.`);
+  await refresh();
+}
+
+function savedSummary(user: string): string {
+  const profile = profileOf(user);
+  if (!profile || profile === "missing") return "";
+  if (profile.startupPitch) return profile.startupPitch;
+  return `${ROLE_LABEL[profile.role]}, ${profile.university}`;
+}
+
+async function interested(targetUser?: string) {
+  const user = targetUser ?? top.value?.user;
+  if (!user || working.value) return;
+  working.value = true;
+  const result = await call<{ matched: boolean }>("/matching/show-interest", (session) =>
+    api.matching["show-interest"]({ session, other: user }),
+  );
+  working.value = false;
+  const name = nameOf(user);
   if (!result.ok) {
     if (result.error === "CONFLICT") {
       // Already decided (perhaps in another tab): take them out of the queue and move on.
       leaving.value = "skip";
-      markSent(person.user);
+      markSent(user);
       show(`You've already decided about ${name}, so they're out of your queue.`);
     } else {
       show(result.message, "error");
@@ -178,14 +238,22 @@ async function interested() {
     return;
   }
   leaving.value = "send";
-  markSent(person.user);
-  if (interestedInMe.value.has(person.user)) {
+  markSent(user);
+  if (interestedInMe.value.has(user)) {
     const rest = new Set(interestedInMe.value);
-    rest.delete(person.user);
+    rest.delete(user);
     interestedInMe.value = rest;
   }
-  if (result.data.matched) matchWith.value = person.user;
+  if (result.data.matched) matchWith.value = user;
   else show(`Interest sent to ${name}. You'll hear if they say yes.`);
+}
+
+function actFromSheet(action: "return" | "interested", user: string) {
+  sheet.value?.close();
+  setTimeout(() => {
+    if (action === "return") void returnToFeed(user);
+    else void interested(user);
+  }, 280);
 }
 
 async function messageMatch() {
@@ -237,8 +305,32 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 <template>
   <main class="page discover">
     <header class="page-head">
-      <h1>Discover</h1>
-      <p>One person at a time, best fit first. Scroll a card to read their pitch or what they've built.</p>
+      <div class="page-head-row">
+        <div>
+          <h1>Discover</h1>
+          <p>One person at a time, best fit first. Scroll a card to read their pitch or what they've built.</p>
+        </div>
+        <div v-if="loaded && !error && hasPublished" class="subtabs" role="tablist" aria-label="Discover views">
+          <button
+            type="button"
+            role="tab"
+            class="subtab"
+            :aria-selected="tab === 'queue'"
+            @click="tab = 'queue'"
+          >
+            Queue <span class="count soft">{{ queue.length }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="subtab"
+            :aria-selected="tab === 'saved'"
+            @click="tab = 'saved'"
+          >
+            Saved for later <span class="count" :class="{ soft: savedList.length === 0 }">{{ savedList.length }}</span>
+          </button>
+        </div>
+      </div>
     </header>
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
@@ -258,6 +350,47 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
           </div>
         </div>
       </div>
+    </div>
+
+    <div v-else-if="tab === 'saved'" class="saved-wrap">
+      <div v-if="savedList.length === 0" class="empty">
+        <EmptyTiles :names="['jo', 'lu', 'pia']" />
+        <strong>No saved profiles yet</strong>
+        <p>Save someone from Discover when you want more time before deciding.</p>
+        <button class="btn" type="button" @click="tab = 'queue'">Back to Discover</button>
+      </div>
+      <TransitionGroup v-else tag="ul" name="row" class="rows">
+        <li v-for="(person, index) in savedList" :key="person.user" class="rise" :style="{ '--i': index }">
+          <button type="button" class="who" @click="viewing = person.user">
+            <Avatar :username="person.user" :size="44" />
+            <span class="text">
+              <b>
+                {{ nameOf(person.user) }}
+                <span class="mono saved-pct">{{ percent(person.score) }}% fit</span>
+              </b>
+              <small>{{ savedSummary(person.user) || "Saved from Discover" }}</small>
+            </span>
+          </button>
+          <span class="actions">
+            <button
+              class="btn quiet small"
+              type="button"
+              :disabled="working"
+              @click="returnToFeed(person.user)"
+            >
+              <RotateCcw :size="14" aria-hidden="true" /> Return to queue
+            </button>
+            <button
+              class="btn small"
+              type="button"
+              :disabled="working"
+              @click="interested(person.user)"
+            >
+              <Heart :size="14" aria-hidden="true" /> Show interest
+            </button>
+          </span>
+        </li>
+      </TransitionGroup>
     </div>
 
     <div v-else-if="!top" class="empty">
@@ -282,7 +415,12 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
       <template v-else>
         <strong>You're all caught up</strong>
         <p>New people appear here as they publish. Widening your preferences can help.</p>
-        <button class="btn quiet" type="button" @click="go('profile')">Adjust preferences</button>
+        <div class="row wrap" style="justify-content: center">
+          <button v-if="savedList.length > 0" class="btn" type="button" @click="tab = 'saved'">
+            Review saved ({{ savedList.length }})
+          </button>
+          <button class="btn quiet" type="button" @click="go('profile')">Adjust preferences</button>
+        </div>
       </template>
     </div>
 
@@ -321,9 +459,18 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
               />
               <footer class="card-foot">
                 <button class="btn quiet large" type="button" :disabled="working || index !== 0" @click="skip()">
-                  <X :size="18" aria-hidden="true" /> Skip for now
+                  <X :size="18" aria-hidden="true" /> Skip
                 </button>
-                <button class="btn large" type="button" :disabled="working || index !== 0" @click="interested">
+                <button
+                  class="btn quiet large save-btn"
+                  type="button"
+                  :disabled="working || index !== 0"
+                  title="Save for later"
+                  @click="saveForLater()"
+                >
+                  <Bookmark :size="18" aria-hidden="true" /> <span class="save-label">Save</span>
+                </button>
+                <button class="btn large" type="button" :disabled="working || index !== 0" @click="interested()">
                   <Heart :size="18" aria-hidden="true" /> {{ working && index === 0 ? "Sending…" : "Show interest" }}
                 </button>
               </footer>
@@ -358,6 +505,21 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
       </aside>
     </div>
 
+    <ProfileSheet
+      v-if="viewing"
+      ref="sheet"
+      :user="viewing"
+      :interested="interestedInMe.has(viewing)"
+      @close="viewing = null"
+    >
+      <button class="btn quiet large" type="button" :disabled="working" @click="actFromSheet('return', viewing!)">
+        <RotateCcw :size="17" aria-hidden="true" /> Return to queue
+      </button>
+      <button class="btn large" type="button" :disabled="working" @click="actFromSheet('interested', viewing!)">
+        <Heart :size="17" aria-hidden="true" /> Show interest
+      </button>
+    </ProfileSheet>
+
     <MatchMoment
       v-if="matchWith"
       :me="state.username ?? '?'"
@@ -372,6 +534,108 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 <style scoped>
 .discover {
   max-width: 1120px;
+}
+.page-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.subtabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--band);
+}
+.subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.subtab[aria-selected="true"] {
+  background: var(--canvas);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+.saved-wrap {
+  max-width: 880px;
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--canvas);
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  padding: 14px 18px;
+}
+.rows li + li {
+  border-top: 1px solid var(--line);
+}
+.who {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.text {
+  min-width: 0;
+}
+.text b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.who:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.saved-pct {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.text small {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 .layout {
   display: grid;
@@ -432,7 +696,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 .card-foot {
   flex: none;
   display: grid;
-  grid-template-columns: 1fr 1.5fr;
+  grid-template-columns: auto auto 1fr;
   gap: 10px;
   padding: 14px 20px 18px;
   border-top: 1px solid var(--line);
@@ -617,11 +881,18 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
     margin-top: 0;
   }
   .card-foot {
-    grid-template-columns: 1fr 1.4fr;
+    grid-template-columns: auto auto 1fr;
     padding: 12px 14px 14px;
   }
   .card-foot .btn {
     padding: 0 12px;
+  }
+  .save-label {
+    display: none;
+  }
+  .actions {
+    width: 100%;
+    padding-left: 58px;
   }
   .keys {
     display: none;

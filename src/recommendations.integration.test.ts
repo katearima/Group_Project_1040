@@ -605,3 +605,49 @@ describe("hiding profiles and Reaction 3", () => {
     await refused("/profiles/view", { session: keti, other: "bumba" }, 404, "NOT_FOUND");
   });
 });
+
+describe("save for later", () => {
+  const savedOf = async (session: string) =>
+    (await ok("/recommendations/saved", { session })).saved as Array<{ user: string; score: number }>;
+
+  test("see-later moves a candidate to saved, hides/republishes cleanly, and return-to-feed restores them", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    const ana = await register("ana");
+    await ok("/profiles/create", {
+      session: ana,
+      role: "BUILDER",
+      ...profile({ name: "Ana C", interests: ["robots"] }),
+    });
+    for (const session of [keti, bumba, ana]) await ok("/profiles/publish", { session });
+
+    // Bumba saves Keti (1.0) and Ana (0.8); both leave feed and appear in saved ordered by score.
+    expect(await ok("/recommendations/see-later", { session: bumba, candidate: "keti" })).toEqual({ saved: true });
+    expect(await ok("/recommendations/see-later", { session: bumba, candidate: "ana" })).toEqual({ saved: true });
+    expect(await feedOf(bumba)).toEqual([]);
+    expect(await savedOf(bumba)).toEqual([
+      { user: "keti", score: 1 },
+      { user: "ana", score: 0.8 },
+    ]);
+
+    // Saving someone not in feed or unknown is refused.
+    await refused("/recommendations/see-later", { session: bumba, candidate: "keti" }, 404, "NOT_FOUND");
+    await refused("/recommendations/see-later", { session: bumba, candidate: "nobody" }, 404, "NOT_FOUND");
+
+    // Hiding Keti removes her from Bumba's saved list; republishing keeps her SEE_LATER in saved.
+    await ok("/profiles/hide", { session: keti });
+    expect(await savedOf(bumba)).toEqual([{ user: "ana", score: 0.8 }]);
+    await ok("/profiles/publish", { session: keti });
+    expect(await savedOf(bumba)).toEqual([
+      { user: "keti", score: 1 },
+      { user: "ana", score: 0.8 },
+    ]);
+
+    // Returning Keti puts her back into Bumba's feed and out of saved; repeating is refused.
+    expect(await ok("/recommendations/return-to-feed", { session: bumba, candidate: "keti" })).toEqual({
+      returned: true,
+    });
+    expect(await feedOf(bumba)).toEqual([{ user: "keti", score: 1 }]);
+    expect(await savedOf(bumba)).toEqual([{ user: "ana", score: 0.8 }]);
+    await refused("/recommendations/return-to-feed", { session: bumba, candidate: "keti" }, 404, "NOT_FOUND");
+  });
+});

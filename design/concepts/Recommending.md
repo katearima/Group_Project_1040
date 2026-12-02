@@ -12,10 +12,10 @@ does not decide who may appear, and it never reads profiles itself.
 Keti prefers the interest "data tools"; Bumba prefers the skill "software engineering".
 When both profiles are refreshed as a pair, Keti's recommendation of Bumba is created as
 AVAILABLE with score 1 because every factor is satisfied, and it tops her feed. She chooses
-See Later, so Bumba leaves her feed until she starts a new browsing session, when he
-returns. Later Bumba's data changes and the pair is refreshed again: the score is
+See Later, so Bumba leaves her feed and moves to her saved list until she decides about him
+or returns him to the feed. Later Bumba's data changes and the pair is refreshed again: the score is
 recalculated, but a recommendation Keti had marked PASSED stays PASSED and out of her feed.
-Deactivating a recommendation hides it from the feed until the next refresh makes it
+Deactivating a recommendation hides it from the feed and saved list until the next refresh makes it
 eligible again.
 
 ## Types
@@ -111,6 +111,15 @@ seeLater (viewer: User, candidate: User) : returns ()
     set its status to SEE_LATER
     returns
 
+returnToFeed (viewer: User, candidate: User) : returns ()
+  where no eligible Recommendation with viewer viewer and candidate candidate has status SEE_LATER
+  then
+    refuses NOT_SAVED "This person is not in your saved list."
+  where the Recommendation with viewer viewer and candidate candidate is eligible and has status SEE_LATER
+  then
+    set its status to AVAILABLE
+    returns
+
 markPassed (viewer: User, candidate: User) : returns ()
   where no Recommendation has viewer viewer and candidate candidate
   then
@@ -153,6 +162,11 @@ deactivateRecommendation (viewer: User, candidate: User) : returns ()
 ```queries
 _getFeed (viewer: User) : many (candidate: User, score: Number)
   answers the candidate and score of each eligible Recommendation with viewer viewer and status AVAILABLE
+  answers no rows when there are none, including for an unknown viewer
+  orders rows by score highest first, and equal scores by Recommendation creation order oldest first
+
+_getSeeLater (viewer: User) : many (candidate: User, score: Number)
+  answers the candidate and score of each eligible Recommendation with viewer viewer and status SEE_LATER
   answers no rows when there are none, including for an unknown viewer
   orders rows by score highest first, and equal scores by Recommendation creation order oldest first
 

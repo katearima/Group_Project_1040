@@ -71,6 +71,27 @@ Reading changes no state.
 Recommendations.Reads.Feed at /recommendations/feed
 ```
 
+## Save for later
+
+A signed-in user may [save a candidate for later](reaction:Recommendations.Requests.SeeLater)
+by naming `candidate`. Recommending `seeLater` requires an eligible `AVAILABLE`
+recommendation for the session user (`NOT_IN_FEED` otherwise) and moves it to `SEE_LATER`,
+removing that person from the main feed.
+
+A signed-in user may [list profiles saved for later](reaction:Recommendations.Reads.Saved).
+Recommending `_getSeeLater` returns account identities with scores for the session user's
+eligible `SEE_LATER` recommendations, highest score first and ties oldest first, or an empty
+list when there are none. Saved profiles remain here across visits until the user acts or
+[returns a candidate to the feed](reaction:Recommendations.Requests.ReturnToFeed). Recommending
+`returnToFeed` requires an eligible `SEE_LATER` recommendation (`NOT_SAVED` otherwise) and
+sets its status back to `AVAILABLE`. Reading changes no state.
+
+```endpoints
+Recommendations.Requests.SeeLater at /recommendations/see-later
+Recommendations.Requests.ReturnToFeed at /recommendations/return-to-feed
+Recommendations.Reads.Saved at /recommendations/saved
+```
+
 ## Leaving feeds after unmatching
 
 When MutualMatching `unmatch` succeeds (Reaction 10, Recommending half), two internal
@@ -92,7 +113,6 @@ stays if `markPassed` faults.
 
 - Reaction 4 (`markInterested` after Show Interest), Reaction 5 (`markPassed` after a pass),
   and passing from the feed.
-- See Later and Begin Browsing (`seeLater`, `startNewSession`) endpoints.
 
 These integrations are not linked. Until Reactions 4 and 5 exist, showing interest in or
 passing on someone does not remove them from the feed.
