@@ -10,6 +10,7 @@ import {
   RecommendationAlreadyDecided,
   RecommendingConcept,
   SelfRecommendation,
+  WEIGHTS,
   type RecommendationData,
 } from "./Recommending.ts";
 
@@ -19,6 +20,7 @@ const BU = { latitude: 42.3505, longitude: -71.1054 };
 function data(overrides: Partial<RecommendationData> = {}): RecommendationData {
   return {
     skills: [],
+    neededSkills: [],
     interests: [],
     university: "MIT",
     ...MIT,
@@ -38,18 +40,29 @@ function refresh(
     viewer,
     candidate,
     viewerSkills: viewerData.skills,
+    viewerNeededSkills: viewerData.neededSkills,
     viewerInterests: viewerData.interests,
     viewerUniversity: viewerData.university,
     viewerLatitude: viewerData.latitude,
     viewerLongitude: viewerData.longitude,
     viewerAvailability: viewerData.availability,
     candidateSkills: candidateData.skills,
+    candidateNeededSkills: candidateData.neededSkills,
     candidateInterests: candidateData.interests,
     candidateUniversity: candidateData.university,
     candidateLatitude: candidateData.latitude,
     candidateLongitude: candidateData.longitude,
     candidateAvailability: candidateData.availability,
   });
+}
+
+/** The weighted score for these factor values; an omitted factor is 1. */
+function weighted(factors: Partial<Record<keyof typeof WEIGHTS, number>>): number {
+  let total = 0;
+  for (const [name, weight] of Object.entries(WEIGHTS)) {
+    total += weight * (factors[name as keyof typeof WEIGHTS] ?? 1);
+  }
+  return total;
 }
 
 function prefs(
@@ -135,6 +148,9 @@ describe("refreshRecommendation", () => {
     expect(() => refresh(c, "keti", "bumba", data(), data({ skills: [" "] }))).toThrow(
       InvalidRecommendationData,
     );
+    expect(() => refresh(c, "keti", "bumba", data(), data({ neededSkills: [""] }))).toThrow(
+      InvalidRecommendationData,
+    );
     expect(() => refresh(c, "keti", "bumba", data(), data({ availability: -1 }))).toThrow(
       InvalidRecommendationData,
     );
@@ -152,16 +168,22 @@ describe("refreshRecommendation", () => {
     c.markPassed({ viewer: "keti", candidate: "bumba" });
     c.deactivateRecommendation({ viewer: "keti", candidate: "bumba" });
     prefs(c, "keti", { universities: ["BU"] });
-    expect(refresh(c, "keti", "bumba")).toEqual({ score: 0.8 });
+    expect(refresh(c, "keti", "bumba")).toEqual({ score: 0.9 });
     expect(c._recommendation({ viewer: "keti", candidate: "bumba" })).toEqual([
-      { score: 0.8, status: "PASSED", eligible: true },
+      { score: 0.9, status: "PASSED", eligible: true },
     ]);
     expect(c._getFeed({ viewer: "keti" })).toEqual([]);
   });
 });
 
 describe("score factors", () => {
-  test("prose example: factors 1, 0.5, 1, 1, 0.5 average to 0.8", () => {
+  test("weights add up to 1, with skills weighing most", () => {
+    const weights = Object.values(WEIGHTS);
+    expect(weights.reduce((sum, weight) => sum + weight, 0)).toBeCloseTo(1, 10);
+    expect(Math.max(...weights)).toBe(WEIGHTS.skills);
+  });
+
+  test("prose example: interests 0.5 and proximity 0.5", () => {
     const c = new RecommendingConcept();
     // interests 0.5: one of two preferred interests found.
     // proximity 0.5: preferred distance is twice the actual distance.
@@ -174,13 +196,13 @@ describe("score factors", () => {
       data(),
       data({ interests: ["Travel"], ...BU }),
     );
-    expect(score).toBeCloseTo(0.8, 10);
+    expect(score).toBeCloseTo(weighted({ interests: 0.5, proximity: 0.5 }), 6);
   });
 
-  test("skills average both directions; empty preference gives 1", () => {
+  test("a side that wants no skills is left out of the skills factor", () => {
     const c = new RecommendingConcept();
     prefs(c, "bumba", { skills: ["software engineering", "design"] });
-    // keti→bumba: keti prefers none (1); bumba prefers 2, keti has 1 (0.5) → 0.75.
+    // Only bumba wants skills: 2 wanted, keti has 1 ("design" is not in the catalogue) → 0.5.
     const { score } = refresh(
       c,
       "keti",
@@ -188,15 +210,50 @@ describe("score factors", () => {
       data({ skills: [" Software Engineering "] }),
       data(),
     );
-    expect(score).toBeCloseTo((0.75 + 4) / 5, 10);
+    expect(score).toBeCloseTo(weighted({ skills: 0.5 }), 6);
   });
 
-  test("normalization trims, ignores case, and counts duplicates once", () => {
+  test("normalization trims, ignores case, counts duplicates once, and credits related skills", () => {
     const c = new RecommendingConcept();
     prefs(c, "keti", { skills: ["Go", " go ", "Rust"] });
-    // Preferred {go, rust}; candidate has go → 0.5 one way, 1 the other → 0.75.
+    // Wanted {go, rust}; the candidate has go (1) and, for rust, another language (0.5) → 0.75.
     const { score } = refresh(c, "keti", "bumba", data(), data({ skills: ["GO", "go"] }));
-    expect(score).toBeCloseTo((0.75 + 4) / 5, 10);
+    expect(score).toBeCloseTo(weighted({ skills: 0.75 }), 6);
+  });
+
+  test("aliases count as their catalogue entry", () => {
+    const c = new RecommendingConcept();
+    prefs(c, "keti", { skills: ["JavaScript"] });
+    expect(refresh(c, "keti", "bumba", data(), data({ skills: [" js "] })).score).toBe(1);
+  });
+
+  test("a founder's needed skills drive the skills factor, from both viewers", () => {
+    const c = new RecommendingConcept();
+    const founder = data({ skills: ["Sales"], neededSkills: ["iOS development", "Machine learning"] });
+    const builder = data({ skills: ["ios", "Python"] });
+    // iOS covered (1), machine learning not, nor anything from its group (0) → 0.5.
+    expect(refresh(c, "builder", "founder", builder, founder).score).toBeCloseTo(weighted({ skills: 0.5 }), 6);
+    expect(refresh(c, "founder", "builder", founder, builder).score).toBeCloseTo(weighted({ skills: 0.5 }), 6);
+  });
+
+  test("needed skills and preferred skills are wanted together", () => {
+    const c = new RecommendingConcept();
+    prefs(c, "founder", { skills: ["Sales"] });
+    const founder = data({ neededSkills: ["React"] });
+    // React: the builder has Vue, a related skill (0.5); Sales: covered (1) → 0.75.
+    const builder = data({ skills: ["Vue", "Sales"] });
+    expect(refresh(c, "founder", "builder", founder, builder).score).toBeCloseTo(weighted({ skills: 0.75 }), 6);
+  });
+
+  test("co-founders: both directions count when both sides need skills", () => {
+    const c = new RecommendingConcept();
+    const a = data({ skills: ["React"], neededSkills: ["Sales"] });
+    expect(refresh(c, "a", "b", a, data({ skills: ["Sales"], neededSkills: ["React"] })).score).toBe(1);
+    // b needs Figma, which a lacks: directions 1 and 0 → 0.5.
+    expect(refresh(c, "a", "c", a, data({ skills: ["Sales"], neededSkills: ["Figma"] })).score).toBeCloseTo(
+      weighted({ skills: 0.5 }),
+      6,
+    );
   });
 
   test("interests fall back to the viewer's own interests, then to 1", () => {
@@ -205,10 +262,10 @@ describe("score factors", () => {
       c,
       "keti",
       "bumba",
-      data({ interests: ["travel", "music"] }),
-      data({ interests: ["travel"] }),
+      data({ interests: ["hiking", "chess"] }),
+      data({ interests: ["hiking"] }),
     );
-    expect(score).toBeCloseTo((0.5 + 4) / 5, 10);
+    expect(score).toBeCloseTo(weighted({ interests: 0.5 }), 6);
     ({ score } = refresh(c, "keti", "ana", data({ interests: [] }), data({ interests: ["x"] })));
     expect(score).toBe(1);
   });
@@ -217,15 +274,18 @@ describe("score factors", () => {
     const c = new RecommendingConcept();
     prefs(c, "keti", { universities: ["MIT", "Harvard"] });
     expect(refresh(c, "keti", "a", data(), data({ university: " mit " })).score).toBe(1);
-    expect(refresh(c, "keti", "b", data(), data({ university: "BU" })).score).toBeCloseTo(0.8, 10);
+    expect(refresh(c, "keti", "b", data(), data({ university: "BU" })).score).toBeCloseTo(
+      weighted({ university: 0 }),
+      6,
+    );
   });
 
   test("availability is a capped ratio; zero minimum gives 1", () => {
     const c = new RecommendingConcept();
     prefs(c, "keti", { availability: 20 });
     expect(refresh(c, "keti", "a", data(), data({ availability: 5 })).score).toBeCloseTo(
-      (0.25 + 4) / 5,
-      10,
+      weighted({ availability: 0.25 }),
+      6,
     );
     expect(refresh(c, "keti", "b", data(), data({ availability: 40 })).score).toBe(1);
     prefs(c, "keti", { availability: 0 });
@@ -236,12 +296,12 @@ describe("score factors", () => {
     const c = new RecommendingConcept();
     prefs(c, "keti", { distance: 1 });
     expect(refresh(c, "keti", "far", data(), data({ latitude: 0, longitude: 0 })).score).toBeCloseTo(
-      0.8,
-      10,
+      weighted({ proximity: 0 }),
+      6,
     );
     prefs(c, "keti", { distance: 0 });
     expect(refresh(c, "keti", "same", data(), data()).score).toBe(1);
-    expect(refresh(c, "keti", "near", data(), data(BU)).score).toBeCloseTo(0.8, 10);
+    expect(refresh(c, "keti", "near", data(), data(BU)).score).toBeCloseTo(weighted({ proximity: 0 }), 6);
   });
 
   test("great-circle distance on a 6371 km sphere", () => {
@@ -264,7 +324,7 @@ describe("status actions and feed", () => {
     expect(c._getFeed({ viewer: "keti" })).toEqual([
       { candidate: "first", score: 1 },
       { candidate: "second", score: 1 },
-      { candidate: "low", score: 0.8 },
+      { candidate: "low", score: 0.9 },
     ]);
     expect(c._getFeed({ viewer: "nobody" })).toEqual([]);
   });

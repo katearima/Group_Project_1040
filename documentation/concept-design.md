@@ -188,7 +188,7 @@ To reduce choice overload by prioritizing people who are likely to be a good fit
 
 Instead of showing everyone in one long list, the platform recommends people based on their compatibility. Users can choose the skills, interests, universities, distance, and availability they prefer, and change these preferences later.
 
-Recommendations consider shared interests, complementary skills, university preferences, availability, and physical proximity. All five factors have equal weight in the ranking. A factor with no stated preference does not lower the score; for interests, the user's own interests are used instead.
+Recommendations consider complementary skills, shared interests, availability, physical proximity, and university preferences. Skills weigh most, because a founder needs teammates who can build the startup; shared interests come next. Founders list the skills they need on their pitch, and those count as wanted skills alongside any preferred skills. A factor with no stated preference does not lower the score; for interests, the user's own interests are used instead.
 
 For example, Keti has software engineering experience and is interested in data tools. Bumba is building a data tool and needs a technical co-founder. Even though they attend different universities, Bumba appears high in Keti's recommendations because their interests and skills align.
 
@@ -233,21 +233,23 @@ state
 
 Empty preference sets mean that the user has not selected a preference. An absent preferred distance means there is no distance preference, and an absent preferred availability means there is no minimum time commitment. Distance is measured in kilometers. A user who has never saved preferences uses these same defaults.
 
-`RecommendationData` is a value containing `skills: set of String`, `interests: set of String`, `university: String`, `latitude: Number`, and `longitude: Number`. Its sets contain nonempty entries, its university is nonempty, latitude is between -90 and 90, longitude is between -180 and 180, and availability is nonnegative. These are copies of relevant information supplied to an action, not profile objects that Recommending can look inside or change.
+`RecommendationData` is a value containing `skills: set of String`, `neededSkills: set of String` (empty for builders), `interests: set of String`, `university: String`, `latitude: Number`, and `longitude: Number`. Its sets contain nonempty entries, its university is nonempty, latitude is between -90 and 90, longitude is between -180 and 180, and availability is nonnegative. These are copies of relevant information supplied to an action, not profile objects that Recommending can look inside or change.
 
 ### How the Score Is Calculated
 
-For the initial version, each of the five factors gets a score between 0 and 1. The final score is their average. Skills, interests, and university names are compared after removing spaces at the beginning and end and ignoring capitalization. Entries that become the same after this step count only once.
+Each of the five factors gets a score between 0 and 1. The final score is their weighted sum: skills 0.45, interests 0.20, availability 0.15, proximity 0.10, and university 0.10. Skills, interests, and university names are compared after removing spaces at the beginning and end, collapsing inner spaces, and ignoring capitalization, and a known alias counts as its catalogue entry ("JS" is "JavaScript"). Entries that become the same after this step count only once.
 
-- **Skills:** First, find the fraction of the viewer's preferred skills that the candidate has. Then find the fraction of the candidate's preferred skills that the viewer has. Average these two numbers. An empty set of preferred skills gives 1 for that direction. This means Bumba's preference for software engineering can help him match with Keti even if Keti has not selected any preferred skills herself.
-- **Interests:** Find the fraction of the viewer's preferred interests that the candidate has. If the viewer has not chosen preferred interests, use the viewer's own interests instead. If that set is also empty, this factor is 1.
+People pick skills and interests from a shared catalogue (`src/concepts/skills.ts`) where every entry belongs to a group, such as Frontend or Climate & energy. "Coverage" of a wanted list by someone's list averages, over the wanted entries, 1 for an entry they have, 0.5 for an entry they lack but with another entry from the same group (they have Vue, React is wanted), and 0 otherwise. An empty wanted list is fully covered. Entries outside the catalogue only match the same text.
+
+- **Skills:** A person's wanted skills are their needed skills (founders only) plus their preferred skills. Find how much the viewer's wanted skills are covered by the candidate's skills, and how much the candidate's wanted skills are covered by the viewer's skills. Average the directions where someone wants skills; if nobody does, this factor is 1. This means Bumba's needed software engineering helps him match with Keti even if Keti has not chosen any preferred skills herself. Coverage is used instead of counting shared skills so that listing many skills does not by itself push someone up.
+- **Interests:** Find how much the viewer's preferred interests are covered by the candidate's interests. If the viewer has not chosen preferred interests, use the viewer's own interests instead. If that set is also empty, this factor is 1.
 - **University:** Give 1 if the viewer has no university preference or the candidate attends one of the selected universities. Otherwise, give 0. No university gets extra points because of its name or reputation.
 - **Availability:** Give 1 if the viewer has no preferred minimum or the minimum is zero. Otherwise, divide the candidate's availability by the viewer's preferred minimum, with a maximum of 1.
 - **Proximity:** Give 1 if the viewer has no preferred distance. Otherwise, the score is `max(0, 1 - distance / preferredDistance)`. If preferred distance is zero, give 1 only when the distance is zero, and 0 otherwise.
 
 Distance is the shortest distance between the two coordinates along the Earth's surface, in kilometers, without following roads or transit routes. Use the great-circle distance on a sphere with radius 6,371 kilometers. Two locations with the same coordinates have distance zero, even if their names differ.
 
-For example, if the five factor scores are 1, 0.5, 1, 1, and 0.5, the final score is 0.8. A preference affects ranking, not whether a visible person with a compatible role can appear at all. Scores in the two directions can differ because the users may have different preferences.
+For example, if skills and university are 1, interests and proximity are 0.5, and availability is 1, the final score is 0.45 + 0.1 + 0.15 + 0.05 + 0.1 = 0.85. A preference affects ranking, not whether a visible person with a compatible role can appear at all. Scores in the two directions can differ because the users may have different preferences.
 
 ### Actions
 

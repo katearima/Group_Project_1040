@@ -54,16 +54,18 @@ Rule: A present preferredDistance (kilometers) or preferredAvailability (hours p
 Rule: A User without Preferences, or with empty preferred sets or absent numbers, has no preference for that factor.
 Rule: Every score is between 0 and 1 inclusive.
 Rule: Text containing only whitespace counts as empty.
-Rule: Entries are compared after trimming leading and trailing whitespace and ignoring letter case; entries equal after this normalization count once.
-Rule: Recommendation data is one person's skills, interests, university, latitude, longitude, and availability, supplied by the caller; Recommending never stores it.
-Rule: Recommendation data is invalid when a skills or interests entry is empty, latitude is outside -90 to 90, longitude is outside -180 to 180, or availability is negative; an empty university is valid and matches no university preference.
-Rule: The skills factor is the average of two directions: the fraction of the viewer's preferred skills found in the candidate's skills, and the fraction of the candidate's preferred skills found in the viewer's skills; a direction whose preferred set is empty is 1.
-Rule: The interests factor is the fraction of the viewer's preferred interests found in the candidate's interests; when the viewer prefers none, the viewer's own interests are used instead; when that set is also empty, the factor is 1.
+Rule: Entries are compared after trimming leading and trailing whitespace, collapsing inner whitespace, and ignoring letter case, and a known alias counts as its catalogue entry (the skill and interest catalogues in src/concepts/skills.ts, for example "JS" is "JavaScript"); entries equal after this normalization count once.
+Rule: How much a wanted set is covered by a have set is the average, over the wanted entries, of 1 when the have set contains the entry, 0.5 when it does not but contains another entry from the same catalogue group (a related entry), and 0 otherwise; an empty wanted set is fully covered (1). Entries not in the catalogue have no group.
+Rule: Recommendation data is one person's skills, needed skills (what a founder is looking for, empty for builders), interests, university, latitude, longitude, and availability, supplied by the caller; Recommending never stores it.
+Rule: Recommendation data is invalid when a skills, needed skills, or interests entry is empty, latitude is outside -90 to 90, longitude is outside -180 to 180, or availability is negative; an empty university is valid and matches no university preference.
+Rule: A person's wanted skills are their needed skills together with their preferred skills.
+Rule: The skills factor considers two directions: how much the viewer's wanted skills are covered by the candidate's skills, and how much the candidate's wanted skills are covered by the viewer's skills. It is the average of the directions whose wanted skills are nonempty, and 1 when neither side wants any skills.
+Rule: The interests factor is how much the viewer's preferred interests are covered by the candidate's interests; when the viewer prefers none, the viewer's own interests are used instead; when that set is also empty, the factor is 1.
 Rule: The university factor is 1 when the viewer prefers no university or the candidate's university, trimmed and compared ignoring letter case, is among the preferred universities, and 0 otherwise.
 Rule: The availability factor is 1 when the viewer has no preferred availability or it is 0, and otherwise the candidate's availability divided by the preferred availability, capped at 1.
 Rule: The proximity factor is 1 when the viewer has no preferred distance; when the preferred distance is 0 it is 1 at distance 0 and 0 otherwise; otherwise it is max(0, 1 - distance / preferredDistance).
 Rule: Distance is the great-circle distance between the two coordinates on a sphere of radius 6371 kilometers; equal coordinates are distance 0.
-Rule: A score is the average of the skills, interests, university, availability, and proximity factors, each between 0 and 1.
+Rule: A score is the weighted sum of the factors, each between 0 and 1: skills 0.45, interests 0.20, availability 0.15, proximity 0.10, and university 0.10, rounded to six decimal places. Skills weigh most because a founder needs teammates who can build the startup; shared interests come next.
 Rule: Recommendations are kept in creation order; refreshing or changing status keeps a Recommendation's position.
 Rule: Each action checks and changes these facts atomically, so concurrent refreshes cannot create two Recommendations for one pair.
 ```
@@ -82,7 +84,7 @@ setPreferences (user: User, skills: Entries, interests: Entries, universities: E
     set its preferredDistance to distance and its preferredAvailability to availability, clearing each one that is omitted
     returns
 
-refreshRecommendation (viewer: User, candidate: User, viewerSkills: Entries, viewerInterests: Entries, viewerUniversity: String, viewerLatitude: Number, viewerLongitude: Number, viewerAvailability: Number, candidateSkills: Entries, candidateInterests: Entries, candidateUniversity: String, candidateLatitude: Number, candidateLongitude: Number, candidateAvailability: Number) : returns (score: Number)
+refreshRecommendation (viewer: User, candidate: User, viewerSkills: Entries, viewerNeededSkills: Entries, viewerInterests: Entries, viewerUniversity: String, viewerLatitude: Number, viewerLongitude: Number, viewerAvailability: Number, candidateSkills: Entries, candidateNeededSkills: Entries, candidateInterests: Entries, candidateUniversity: String, candidateLatitude: Number, candidateLongitude: Number, candidateAvailability: Number) : returns (score: Number)
   where viewer is candidate
   then
     refuses SELF_RECOMMENDATION "A person cannot be recommended to themselves."

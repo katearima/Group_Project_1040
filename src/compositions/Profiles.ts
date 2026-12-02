@@ -29,7 +29,7 @@ export function sessionUser(v: Vars) {
 // Recommendation refresh (Reactions 1 and 2)
 // ---------------------------------------------------------------------------------------
 
-const DATA_FIELDS = ["Skills", "Interests", "University", "Latitude", "Longitude", "Availability"];
+const DATA_FIELDS = ["Skills", "NeededSkills", "Interests", "University", "Latitude", "Longitude", "Availability"];
 
 /** Variables the refresh binds: the user's and each candidate's data, per direction. */
 const REFRESH_VARIABLES: readonly string[] = ["Forward", "Back"].flatMap((stage) => [
@@ -46,6 +46,7 @@ function visibleUserAndCandidates(v: Vars, stage: string) {
     ProfileSetting._recommendationData({ user: v.user }).is({
       visible: true,
       skills: v[`userSkills${stage}`],
+      neededSkills: v[`userNeededSkills${stage}`],
       interests: v[`userInterests${stage}`],
       university: v[`userUniversity${stage}`],
       latitude: v[`userLatitude${stage}`],
@@ -55,6 +56,7 @@ function visibleUserAndCandidates(v: Vars, stage: string) {
     ProfileSetting._visibleCandidates({ user: v.user }).is({
       candidate: v[`candidate${stage}`],
       skills: v[`candidateSkills${stage}`],
+      neededSkills: v[`candidateNeededSkills${stage}`],
       interests: v[`candidateInterests${stage}`],
       university: v[`candidateUniversity${stage}`],
       latitude: v[`candidateLatitude${stage}`],
@@ -74,12 +76,14 @@ function refreshInput(v: Vars, stage: string, viewerSide: Side, candidateSide: S
     viewer: who(viewerSide),
     candidate: who(candidateSide),
     viewerSkills: field(viewerSide, "Skills"),
+    viewerNeededSkills: field(viewerSide, "NeededSkills"),
     viewerInterests: field(viewerSide, "Interests"),
     viewerUniversity: field(viewerSide, "University"),
     viewerLatitude: field(viewerSide, "Latitude"),
     viewerLongitude: field(viewerSide, "Longitude"),
     viewerAvailability: field(viewerSide, "Availability"),
     candidateSkills: field(candidateSide, "Skills"),
+    candidateNeededSkills: field(candidateSide, "NeededSkills"),
     candidateInterests: field(candidateSide, "Interests"),
     candidateUniversity: field(candidateSide, "University"),
     candidateLatitude: field(candidateSide, "Latitude"),

@@ -1,4 +1,5 @@
 import { type Persistence, plain } from "../persistence.ts";
+import { INTERESTS, SKILLS } from "./skills.ts";
 
 export type User = string;
 export type Entries = string[];
@@ -24,6 +25,8 @@ export interface RecommendationRow {
 /** One person's recommendation data, supplied by the caller and never stored. */
 export interface RecommendationData {
   skills: Entries;
+  /** What a founder is looking for; empty for builders. */
+  neededSkills: Entries;
   interests: Entries;
   university: string;
   latitude: number;
@@ -90,6 +93,7 @@ function supplied(value: number | null | undefined): value is number {
 function validData(data: RecommendationData): boolean {
   return (
     validEntries(data.skills) &&
+    validEntries(data.neededSkills) &&
     validEntries(data.interests) &&
     typeof data.university === "string" &&
     Number.isFinite(data.latitude) &&
@@ -107,18 +111,14 @@ function normalize(text: string): string {
   return text.trim().toLowerCase();
 }
 
-/** Normalized entries, each counted once. */
-function normalizedSet(entries: Entries): Set<string> {
-  return new Set(entries.map(normalize));
-}
-
-/** Fraction of `wanted` found in `have`; an empty `wanted` gives 1. */
-function fractionFound(wanted: Set<string>, have: Set<string>): number {
-  if (wanted.size === 0) return 1;
-  let found = 0;
-  for (const entry of wanted) if (have.has(entry)) found += 1;
-  return found / wanted.size;
-}
+/** How much each factor counts; the weights add up to 1. */
+export const WEIGHTS = {
+  skills: 0.45,
+  interests: 0.2,
+  availability: 0.15,
+  proximity: 0.1,
+  university: 0.1,
+} as const;
 
 function toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
@@ -146,26 +146,40 @@ const NO_PREFERENCES: Omit<PreferencesRow, "owner"> = {
   preferredUniversities: [],
 };
 
-/** The five-factor score from the viewer's perspective. */
+/**
+ * The skills factor: in each direction, how much one side's wanted skills (needed skills plus
+ * preferred skills) are covered by the other side's skills. Directions with nothing wanted are
+ * left out, and a pair where neither side wants anything scores 1.
+ */
+function skillsFactor(
+  viewerPreferences: Omit<PreferencesRow, "owner">,
+  candidatePreferences: Omit<PreferencesRow, "owner">,
+  viewer: RecommendationData,
+  candidate: RecommendationData,
+): number {
+  const directions: number[] = [];
+  const viewerWants = [...viewer.neededSkills, ...viewerPreferences.preferredSkills];
+  const candidateWants = [...candidate.neededSkills, ...candidatePreferences.preferredSkills];
+  if (viewerWants.length > 0) directions.push(SKILLS.coverage(viewerWants, candidate.skills));
+  if (candidateWants.length > 0) directions.push(SKILLS.coverage(candidateWants, viewer.skills));
+  if (directions.length === 0) return 1;
+  return directions.reduce((sum, value) => sum + value, 0) / directions.length;
+}
+
+/** The weighted score from the viewer's perspective. */
 function score(
   viewerPreferences: Omit<PreferencesRow, "owner">,
   candidatePreferences: Omit<PreferencesRow, "owner">,
   viewer: RecommendationData,
   candidate: RecommendationData,
 ): number {
-  const viewerSkills = normalizedSet(viewer.skills);
-  const candidateSkills = normalizedSet(candidate.skills);
-  const skills =
-    (fractionFound(normalizedSet(viewerPreferences.preferredSkills), candidateSkills) +
-      fractionFound(normalizedSet(candidatePreferences.preferredSkills), viewerSkills)) /
-    2;
+  const skills = skillsFactor(viewerPreferences, candidatePreferences, viewer, candidate);
 
-  const preferredInterests = normalizedSet(viewerPreferences.preferredInterests);
   const wantedInterests =
-    preferredInterests.size > 0 ? preferredInterests : normalizedSet(viewer.interests);
-  const interests = fractionFound(wantedInterests, normalizedSet(candidate.interests));
+    viewerPreferences.preferredInterests.length > 0 ? viewerPreferences.preferredInterests : viewer.interests;
+  const interests = INTERESTS.coverage(wantedInterests, candidate.interests);
 
-  const universities = normalizedSet(viewerPreferences.preferredUniversities);
+  const universities = new Set(viewerPreferences.preferredUniversities.map(normalize));
   const university =
     universities.size === 0 || universities.has(normalize(candidate.university)) ? 1 : 0;
 
@@ -185,7 +199,13 @@ function score(
     proximity = maximum === 0 ? (distance === 0 ? 1 : 0) : Math.max(0, 1 - distance / maximum);
   }
 
-  return (skills + interests + university + availability + proximity) / 5;
+  const total =
+    WEIGHTS.skills * skills +
+    WEIGHTS.interests * interests +
+    WEIGHTS.availability * availability +
+    WEIGHTS.proximity * proximity +
+    WEIGHTS.university * university;
+  return Math.round(total * 1e6) / 1e6;
 }
 
 function pairKey(viewer: User, candidate: User): string {
@@ -204,12 +224,14 @@ export interface RefreshInput {
   viewer: User;
   candidate: User;
   viewerSkills: Entries;
+  viewerNeededSkills: Entries;
   viewerInterests: Entries;
   viewerUniversity: string;
   viewerLatitude: number;
   viewerLongitude: number;
   viewerAvailability: number;
   candidateSkills: Entries;
+  candidateNeededSkills: Entries;
   candidateInterests: Entries;
   candidateUniversity: string;
   candidateLatitude: number;
@@ -296,6 +318,7 @@ export class RecommendingConcept {
     if (viewer === candidate) throw new SelfRecommendation(SELF_RECOMMENDATION_DETAIL);
     const viewerData: RecommendationData = {
       skills: input.viewerSkills,
+      neededSkills: input.viewerNeededSkills,
       interests: input.viewerInterests,
       university: input.viewerUniversity,
       latitude: input.viewerLatitude,
@@ -304,6 +327,7 @@ export class RecommendingConcept {
     };
     const candidateData: RecommendationData = {
       skills: input.candidateSkills,
+      neededSkills: input.candidateNeededSkills,
       interests: input.candidateInterests,
       university: input.candidateUniversity,
       latitude: input.candidateLatitude,
