@@ -41,10 +41,11 @@ About.Requests.SetPitch at /about/set-pitch
 A signed-in user may [read their own introduction](reaction:About.Reads.Mine); when they have
 none the endpoint returns `NO_INTRODUCTION`. Both reads include the pitch details. They may
 [read another person's introduction](reaction:About.Reads.View) by naming that account as
-`other` only while ProfileSetting `_getProfile` shows that person's profile visible, the same
-condition as viewing the profile. When the profile is hidden or missing the endpoint returns
-`NO_PROFILE`; when it is visible but its owner has written no introduction it returns
-`NO_INTRODUCTION`. Reading changes no state.
+`other` while ProfileSetting `_getProfile` shows that person's profile visible, or while it is
+hidden and MutualMatching `_getMatches` shows an active match with the session user (the
+same condition as viewing the profile). When the profile is missing, or is hidden without an
+active match, the endpoint returns `NO_PROFILE`; when it is viewable but its owner has written
+no introduction it returns `NO_INTRODUCTION`. Reading changes no state.
 
 ```endpoints
 About.Reads.Mine at /about/mine

@@ -2,7 +2,7 @@ import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { no, now, reaction, when, whether, where } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
 
-const { ProfileSetting, Recommending, Sessioning } = concepts;
+const { MutualMatching, ProfileSetting, Recommending, Sessioning } = concepts;
 
 /** Logic variables taken from a binding bag. */
 export type Vars = Record<string, any>;
@@ -143,6 +143,27 @@ const RefreshOnBecomeBoth = refreshAfter((user) =>
   ProfileSetting.becomeBoth({ user } as any).responds({}),
 );
 
+/** Reaction 3: hiding a profile deactivates its active recommendations in both directions. */
+const DeactivateForwardOnHide = reaction((bag) => {
+  const v = take(bag, ["user", "candidate"]);
+  return when(ProfileSetting.hideProfile({ user: v.user }).responds({}))
+    .where(
+      ProfileSetting._visibleCandidates({ user: v.user }).is({ candidate: v.candidate }),
+      Recommending._recommendation({ viewer: v.user, candidate: v.candidate }).is({ eligible: true }),
+    )
+    .then(Recommending.deactivateRecommendation({ viewer: v.user, candidate: v.candidate }).responds({}));
+});
+
+const DeactivateBackOnHide = reaction((bag) => {
+  const v = take(bag, ["user", "candidate"]);
+  return when(ProfileSetting.hideProfile({ user: v.user }).responds({}))
+    .where(
+      ProfileSetting._visibleCandidates({ user: v.user }).is({ candidate: v.candidate }),
+      Recommending._recommendation({ viewer: v.candidate, candidate: v.user }).is({ eligible: true }),
+    )
+    .then(Recommending.deactivateRecommendation({ viewer: v.candidate, candidate: v.user }).responds({}));
+});
+
 // ---------------------------------------------------------------------------------------
 // Endpoints
 // ---------------------------------------------------------------------------------------
@@ -249,6 +270,19 @@ const Publish = endpoint(
   { input: { defaults: { session: "" } } },
 );
 
+const Hide = endpoint(
+  "/profiles/hide",
+  (bag) => {
+    const v = take(bag, ["session", "user", "time"]);
+    return receive({ session: v.session })
+      .then(sessionUser(v))
+      .then(ProfileSetting.hideProfile({ user: v.user }).responds({}))
+      .afterFlowSettles()
+      .then(respond({ hidden: true }));
+  },
+  { input: { defaults: { session: "" } } },
+);
+
 const PROFILE_ROW = ["profile", "role", ...PROFILE_FIELDS, "neededSkills", "visible"] as const;
 
 const Mine = endpoint(
@@ -286,16 +320,32 @@ const View = endpoint(
     const v = take(bag, ["session", "user", "time", "other", "startupPitch", "displayName", ...PUBLIC_ROW]);
     // Others see the display name (first name, last initial), never the full name.
     const row = Object.fromEntries(PUBLIC_ROW.filter((field) => field !== "name").map((field) => [field, v[field]]));
+    const [visibleBranch, matchedHiddenBranch] = [
+      {
+        name: "visible-profile",
+        guard: [ProfileSetting._getProfile({ user: v.other }).is({ ...row, displayName: v.displayName, visible: true } as any)] as const,
+      },
+      {
+        name: "matched-hidden-profile",
+        guard: [
+          ProfileSetting._getProfile({ user: v.other }).is({ ...row, displayName: v.displayName, visible: false } as any),
+          MutualMatching._getMatches({ user: v.user }).is({ other: v.other }),
+        ] as const,
+      },
+    ].map(({ name, guard }) =>
+      where(...guard, whether(ProfileSetting._getProfile({ user: v.other }).is({ startupPitch: v.startupPitch })))
+        .then(respond({ ...row, name: v.displayName, startupPitch: v.startupPitch }))
+        .named(name),
+    );
     return receive({ session: v.session, other: v.other })
       .then(sessionUser(v))
       .then(
+        visibleBranch,
+        matchedHiddenBranch,
         where(
-          ProfileSetting._getProfile({ user: v.other }).is({ ...row, displayName: v.displayName, visible: true } as any),
-          whether(ProfileSetting._getProfile({ user: v.other }).is({ startupPitch: v.startupPitch })),
+          ProfileSetting._getProfile({ user: v.other }).is({ visible: false }),
+          no(MutualMatching._getMatches({ user: v.user }).is({ other: v.other })),
         )
-          .then(respond({ ...row, name: v.displayName, startupPitch: v.startupPitch }))
-          .named("visible-profile"),
-        where(ProfileSetting._getProfile({ user: v.other }).is({ visible: false }))
           .then(respond({ error: "NO_PROFILE" }))
           .named("hidden-profile"),
         where(no(ProfileSetting._getProfile({ user: v.other })))
@@ -307,7 +357,15 @@ const View = endpoint(
 );
 
 export const composition = {
-  Requests: { Create, Update, SetPitch, SetNeededSkills, BecomeBoth, Publish },
+  Requests: { Create, Update, SetPitch, SetNeededSkills, BecomeBoth, Publish, Hide },
   Reads: { Mine, View },
-  Refreshing: { RefreshOnPublish, RefreshOnUpdate, RefreshOnPitch, RefreshOnNeeds, RefreshOnBecomeBoth },
+  Refreshing: {
+    RefreshOnPublish,
+    RefreshOnUpdate,
+    RefreshOnPitch,
+    RefreshOnNeeds,
+    RefreshOnBecomeBoth,
+    DeactivateForwardOnHide,
+    DeactivateBackOnHide,
+  },
 };

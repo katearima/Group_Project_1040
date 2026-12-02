@@ -544,3 +544,64 @@ describe("Reaction 10: unmatching removes the pair from each other's feeds", () 
     expect(await feedOf(keti)).toEqual([]);
   });
 });
+
+describe("hiding profiles and Reaction 3", () => {
+  test("hiding requires a visible profile, deactivates both directions, and republishing restores eligible pairs", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    const ana = await register("ana");
+    await ok("/profiles/create", {
+      session: ana,
+      role: "BUILDER",
+      ...profile({ name: "Ana C", interests: ["robots"] }),
+    });
+    await refused("/profiles/hide", { session: ana }, 409, "CONFLICT");
+    const stranger = await register("stranger");
+    await refused("/profiles/hide", { session: stranger }, 409, "CONFLICT");
+
+    for (const session of [keti, bumba, ana]) await ok("/profiles/publish", { session });
+    expect((await feedOf(bumba)).map((row) => row.user).sort()).toEqual(["ana", "keti"]);
+    expect(await feedOf(keti)).toEqual([{ user: "bumba", score: 1 }]);
+
+    // Unmatch keti and bumba first so their recommendation becomes PASSED.
+    await ok("/matching/show-interest", { session: keti, other: "bumba" });
+    await ok("/matching/show-interest", { session: bumba, other: "keti" });
+    await ok("/matching/unmatch", { session: keti, other: "bumba" });
+
+    // Ana hides: disappears from Bumba's feed and cannot be viewed by Bumba; hiding again refuses.
+    expect(await ok("/profiles/hide", { session: ana })).toEqual({ hidden: true });
+    expect((await ok("/profiles/mine", { session: ana })).visible).toBe(false);
+    await refused("/profiles/hide", { session: ana }, 409, "CONFLICT");
+    expect(await feedOf(bumba)).toEqual([]);
+    await refused("/profiles/view", { session: bumba, other: "ana" }, 404, "NOT_FOUND");
+
+    // Bumba hides: his feed empties too; when both republish, ana returns and keti stays PASSED.
+    expect(await ok("/profiles/hide", { session: bumba })).toEqual({ hidden: true });
+    await ok("/profiles/publish", { session: ana });
+    expect(await feedOf(ana)).toEqual([]);
+    await ok("/profiles/publish", { session: bumba });
+    expect(await feedOf(ana)).toEqual([{ user: "bumba", score: 0.8 }]);
+    expect(await feedOf(bumba)).toEqual([{ user: "ana", score: 0.8 }]);
+    expect(await feedOf(keti)).toEqual([]);
+  });
+
+  test("matched users can still view a hidden profile, but unmatching hides it again", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    const ana = await register("ana");
+    await ok("/profiles/create", { session: ana, role: "BUILDER", ...profile({ name: "Ana C" }) });
+    for (const session of [keti, bumba, ana]) await ok("/profiles/publish", { session });
+
+    await ok("/matching/show-interest", { session: keti, other: "bumba" });
+    await ok("/matching/show-interest", { session: bumba, other: "keti" });
+    await ok("/profiles/hide", { session: bumba });
+
+    // Matched Keti still views Bumba; unmatched Ana gets NOT_FOUND and no feed entry.
+    const viewed = await ok("/profiles/view", { session: keti, other: "bumba" });
+    expect(viewed.name).toBe("Bumba B.");
+    await refused("/profiles/view", { session: ana, other: "bumba" }, 404, "NOT_FOUND");
+    expect(await feedOf(ana)).toEqual([]);
+
+    // After unmatching, Keti can no longer view Bumba's hidden profile.
+    await ok("/matching/unmatch", { session: keti, other: "bumba" });
+    await refused("/profiles/view", { session: keti, other: "bumba" }, 404, "NOT_FOUND");
+  });
+});

@@ -40,6 +40,10 @@ const messages: Record<string, Record<string, string>> = {
     NOT_FOUND: "Create your profile first.",
     INVALID_REQUEST: "Some profile details are invalid. Check them and try again.",
   },
+  "/profiles/hide": {
+    CONFLICT: "Your profile is already hidden.",
+    NOT_FOUND: "Create your profile first.",
+  },
   "/profiles/view": {
     NOT_FOUND: "This person hasn't published a profile.",
   },

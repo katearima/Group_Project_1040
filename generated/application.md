@@ -407,7 +407,7 @@ Former "the users interested in (user)" — inputs (user); bindings (from); prom
 
 Authored path: `About.Reads.Mine`.
 - Covered by [About](../design/compositions/About.md), line 41.
-- Covered by [About](../design/compositions/About.md), line 50.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when RequestBoundary.request (path: "/about/mine", requestId, session)
@@ -421,7 +421,7 @@ then
 
 Authored path: `About.Reads.Mine`.
 - Covered by [About](../design/compositions/About.md), line 41.
-- Covered by [About](../design/compositions/About.md), line 50.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.Mine
@@ -436,7 +436,7 @@ then
 
 Authored path: `About.Reads.Mine`.
 - Covered by [About](../design/compositions/About.md), line 41.
-- Covered by [About](../design/compositions/About.md), line 50.
+- Covered by [About](../design/compositions/About.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.Mine
@@ -451,7 +451,7 @@ then
 
 Authored path: `About.Reads.View`.
 - Covered by [About](../design/compositions/About.md), line 43.
-- Covered by [About](../design/compositions/About.md), line 51.
+- Covered by [About](../design/compositions/About.md), line 52.
 
 ```reaction
 when RequestBoundary.request (other, path: "/about/view", requestId, session)
@@ -465,22 +465,57 @@ then
 
 Authored path: `About.Reads.View`.
 - Covered by [About](../design/compositions/About.md), line 43.
-- Covered by [About](../design/compositions/About.md), line 51.
+- Covered by [About](../design/compositions/About.md), line 52.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
 where
   earlier, RequestBoundary.request (other, path: "/about/view", requestId, session)
   ProfileSetting._getProfile (user: other) has (visible: false)
+  no MutualMatching._getMatches (user) has (other)
 then
   RequestBoundary.respond (error: "NO_PROFILE", requestId)
+```
+
+### About.Reads.View:matched-hidden-with-introduction#2
+
+Authored path: `About.Reads.View`.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 52.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
+where
+  MutualMatching._getMatches (user) has (other)
+  ProfileSetting._getProfile (user: other) has (visible: false)
+  Introducing._getIntroduction (user: other) has (commitment, compensation, deckLink, favorites, github, languages, linkedin, problem, prompts, pronouns, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
+  earlier, RequestBoundary.request (other, path: "/about/view", requestId, session)
+then
+  RequestBoundary.respond (commitment, compensation, deckLink, favorites, github, languages, linkedin, problem, prompts, pronouns, requestId, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
+```
+
+### About.Reads.View:matched-hidden-without-introduction#2
+
+Authored path: `About.Reads.View`.
+- Covered by [About](../design/compositions/About.md), line 43.
+- Covered by [About](../design/compositions/About.md), line 52.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
+where
+  MutualMatching._getMatches (user) has (other)
+  ProfileSetting._getProfile (user: other) has (visible: false)
+  no Introducing._getIntroduction (user: other)
+  earlier, RequestBoundary.request (other, path: "/about/view", requestId, session)
+then
+  RequestBoundary.respond (error: "NO_INTRODUCTION", requestId)
 ```
 
 ### About.Reads.View:no-profile#2
 
 Authored path: `About.Reads.View`.
 - Covered by [About](../design/compositions/About.md), line 43.
-- Covered by [About](../design/compositions/About.md), line 51.
+- Covered by [About](../design/compositions/About.md), line 52.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
@@ -495,7 +530,7 @@ then
 
 Authored path: `About.Reads.View`.
 - Covered by [About](../design/compositions/About.md), line 43.
-- Covered by [About](../design/compositions/About.md), line 51.
+- Covered by [About](../design/compositions/About.md), line 52.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
@@ -511,7 +546,7 @@ then
 
 Authored path: `About.Reads.View`.
 - Covered by [About](../design/compositions/About.md), line 43.
-- Covered by [About](../design/compositions/About.md), line 51.
+- Covered by [About](../design/compositions/About.md), line 52.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.View
@@ -1417,7 +1452,7 @@ then
 
 Authored path: `Photos.Reads.Gallery`.
 - Covered by [Photos](../design/compositions/Photos.md), line 39.
-- Covered by [Photos](../design/compositions/Photos.md), line 50.
+- Covered by [Photos](../design/compositions/Photos.md), line 51.
 
 ```reaction
 when RequestBoundary.request (other, path: "/photos/gallery", requestId, session)
@@ -1431,22 +1466,39 @@ then
 
 Authored path: `Photos.Reads.Gallery`.
 - Covered by [Photos](../design/compositions/Photos.md), line 39.
-- Covered by [Photos](../design/compositions/Photos.md), line 50.
+- Covered by [Photos](../design/compositions/Photos.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Gallery
 where
   earlier, RequestBoundary.request (other, path: "/photos/gallery", requestId, session)
   ProfileSetting._getProfile (user: other) has (visible: false)
+  no MutualMatching._getMatches (user) has (other)
 then
   RequestBoundary.respond (error: "NO_PROFILE", requestId)
+```
+
+### Photos.Reads.Gallery:matched-hidden-profile#2
+
+Authored path: `Photos.Reads.Gallery`.
+- Covered by [Photos](../design/compositions/Photos.md), line 39.
+- Covered by [Photos](../design/compositions/Photos.md), line 51.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Gallery
+where
+  MutualMatching._getMatches (user) has (other)
+  ProfileSetting._getProfile (user: other) has (visible: false)
+  earlier, RequestBoundary.request (other, path: "/photos/gallery", requestId, session)
+then
+  RequestBoundary.respond (photos: former "the gallery photos of (user)" with (user: other), requestId)
 ```
 
 ### Photos.Reads.Gallery:no-profile#2
 
 Authored path: `Photos.Reads.Gallery`.
 - Covered by [Photos](../design/compositions/Photos.md), line 39.
-- Covered by [Photos](../design/compositions/Photos.md), line 50.
+- Covered by [Photos](../design/compositions/Photos.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Gallery
@@ -1461,7 +1513,7 @@ then
 
 Authored path: `Photos.Reads.Gallery`.
 - Covered by [Photos](../design/compositions/Photos.md), line 39.
-- Covered by [Photos](../design/compositions/Photos.md), line 50.
+- Covered by [Photos](../design/compositions/Photos.md), line 51.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Gallery
@@ -1476,7 +1528,7 @@ then
 
 Authored path: `Photos.Reads.MyGallery`.
 - Covered by [Photos](../design/compositions/Photos.md), line 38.
-- Covered by [Photos](../design/compositions/Photos.md), line 49.
+- Covered by [Photos](../design/compositions/Photos.md), line 50.
 
 ```reaction
 when RequestBoundary.request (path: "/photos/my-gallery", requestId, session)
@@ -1490,7 +1542,7 @@ then
 
 Authored path: `Photos.Reads.MyGallery`.
 - Covered by [Photos](../design/compositions/Photos.md), line 38.
-- Covered by [Photos](../design/compositions/Photos.md), line 49.
+- Covered by [Photos](../design/compositions/Photos.md), line 50.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.MyGallery
@@ -1503,8 +1555,8 @@ then
 ### Photos.Reads.MySlides
 
 Authored path: `Photos.Reads.MySlides`.
-- Covered by [Photos](../design/compositions/Photos.md), line 65.
-- Covered by [Photos](../design/compositions/Photos.md), line 75.
+- Covered by [Photos](../design/compositions/Photos.md), line 66.
+- Covered by [Photos](../design/compositions/Photos.md), line 77.
 
 ```reaction
 when RequestBoundary.request (path: "/photos/my-slides", requestId, session)
@@ -1517,8 +1569,8 @@ then
 ### Photos.Reads.MySlides#2
 
 Authored path: `Photos.Reads.MySlides`.
-- Covered by [Photos](../design/compositions/Photos.md), line 65.
-- Covered by [Photos](../design/compositions/Photos.md), line 75.
+- Covered by [Photos](../design/compositions/Photos.md), line 66.
+- Covered by [Photos](../design/compositions/Photos.md), line 77.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.MySlides
@@ -1575,8 +1627,8 @@ then
 ### Photos.Reads.Slides
 
 Authored path: `Photos.Reads.Slides`.
-- Covered by [Photos](../design/compositions/Photos.md), line 66.
-- Covered by [Photos](../design/compositions/Photos.md), line 76.
+- Covered by [Photos](../design/compositions/Photos.md), line 67.
+- Covered by [Photos](../design/compositions/Photos.md), line 78.
 
 ```reaction
 when RequestBoundary.request (other, path: "/photos/slides", requestId, session)
@@ -1589,23 +1641,40 @@ then
 ### Photos.Reads.Slides:hidden-profile#2
 
 Authored path: `Photos.Reads.Slides`.
-- Covered by [Photos](../design/compositions/Photos.md), line 66.
-- Covered by [Photos](../design/compositions/Photos.md), line 76.
+- Covered by [Photos](../design/compositions/Photos.md), line 67.
+- Covered by [Photos](../design/compositions/Photos.md), line 78.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Slides
 where
   earlier, RequestBoundary.request (other, path: "/photos/slides", requestId, session)
   ProfileSetting._getProfile (user: other) has (visible: false)
+  no MutualMatching._getMatches (user) has (other)
 then
   RequestBoundary.respond (error: "NO_PROFILE", requestId)
+```
+
+### Photos.Reads.Slides:matched-hidden-profile#2
+
+Authored path: `Photos.Reads.Slides`.
+- Covered by [Photos](../design/compositions/Photos.md), line 67.
+- Covered by [Photos](../design/compositions/Photos.md), line 78.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Slides
+where
+  MutualMatching._getMatches (user) has (other)
+  ProfileSetting._getProfile (user: other) has (visible: false)
+  earlier, RequestBoundary.request (other, path: "/photos/slides", requestId, session)
+then
+  RequestBoundary.respond (requestId, slides: former "the pitch slides of (user)" with (user: other))
 ```
 
 ### Photos.Reads.Slides:no-profile#2
 
 Authored path: `Photos.Reads.Slides`.
-- Covered by [Photos](../design/compositions/Photos.md), line 66.
-- Covered by [Photos](../design/compositions/Photos.md), line 76.
+- Covered by [Photos](../design/compositions/Photos.md), line 67.
+- Covered by [Photos](../design/compositions/Photos.md), line 78.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Slides
@@ -1619,8 +1688,8 @@ then
 ### Photos.Reads.Slides:visible-profile#2
 
 Authored path: `Photos.Reads.Slides`.
-- Covered by [Photos](../design/compositions/Photos.md), line 66.
-- Covered by [Photos](../design/compositions/Photos.md), line 76.
+- Covered by [Photos](../design/compositions/Photos.md), line 67.
+- Covered by [Photos](../design/compositions/Photos.md), line 78.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Reads.Slides
@@ -1635,7 +1704,7 @@ then
 
 Authored path: `Photos.Requests.Add`.
 - Covered by [Photos](../design/compositions/Photos.md), line 32.
-- Covered by [Photos](../design/compositions/Photos.md), line 47.
+- Covered by [Photos](../design/compositions/Photos.md), line 48.
 
 ```reaction
 when RequestBoundary.request (caption, image, path: "/photos/add", requestId, session)
@@ -1649,7 +1718,7 @@ then
 
 Authored path: `Photos.Requests.Add`.
 - Covered by [Photos](../design/compositions/Photos.md), line 32.
-- Covered by [Photos](../design/compositions/Photos.md), line 47.
+- Covered by [Photos](../design/compositions/Photos.md), line 48.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.Add
@@ -1663,7 +1732,7 @@ then
 
 Authored path: `Photos.Requests.Add`.
 - Covered by [Photos](../design/compositions/Photos.md), line 32.
-- Covered by [Photos](../design/compositions/Photos.md), line 47.
+- Covered by [Photos](../design/compositions/Photos.md), line 48.
 
 ```reaction
 when Picturing.addGalleryPhoto (caption, image, uploadedAt: time, user, photo), asked by Photos.Requests.Add#2
@@ -1676,8 +1745,8 @@ then
 ### Photos.Requests.AddSlide
 
 Authored path: `Photos.Requests.AddSlide`.
-- Covered by [Photos](../design/compositions/Photos.md), line 56.
-- Covered by [Photos](../design/compositions/Photos.md), line 73.
+- Covered by [Photos](../design/compositions/Photos.md), line 57.
+- Covered by [Photos](../design/compositions/Photos.md), line 75.
 
 ```reaction
 when RequestBoundary.request (caption, image, path: "/photos/add-slide", requestId, session)
@@ -1690,8 +1759,8 @@ then
 ### Photos.Requests.AddSlide:builder#2
 
 Authored path: `Photos.Requests.AddSlide`.
-- Covered by [Photos](../design/compositions/Photos.md), line 56.
-- Covered by [Photos](../design/compositions/Photos.md), line 73.
+- Covered by [Photos](../design/compositions/Photos.md), line 57.
+- Covered by [Photos](../design/compositions/Photos.md), line 75.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.AddSlide
@@ -1705,8 +1774,8 @@ then
 ### Photos.Requests.AddSlide:founder#2
 
 Authored path: `Photos.Requests.AddSlide`.
-- Covered by [Photos](../design/compositions/Photos.md), line 56.
-- Covered by [Photos](../design/compositions/Photos.md), line 73.
+- Covered by [Photos](../design/compositions/Photos.md), line 57.
+- Covered by [Photos](../design/compositions/Photos.md), line 75.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.AddSlide
@@ -1721,8 +1790,8 @@ then
 ### Photos.Requests.AddSlide:founder#3
 
 Authored path: `Photos.Requests.AddSlide`.
-- Covered by [Photos](../design/compositions/Photos.md), line 56.
-- Covered by [Photos](../design/compositions/Photos.md), line 73.
+- Covered by [Photos](../design/compositions/Photos.md), line 57.
+- Covered by [Photos](../design/compositions/Photos.md), line 75.
 
 ```reaction
 when Picturing.addPitchSlide (caption, image, uploadedAt: time, user, slide), asked by Photos.Requests.AddSlide:founder#2
@@ -1735,8 +1804,8 @@ then
 ### Photos.Requests.AddSlide:no-profile#2
 
 Authored path: `Photos.Requests.AddSlide`.
-- Covered by [Photos](../design/compositions/Photos.md), line 56.
-- Covered by [Photos](../design/compositions/Photos.md), line 73.
+- Covered by [Photos](../design/compositions/Photos.md), line 57.
+- Covered by [Photos](../design/compositions/Photos.md), line 75.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.AddSlide
@@ -1751,7 +1820,7 @@ then
 
 Authored path: `Photos.Requests.Remove`.
 - Covered by [Photos](../design/compositions/Photos.md), line 35.
-- Covered by [Photos](../design/compositions/Photos.md), line 48.
+- Covered by [Photos](../design/compositions/Photos.md), line 49.
 
 ```reaction
 when RequestBoundary.request (path: "/photos/remove", photo, requestId, session)
@@ -1765,7 +1834,7 @@ then
 
 Authored path: `Photos.Requests.Remove`.
 - Covered by [Photos](../design/compositions/Photos.md), line 35.
-- Covered by [Photos](../design/compositions/Photos.md), line 48.
+- Covered by [Photos](../design/compositions/Photos.md), line 49.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.Remove
@@ -1779,7 +1848,7 @@ then
 
 Authored path: `Photos.Requests.Remove`.
 - Covered by [Photos](../design/compositions/Photos.md), line 35.
-- Covered by [Photos](../design/compositions/Photos.md), line 48.
+- Covered by [Photos](../design/compositions/Photos.md), line 49.
 
 ```reaction
 when Picturing.removeGalleryPhoto (photo, user), asked by Photos.Requests.Remove#2
@@ -1832,8 +1901,8 @@ then
 ### Photos.Requests.RemoveSlide
 
 Authored path: `Photos.Requests.RemoveSlide`.
-- Covered by [Photos](../design/compositions/Photos.md), line 62.
-- Covered by [Photos](../design/compositions/Photos.md), line 74.
+- Covered by [Photos](../design/compositions/Photos.md), line 63.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
 
 ```reaction
 when RequestBoundary.request (path: "/photos/remove-slide", requestId, session, slide)
@@ -1846,8 +1915,8 @@ then
 ### Photos.Requests.RemoveSlide#2
 
 Authored path: `Photos.Requests.RemoveSlide`.
-- Covered by [Photos](../design/compositions/Photos.md), line 62.
-- Covered by [Photos](../design/compositions/Photos.md), line 74.
+- Covered by [Photos](../design/compositions/Photos.md), line 63.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Photos.Requests.RemoveSlide
@@ -1860,8 +1929,8 @@ then
 ### Photos.Requests.RemoveSlide#3
 
 Authored path: `Photos.Requests.RemoveSlide`.
-- Covered by [Photos](../design/compositions/Photos.md), line 62.
-- Covered by [Photos](../design/compositions/Photos.md), line 74.
+- Covered by [Photos](../design/compositions/Photos.md), line 63.
+- Covered by [Photos](../design/compositions/Photos.md), line 76.
 
 ```reaction
 when Picturing.removePitchSlide (slide, user), asked by Photos.Requests.RemoveSlide#2
@@ -2020,8 +2089,8 @@ then
 ### Profiles.Reads.Mine
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 163.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 170.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/mine", requestId, session)
@@ -2034,8 +2103,8 @@ then
 ### Profiles.Reads.Mine:has-profile#2
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 163.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 170.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.Mine
@@ -2050,8 +2119,8 @@ then
 ### Profiles.Reads.Mine:no-profile#2
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 163.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 170.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.Mine
@@ -2065,8 +2134,8 @@ then
 ### Profiles.Reads.View
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 175.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 192.
 
 ```reaction
 when RequestBoundary.request (other, path: "/profiles/view", requestId, session)
@@ -2079,23 +2148,41 @@ then
 ### Profiles.Reads.View:hidden-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 175.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 192.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
 where
   earlier, RequestBoundary.request (other, path: "/profiles/view", requestId, session)
   ProfileSetting._getProfile (user: other) has (visible: false)
+  no MutualMatching._getMatches (user) has (other)
 then
   RequestBoundary.respond (error: "NO_PROFILE", requestId)
+```
+
+### Profiles.Reads.View:matched-hidden-profile#2
+
+Authored path: `Profiles.Reads.View`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 175.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 192.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
+where
+  MutualMatching._getMatches (user) has (other)
+  ProfileSetting._getProfile (user: other) has (availability, displayName, experience, graduationYear, interests, location, major, neededSkills, role, skills, university, visible: false)
+  whether ProfileSetting._getProfile (user: other) has (startupPitch)
+  earlier, RequestBoundary.request (other, path: "/profiles/view", requestId, session)
+then
+  RequestBoundary.respond (availability, experience, graduationYear, interests, location, major, name: displayName, neededSkills, requestId, role, skills, startupPitch, university)
 ```
 
 ### Profiles.Reads.View:no-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 175.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 192.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
@@ -2109,8 +2196,8 @@ then
 ### Profiles.Reads.View:visible-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 156.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 169.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 175.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 192.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
@@ -2120,6 +2207,34 @@ where
   whether ProfileSetting._getProfile (user: other) has (startupPitch)
 then
   RequestBoundary.respond (availability, experience, graduationYear, interests, location, major, name: displayName, neededSkills, requestId, role, skills, startupPitch, university)
+```
+
+### Profiles.Refreshing.DeactivateBackOnHide
+
+Authored path: `Profiles.Refreshing.DeactivateBackOnHide`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 152.
+
+```reaction
+when ProfileSetting.hideProfile (user)
+where
+  ProfileSetting._visibleCandidates (user) has (candidate)
+  Recommending._recommendation (candidate: user, viewer: candidate) has (eligible: true)
+then
+  Recommending.deactivateRecommendation (candidate: user, viewer: candidate)
+```
+
+### Profiles.Refreshing.DeactivateForwardOnHide
+
+Authored path: `Profiles.Refreshing.DeactivateForwardOnHide`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
+
+```reaction
+when ProfileSetting.hideProfile (user)
+where
+  ProfileSetting._visibleCandidates (user) has (candidate)
+  Recommending._recommendation (candidate, viewer: user) has (eligible: true)
+then
+  Recommending.deactivateRecommendation (candidate, viewer: user)
 ```
 
 ### Profiles.Refreshing.RefreshOnBecomeBoth
@@ -2345,6 +2460,47 @@ where
   earlier, RequestBoundary.request (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, path: "/profiles/create", requestId, role, session, skills, university)
 then
   RequestBoundary.respond (profile, requestId)
+```
+
+### Profiles.Requests.Hide
+
+Authored path: `Profiles.Requests.Hide`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 158.
+
+```reaction
+when RequestBoundary.request (path: "/profiles/hide", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Profiles.Requests.Hide#2
+
+Authored path: `Profiles.Requests.Hide`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 158.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Hide
+then
+  ProfileSetting.hideProfile (user)
+```
+
+### Profiles.Requests.Hide#3
+
+Authored path: `Profiles.Requests.Hide`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 158.
+
+```reaction
+when ProfileSetting.hideProfile (user), asked by Profiles.Requests.Hide#2
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (path: "/profiles/hide", requestId, session)
+then
+  RequestBoundary.respond (hidden: true, requestId)
 ```
 
 ### Profiles.Requests.Publish
@@ -2873,6 +3029,7 @@ not listed here have no explicit input contract.
 - `/photos/slides` — requires `other`; fills `session` with "" when absent
 - `/profiles/become-both` — fills `pitch` with "" when absent; fills `session` with "" when absent
 - `/profiles/create` — requires `role`, `name`, `university`, `major`, `graduationYear`, `skills`, `experience`, `interests`, `location`, `latitude`, `longitude`, `availability`; fills `session` with "" when absent
+- `/profiles/hide` — fills `session` with "" when absent
 - `/profiles/mine` — fills `session` with "" when absent
 - `/profiles/publish` — fills `session` with "" when absent
 - `/profiles/set-needed-skills` — requires `skills`; fills `session` with "" when absent
