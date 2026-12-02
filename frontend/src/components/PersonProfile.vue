@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { ArrowDown, Check, Github, Globe, Linkedin, X } from "lucide-vue-next";
-import { COMMITMENTS, PROMPTS, STAGES, START_TIMES } from "../../../src/concepts/prompts.ts";
+import { ArrowDown, Check, ChevronLeft, ChevronRight, ExternalLink, Github, Globe, Linkedin, Users, X } from "lucide-vue-next";
+import { COMMITMENTS, COMPENSATIONS, PROMPTS, STAGES, START_TIMES, WORK_MODES } from "../../../src/concepts/prompts.ts";
 import { SKILLS } from "../../../src/concepts/skills.ts";
 import { useMe } from "../state/me.ts";
 import { useSession } from "../state/session.ts";
-import { type GalleryPhoto, galleryOf, introductionOf, loadGallery, loadIntroduction } from "../state/extras.ts";
+import { galleryOf, introductionOf, loadGallery, loadIntroduction, loadSlides, slidesOf } from "../state/extras.ts";
 import { type ProfileState, ROLE_LABEL } from "../state/profiles.ts";
 import { percent } from "../state/format.ts";
 import Avatar from "./Avatar.vue";
@@ -45,6 +45,9 @@ const isFounder = computed(() => p.value?.role === "FOUNDER" || p.value?.role ==
 const firstName = computed(() => p.value?.name.trim().split(/\s+/)[0] ?? props.user);
 const activeUser = computed(() => props.active && p.value ? props.user : "");
 watch(activeUser, (user) => void loadIntroduction(user), { immediate: true });
+// Slides lead a founder's pitch, so they load with the card rather than on approach.
+const activeFounder = computed(() => (isFounder.value ? activeUser.value : ""));
+watch(activeFounder, (user) => void loadSlides(user), { immediate: true });
 
 // The gallery appears just before Details. Wait for that part of the active card to approach.
 watch(
@@ -69,6 +72,38 @@ const gallery = computed(() => {
   const result = galleryOf(activeUser.value);
   return result?.ok ? result.data : [];
 });
+const slides = computed(() => {
+  const result = slidesOf(activeFounder.value);
+  return result?.ok ? result.data : [];
+});
+const pitchAnswers = computed(() => {
+  const each = intro.value;
+  if (!each) return [];
+  return [
+    { label: "Problem", text: each.problem },
+    { label: "Solution", text: each.solution },
+    { label: "Traction", text: each.traction },
+  ].filter((answer) => answer.text.trim());
+});
+const hasPitchFacts = computed(() => !!intro.value && (intro.value.teamSize > 0 || intro.value.rolesOpen.length > 0 || !!intro.value.deckLink));
+
+// The slide carousel: a scroll-snapping strip, with buttons and a counter kept in step with scrolling.
+const track = ref<HTMLElement | null>(null);
+const slideIndex = ref(0);
+watch(activeFounder, () => (slideIndex.value = 0));
+function onTrackScroll() {
+  const box = track.value;
+  if (box && box.clientWidth > 0) slideIndex.value = Math.round(box.scrollLeft / box.clientWidth);
+}
+function goToSlide(index: number) {
+  const box = track.value;
+  if (!box) return;
+  const target = Math.max(0, Math.min(slides.value.length - 1, index));
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  box.scrollTo({ left: target * box.clientWidth, behavior: smooth ? "smooth" : "auto" });
+  slideIndex.value = target;
+}
+
 const PROMPT_LABEL = Object.fromEntries(PROMPTS.map((prompt) => [prompt.id, prompt.label]));
 const lookingFor = computed(() => {
   const each = intro.value;
@@ -77,6 +112,8 @@ const lookingFor = computed(() => {
     each.commitment !== "NONE" ? COMMITMENTS[each.commitment] : null,
     each.start !== "NONE" ? `Can start: ${START_TIMES[each.start].toLowerCase()}` : null,
     each.stage !== "NONE" ? `Stage: ${STAGES[each.stage].toLowerCase()}` : null,
+    each.workMode !== "NONE" ? WORK_MODES[each.workMode] : null,
+    each.compensation !== "NONE" ? COMPENSATIONS[each.compensation] : null,
   ].filter((label): label is string => label !== null);
 });
 const links = computed(() => {
@@ -88,7 +125,7 @@ const links = computed(() => {
     { href: each.website, label: "Website", icon: Globe },
   ].filter((link) => link.href);
 });
-const enlarged = ref<GalleryPhoto | null>(null);
+const enlarged = ref<{ image: string; caption: string } | null>(null);
 const lightbox = ref<HTMLDialogElement | null>(null);
 watch(lightbox, (dialog) => dialog?.showModal(), { flush: "post" });
 
@@ -193,7 +230,7 @@ watch(
     markSections();
   },
 );
-watch([intro, gallery], () => {
+watch([intro, gallery, slides], () => {
   measure();
   onScroll();
 }, { flush: "post" });
@@ -257,6 +294,50 @@ defineExpose({ scroller });
           <div class="pitch">
             <Sticker kind="bulb" tone="sun" :size="44" :rotate="12" :delay="0.3" class="pitch-sticker" />
             <blockquote>{{ p.startupPitch }}</blockquote>
+          </div>
+
+          <div v-if="slides.length" class="carousel" role="group" aria-roledescription="carousel" :aria-label="`${firstName}'s pitch slides`">
+            <div ref="track" class="track" @scroll.passive="onTrackScroll">
+              <button
+                v-for="(item, index) in slides"
+                :key="item.slide"
+                type="button"
+                class="slide"
+                :aria-label="`Enlarge slide ${index + 1} of ${slides.length}${item.caption ? `: ${item.caption}` : ''}`"
+                @click="enlarged = item"
+              >
+                <img :src="item.image" :alt="item.caption || `Slide ${index + 1} from ${firstName}`" loading="lazy" />
+              </button>
+            </div>
+            <div class="carousel-bar">
+              <p class="slide-caption">{{ slides[slideIndex]?.caption }}</p>
+              <template v-if="slides.length > 1">
+                <span class="mono slide-count" aria-live="polite">{{ slideIndex + 1 }} / {{ slides.length }}</span>
+                <button type="button" class="step" aria-label="Previous slide" :disabled="slideIndex === 0" @click="goToSlide(slideIndex - 1)">
+                  <ChevronLeft :size="16" />
+                </button>
+                <button type="button" class="step" aria-label="Next slide" :disabled="slideIndex >= slides.length - 1" @click="goToSlide(slideIndex + 1)">
+                  <ChevronRight :size="16" />
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <dl v-if="pitchAnswers.length" class="answers">
+            <div v-for="answer in pitchAnswers" :key="answer.label">
+              <dt class="mono">{{ answer.label }}</dt>
+              <dd>{{ answer.text }}</dd>
+            </div>
+          </dl>
+
+          <div v-if="intro && hasPitchFacts" class="pitch-facts">
+            <span v-if="intro.teamSize > 0" class="tag outline">
+              <Users :size="13" aria-hidden="true" /> Team of {{ intro.teamSize }}
+            </span>
+            <span v-for="role in intro.rolesOpen" :key="role" class="tag role">Hiring: {{ role }}</span>
+            <a v-if="intro.deckLink" :href="intro.deckLink" target="_blank" rel="noopener noreferrer nofollow" class="link deck">
+              <ExternalLink :size="14" aria-hidden="true" /> Open the deck
+            </a>
           </div>
         </section>
 
@@ -559,6 +640,117 @@ blockquote {
   line-height: 1.2;
   color: var(--ink);
   white-space: pre-line;
+}
+.carousel {
+  margin-top: 12px;
+}
+.track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--radius-md);
+  background: var(--band);
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+.slide {
+  flex: 0 0 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: none;
+  background: none;
+  scroll-snap-align: start;
+  cursor: zoom-in;
+}
+.slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.carousel-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 6px;
+}
+.slide-caption {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slide-count {
+  font-size: 12px;
+  color: var(--muted);
+}
+.step {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: var(--band);
+  color: var(--ink);
+  cursor: pointer;
+}
+.step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.answers {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.answers div {
+  padding: 12px 14px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.answers dt {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.answers dd {
+  margin: 0;
+  line-height: 1.45;
+  color: var(--ink);
+  white-space: pre-line;
+}
+.pitch-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.pitch-facts .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.tag.role {
+  background: var(--notice-tint);
+  color: var(--ink);
+}
+.link.deck {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
+}
+.link.deck:hover {
+  background: var(--ink);
+  opacity: 0.88;
 }
 .prose {
   margin: 0;

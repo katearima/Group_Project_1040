@@ -14,6 +14,8 @@ import Avatar from "../components/Avatar.vue";
 import AboutForm from "../components/AboutForm.vue";
 import PersonProfile from "../components/PersonProfile.vue";
 import GalleryEditor from "../components/GalleryEditor.vue";
+import PitchDetailsForm from "../components/PitchDetailsForm.vue";
+import PitchSlidesEditor from "../components/PitchSlidesEditor.vue";
 import ProfilePicture from "../components/ProfilePicture.vue";
 import PreferencesForm from "../components/PreferencesForm.vue";
 import ProfileForm, { type ProfileData } from "../components/ProfileForm.vue";
@@ -52,6 +54,9 @@ async function load() {
   loaded.value = true;
 }
 onMounted(load);
+
+/** The one-liner shows in full on cards up to this length; longer pitches are allowed but get cut. */
+const PITCH_LINE = 140;
 
 const isFounder = computed(() => mine.value?.role === "FOUNDER" || mine.value?.role === "BOTH");
 
@@ -245,31 +250,51 @@ async function publish() {
           <ProfilePicture />
         </section>
 
-        <section v-if="isFounder" class="card stack">
+        <section v-if="isFounder" class="card stack pitch-builder">
           <div>
             <h2>Startup pitch</h2>
             <p class="muted">What are you building, and who do you need? It's the first thing builders read on your card.</p>
           </div>
-          <div class="field">
-            <label class="visually-hidden" for="pitch">Startup pitch</label>
-            <textarea id="pitch" v-model="pitch" placeholder="We're building… and we need someone who…"></textarea>
+
+          <div class="part">
+            <h3>One-liner</h3>
+            <div class="field">
+              <label class="visually-hidden" for="pitch">Startup pitch in one sentence</label>
+              <textarea id="pitch" v-model="pitch" rows="2" placeholder="Soil sensors that tell small farms exactly when to water."></textarea>
+              <span class="char-count" :class="{ over: pitch.length > PITCH_LINE }">
+                {{ pitch.length }}/{{ PITCH_LINE }}<template v-if="pitch.length > PITCH_LINE"> · longer pitches are cut short on cards</template>
+              </span>
+            </div>
+            <p v-if="pitchError" class="alert" role="alert">{{ pitchError }}</p>
+            <div class="row">
+              <button class="btn" type="button" :disabled="busy || !pitch.trim() || pitch === (mine.startupPitch ?? '')" @click="savePitch">Save one-liner</button>
+            </div>
           </div>
-          <p v-if="pitchError" class="alert" role="alert">{{ pitchError }}</p>
-          <div class="row">
-            <button class="btn" type="button" :disabled="busy || !pitch.trim() || pitch === (mine.startupPitch ?? '')" @click="savePitch">Save pitch</button>
+
+          <div class="part">
+            <h3>Slides and screenshots</h3>
+            <PitchSlidesEditor />
           </div>
-          <hr class="rule" />
-          <SkillPicker
-            id="needed-skills"
-            v-model="needed"
-            kind="skills"
-            label="Skills you need on your team"
-            :max="MAX_NEEDED_SKILLS"
-            hint="Builders see these on your pitch, and people who have them rank higher in your feed."
-          />
-          <p v-if="neededError" class="alert" role="alert">{{ neededError }}</p>
-          <div class="row">
-            <button class="btn" type="button" :disabled="busy || !neededChanged" @click="saveNeeded">Save needed skills</button>
+
+          <div class="part">
+            <h3>The details</h3>
+            <PitchDetailsForm />
+          </div>
+
+          <div class="part">
+            <h3>Skills you need</h3>
+            <SkillPicker
+              id="needed-skills"
+              v-model="needed"
+              kind="skills"
+              label="Skills you need on your team"
+              :max="MAX_NEEDED_SKILLS"
+              hint="Builders see these on your pitch, and people who have them rank higher in your feed."
+            />
+            <p v-if="neededError" class="alert" role="alert">{{ neededError }}</p>
+            <div class="row">
+              <button class="btn" type="button" :disabled="busy || !neededChanged" @click="saveNeeded">Save needed skills</button>
+            </div>
           </div>
         </section>
 
@@ -342,10 +367,24 @@ async function publish() {
 </template>
 
 <style scoped>
-.rule {
-  border: 0;
+.pitch-builder .part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--line);
-  margin: var(--space-2) 0;
+}
+.pitch-builder h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.char-count {
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--muted);
+}
+.char-count.over {
+  color: var(--notice);
 }
 .todo {
   display: flex;
