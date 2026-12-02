@@ -11,6 +11,8 @@ export interface AboutFields {
   github: string;
   website: string;
   prompts: { prompt: string; answer: string }[];
+  /** Up to three favorite things, in the order chosen. Display only. */
+  favorites: { favorite: string; answer: string }[];
   commitment: Commitment;
   start: StartTime;
   stage: Stage;
@@ -55,6 +57,7 @@ export const EMPTY_INTRODUCTION: Introduction = {
   github: "",
   website: "",
   prompts: [],
+  favorites: [],
   commitment: "NONE",
   start: "NONE",
   stage: "NONE",
@@ -69,7 +72,7 @@ export const EMPTY_INTRODUCTION: Introduction = {
 };
 
 const ABOUT_KEYS = [
-  "pronouns", "languages", "linkedin", "github", "website", "prompts", "commitment", "start", "stage", "workMode", "compensation",
+  "pronouns", "languages", "linkedin", "github", "website", "prompts", "favorites", "commitment", "start", "stage", "workMode", "compensation",
 ] as const satisfies readonly (keyof AboutFields)[];
 const PITCH_KEYS = ["problem", "solution", "traction", "teamSize", "rolesOpen", "deckLink"] as const satisfies readonly (keyof PitchDetails)[];
 

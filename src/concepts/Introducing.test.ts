@@ -32,6 +32,7 @@ function intro(overrides: Partial<IntroductionFields> = {}): IntroductionFields 
     github: "https://github.com/keti",
     website: "",
     prompts: [{ prompt: "ask-me-about", answer: "robot arms" }],
+    favorites: [{ favorite: "song", answer: "Can't Tell Me Nothing by Kanye West" }],
     commitment: "PART_TIME",
     start: "THIS_SEMESTER",
     stage: "PROTOTYPE",
@@ -73,6 +74,11 @@ describe("IntroducingConcept", () => {
     ["an empty answer", { prompts: [{ prompt: "ask-me-about", answer: "   " }] }],
     ["a long answer", { prompts: [{ prompt: "ask-me-about", answer: "x".repeat(301) }] }],
     ["four prompts", { prompts: ["ask-me-about", "proud-project", "ideal-teammate", "happiest-when"].map((prompt) => ({ prompt, answer: "a" })) }],
+    ["a repeated favorite", { favorites: [{ favorite: "food", answer: "steak" }, { favorite: "food", answer: "sushi" }] }],
+    ["an unknown favorite", { favorites: [{ favorite: "color", answer: "blue" }] }],
+    ["an empty favorite", { favorites: [{ favorite: "food", answer: "  " }] }],
+    ["a long favorite", { favorites: [{ favorite: "food", answer: "x".repeat(81) }] }],
+    ["four favorites", { favorites: ["song", "food", "artist", "drink"].map((favorite) => ({ favorite, answer: "a" })) }],
     ["long pronouns", { pronouns: "x".repeat(31) }],
     ["nine languages", { languages: Array.from({ length: 9 }, (_, index) => `L${index}`) }],
     ["an empty language", { languages: ["English", " "] }],
@@ -90,6 +96,21 @@ describe("IntroducingConcept", () => {
     expect(concept._getIntroduction({ user: "bumba" })).toEqual([read(intro())]);
   });
 
+  test("keeps up to three favorites in the chosen order, trimmed", () => {
+    const concept = new IntroducingConcept();
+    const favorites = [
+      { favorite: "song", answer: " Can't Tell Me Nothing by Kanye " },
+      { favorite: "food", answer: "steak" },
+      { favorite: "artist", answer: "Kanye" },
+    ];
+    concept.setIntroduction({ user: "keti", ...intro({ favorites }) });
+    expect(concept._getIntroduction({ user: "keti" })[0]!.favorites).toEqual([
+      { favorite: "song", answer: "Can't Tell Me Nothing by Kanye" },
+      { favorite: "food", answer: "steak" },
+      { favorite: "artist", answer: "Kanye" },
+    ]);
+  });
+
   test("pitch details and the introduction are written separately and keep each other", () => {
     const concept = new IntroducingConcept();
     concept.setPitchDetails({ user: "bumba", ...pitch({ problem: "  Small farms overwater.  ", rolesOpen: [" iOS engineer "] }) });
@@ -102,6 +123,7 @@ describe("IntroducingConcept", () => {
           github: "",
           website: "",
           prompts: [],
+          favorites: [],
           commitment: "NONE",
           start: "NONE",
           stage: "NONE",
@@ -136,10 +158,10 @@ describe("IntroducingConcept", () => {
   });
 
   test("introductions saved before the new fields existed read them as not stated", () => {
-    const { workMode: _w, compensation: _c, ...old } = intro();
+    const { workMode: _w, compensation: _c, favorites: _f, ...old } = intro();
     const concept = new IntroducingConcept({ initial: [{ owner: "keti", ...old }] });
     expect(concept._getIntroduction({ user: "keti" })).toEqual([
-      read(intro({ workMode: "NONE", compensation: "NONE" })),
+      read(intro({ workMode: "NONE", compensation: "NONE", favorites: [] })),
     ]);
   });
 

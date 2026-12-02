@@ -4,7 +4,10 @@ import {
   COMPENSATIONS,
   type Commitment,
   type Compensation,
+  FAVORITE_IDS,
   MAX_ANSWER_LENGTH,
+  MAX_FAVORITE_LENGTH,
+  MAX_FAVORITES,
   MAX_LANGUAGES,
   MAX_PITCH_ANSWER,
   MAX_PROMPTS,
@@ -27,6 +30,11 @@ export interface PromptAnswer {
   answer: string;
 }
 
+export interface FavoriteAnswer {
+  favorite: string;
+  answer: string;
+}
+
 /** The introduction proper, as set by setIntroduction. */
 export interface IntroductionFields {
   pronouns: string;
@@ -35,6 +43,7 @@ export interface IntroductionFields {
   github: string;
   website: string;
   prompts: PromptAnswer[];
+  favorites: FavoriteAnswer[];
   commitment: Commitment;
   start: StartTime;
   stage: Stage;
@@ -63,7 +72,7 @@ export interface IntroductionRow extends IntroductionRead {
 export type SavedIntroductionRow = { owner: User } & Partial<IntroductionRead>;
 
 export const INVALID_INTRODUCTION_DETAIL =
-  "Check your introduction: links must be https, prompts can't repeat, and answers must fit.";
+  "Check your introduction: links must be https, prompts and favorites can't repeat, and answers must fit.";
 export const INVALID_PITCH_DETAILS_DETAIL =
   "Check your pitch: each answer must fit, list at most 4 roles, and the deck link must be https.";
 
@@ -79,6 +88,7 @@ const NOT_STATED: IntroductionRead = {
   github: "",
   website: "",
   prompts: [],
+  favorites: [],
   commitment: "NONE",
   start: "NONE",
   stage: "NONE",
@@ -128,6 +138,19 @@ function validPrompts(value: unknown): value is PromptAnswer[] {
   return true;
 }
 
+function validFavorites(value: unknown): value is FavoriteAnswer[] {
+  if (!Array.isArray(value) || value.length > MAX_FAVORITES) return false;
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (typeof entry !== "object" || entry === null) return false;
+    const { favorite, answer } = entry as Record<string, unknown>;
+    if (typeof favorite !== "string" || !FAVORITE_IDS.has(favorite) || seen.has(favorite)) return false;
+    if (!text(answer, MAX_FAVORITE_LENGTH) || answer.trim() === "") return false;
+    seen.add(favorite);
+  }
+  return true;
+}
+
 function validLanguages(value: unknown): value is string[] {
   return (
     Array.isArray(value) &&
@@ -144,6 +167,7 @@ function valid(input: IntroductionFields): boolean {
     validLink(input.github, "github.com") &&
     validLink(input.website) &&
     validPrompts(input.prompts) &&
+    validFavorites(input.favorites) &&
     typeof input.commitment === "string" && Object.hasOwn(COMMITMENTS, input.commitment) &&
     typeof input.start === "string" && Object.hasOwn(START_TIMES, input.start) &&
     typeof input.stage === "string" && Object.hasOwn(STAGES, input.stage) &&
@@ -179,6 +203,7 @@ function trimmed(input: IntroductionFields): IntroductionFields {
     github: input.github.trim(),
     website: input.website.trim(),
     prompts: input.prompts.map(({ prompt, answer }) => ({ prompt, answer: answer.trim() })),
+    favorites: input.favorites.map(({ favorite, answer }) => ({ favorite, answer: answer.trim() })),
     commitment: input.commitment,
     start: input.start,
     stage: input.stage,

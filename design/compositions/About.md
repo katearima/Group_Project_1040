@@ -10,7 +10,7 @@ changes. An introduction is display only: nothing here triggers a recommendation
 ## Write an introduction
 
 A signed-in user may [set their introduction](reaction:About.Requests.Set) by supplying every
-field: `pronouns`, `languages`, `linkedin`, `github`, `website`, `prompts`, `commitment`,
+field: `pronouns`, `languages`, `linkedin`, `github`, `website`, `prompts`, `favorites`, `commitment`,
 `start`, `stage`, `workMode`, and `compensation`, with empty text, an empty list, or `NONE`
 for anything they leave out. Introducing `setIntroduction` refuses a field that breaks its
 rules (`INVALID_INTRODUCTION`) without changes; on success the new introduction replaces any

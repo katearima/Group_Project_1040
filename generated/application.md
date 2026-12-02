@@ -70,14 +70,14 @@ Defined in [Introducing](../design/concepts/Introducing.md), line 1.
 
 #### Actions
 
-- `setIntroduction(user: User, pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, commitment: Commitment, start: StartTime, stage: Stage, workMode: WorkMode, compensation: Compensation) : returns ()`
-  - Refuses `INVALID_INTRODUCTION`: Check your introduction: links must be https, prompts can't repeat, and answers must fit.
+- `setIntroduction(user: User, pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, favorites: FavoriteAnswers, commitment: Commitment, start: StartTime, stage: Stage, workMode: WorkMode, compensation: Compensation) : returns ()`
+  - Refuses `INVALID_INTRODUCTION`: Check your introduction: links must be https, prompts and favorites can't repeat, and answers must fit.
 - `setPitchDetails(user: User, problem: String, solution: String, traction: String, teamSize: Number, rolesOpen: Entries, deckLink: String) : returns ()`
   - Refuses `INVALID_PITCH_DETAILS`: Check your pitch: each answer must fit, list at most 4 roles, and the deck link must be https.
 
 #### Queries
 
-- `_getIntroduction(user: User) : optional (pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, commitment: Commitment, start: StartTime, stage: Stage, workMode: WorkMode, compensation: Compensation, problem: String, solution: String, traction: String, teamSize: Number, rolesOpen: Entries, deckLink: String)`
+- `_getIntroduction(user: User) : optional (pronouns: String, languages: Entries, linkedin: String, github: String, website: String, prompts: PromptAnswers, favorites: FavoriteAnswers, commitment: Commitment, start: StartTime, stage: Stage, workMode: WorkMode, compensation: Compensation, problem: String, solution: String, traction: String, teamSize: Number, rolesOpen: Entries, deckLink: String)`
 
 #### Instances
 
@@ -426,10 +426,10 @@ Authored path: `About.Reads.Mine`.
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Reads.Mine
 where
-  Introducing._getIntroduction (user) has (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
+  Introducing._getIntroduction (user) has (commitment, compensation, deckLink, favorites, github, languages, linkedin, problem, prompts, pronouns, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
   earlier, RequestBoundary.request (path: "/about/mine", requestId, session)
 then
-  RequestBoundary.respond (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, requestId, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
+  RequestBoundary.respond (commitment, compensation, deckLink, favorites, github, languages, linkedin, problem, prompts, pronouns, requestId, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
 ```
 
 ### About.Reads.Mine:no-introduction#2
@@ -502,9 +502,9 @@ when Sessioning.current (now: time, session, subject: user), asked by About.Read
 where
   earlier, RequestBoundary.request (other, path: "/about/view", requestId, session)
   ProfileSetting._getProfile (user: other) has (visible: true)
-  Introducing._getIntroduction (user: other) has (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
+  Introducing._getIntroduction (user: other) has (commitment, compensation, deckLink, favorites, github, languages, linkedin, problem, prompts, pronouns, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
 then
-  RequestBoundary.respond (commitment, compensation, deckLink, github, languages, linkedin, problem, prompts, pronouns, requestId, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
+  RequestBoundary.respond (commitment, compensation, deckLink, favorites, github, languages, linkedin, problem, prompts, pronouns, requestId, rolesOpen, solution, stage, start, teamSize, traction, website, workMode)
 ```
 
 ### About.Reads.View:visible-without-introduction#2
@@ -530,7 +530,7 @@ Authored path: `About.Requests.Set`.
 - Covered by [About](../design/compositions/About.md), line 20.
 
 ```reaction
-when RequestBoundary.request (commitment, compensation, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
+when RequestBoundary.request (commitment, compensation, favorites, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
 where
   time is the current flow's instant
 then
@@ -546,9 +546,9 @@ Authored path: `About.Requests.Set`.
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by About.Requests.Set
 where
-  earlier, RequestBoundary.request (commitment, compensation, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
+  earlier, RequestBoundary.request (commitment, compensation, favorites, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
 then
-  Introducing.setIntroduction (commitment, compensation, github, languages, linkedin, prompts, pronouns, stage, start, user, website, workMode)
+  Introducing.setIntroduction (commitment, compensation, favorites, github, languages, linkedin, prompts, pronouns, stage, start, user, website, workMode)
 ```
 
 ### About.Requests.Set#3
@@ -558,9 +558,9 @@ Authored path: `About.Requests.Set`.
 - Covered by [About](../design/compositions/About.md), line 20.
 
 ```reaction
-when Introducing.setIntroduction (commitment, compensation, github, languages, linkedin, prompts, pronouns, stage, start, user, website, workMode), asked by About.Requests.Set#2
+when Introducing.setIntroduction (commitment, compensation, favorites, github, languages, linkedin, prompts, pronouns, stage, start, user, website, workMode), asked by About.Requests.Set#2
 where
-  earlier, RequestBoundary.request (commitment, compensation, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
+  earlier, RequestBoundary.request (commitment, compensation, favorites, github, languages, linkedin, path: "/about/set", prompts, pronouns, requestId, session, stage, start, website, workMode)
 then
   RequestBoundary.respond (requestId, saved: true)
 ```
@@ -2840,7 +2840,7 @@ the path or missing key. A declared default fills an absent key. Endpoints
 not listed here have no explicit input contract.
 
 - `/about/mine` — fills `session` with "" when absent
-- `/about/set` — fills `commitment` with "NONE" when absent; fills `compensation` with "NONE" when absent; fills `github` with "" when absent; fills `languages` with [] when absent; fills `linkedin` with "" when absent; fills `prompts` with [] when absent; fills `pronouns` with "" when absent; fills `session` with "" when absent; fills `stage` with "NONE" when absent; fills `start` with "NONE" when absent; fills `website` with "" when absent; fills `workMode` with "NONE" when absent
+- `/about/set` — fills `commitment` with "NONE" when absent; fills `compensation` with "NONE" when absent; fills `favorites` with [] when absent; fills `github` with "" when absent; fills `languages` with [] when absent; fills `linkedin` with "" when absent; fills `prompts` with [] when absent; fills `pronouns` with "" when absent; fills `session` with "" when absent; fills `stage` with "NONE" when absent; fills `start` with "NONE" when absent; fills `website` with "" when absent; fills `workMode` with "NONE" when absent
 - `/about/set-pitch` — fills `deckLink` with "" when absent; fills `problem` with "" when absent; fills `rolesOpen` with [] when absent; fills `session` with "" when absent; fills `solution` with "" when absent; fills `teamSize` with 0 when absent; fills `traction` with "" when absent
 - `/about/view` — requires `other`; fills `session` with "" when absent
 - `/accounts/register` — requires `username`, `password`

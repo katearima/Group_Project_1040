@@ -1,7 +1,20 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
 import { Plus, X } from "lucide-vue-next";
-import { COMMITMENTS, COMPENSATIONS, MAX_ANSWER_LENGTH, MAX_PROMPTS, PROMPTS, STAGES, START_TIMES, WORK_MODES } from "../../../src/concepts/prompts.ts";
+import {
+  COMMITMENTS,
+  COMPENSATIONS,
+  FAVORITES,
+  MAX_ANSWER_LENGTH,
+  MAX_FAVORITE_LENGTH,
+  MAX_FAVORITES,
+  MAX_PROMPTS,
+  PROMPTS,
+  STAGES,
+  START_TIMES,
+  WORK_MODES,
+} from "../../../src/concepts/prompts.ts";
+import { favoriteExample, favoriteIcon } from "../state/favorites.ts";
 import { EMPTY_INTRODUCTION, type Introduction, copyIntroduction, introductionOf, loadIntroduction, saveIntroduction } from "../state/extras.ts";
 import { useSession } from "../state/session.ts";
 import { useToast } from "../state/toast.ts";
@@ -42,6 +55,14 @@ function addPrompt() {
   if (next && form.prompts.length < MAX_PROMPTS) form.prompts.push({ prompt: next.id, answer: "" });
 }
 
+const unusedFavorites = (current: string) =>
+  FAVORITES.filter((favorite) => favorite.id === current || !form.favorites.some((each) => each.favorite === favorite.id));
+
+function addFavorite() {
+  const next = unusedFavorites("")[0];
+  if (next && form.favorites.length < MAX_FAVORITES) form.favorites.push({ favorite: next.id, answer: "" });
+}
+
 async function save() {
   if (!loaded.value?.ok || saving.value) return;
   error.value = null;
@@ -49,6 +70,7 @@ async function save() {
   // Prompts left blank are dropped rather than refused.
   const intro = copyIntroduction(form);
   intro.prompts = intro.prompts.filter((each) => each.answer.trim());
+  intro.favorites = intro.favorites.filter((each) => each.answer.trim());
   const result = await saveIntroduction(me.value, intro);
   saving.value = false;
   if (result.ok) {
@@ -141,6 +163,30 @@ async function save() {
       </fieldset>
 
       <fieldset class="stack tight">
+        <legend class="label">Favorites</legend>
+        <p class="hint">Pick up to {{ MAX_FAVORITES }} and name your favorite. Just for getting to know you: they never affect matching.</p>
+        <div v-for="(entry, index) in form.favorites" :key="index" class="favorite">
+          <span class="favorite-icon" aria-hidden="true"><component :is="favoriteIcon(entry.favorite)" :size="16" /></span>
+          <select v-model="entry.favorite" :aria-label="`Favorite ${index + 1}: what kind`" class="favorite-kind">
+            <option v-for="favorite in unusedFavorites(entry.favorite)" :key="favorite.id" :value="favorite.id">{{ favorite.label }}</option>
+          </select>
+          <input
+            v-model="entry.answer"
+            class="grow"
+            :maxlength="MAX_FAVORITE_LENGTH"
+            :aria-label="`Favorite ${index + 1}: your answer`"
+            :placeholder="favoriteExample(entry.favorite)"
+          />
+          <button type="button" class="icon" :aria-label="`Remove favorite ${index + 1}`" @click="form.favorites.splice(index, 1)">
+            <X :size="16" />
+          </button>
+        </div>
+        <button v-if="form.favorites.length < MAX_FAVORITES" type="button" class="btn quiet small add" @click="addFavorite">
+          <Plus :size="14" /> Add a favorite
+        </button>
+      </fieldset>
+
+      <fieldset class="stack tight">
         <legend class="label">Links</legend>
         <div class="grid three">
           <div class="field">
@@ -202,6 +248,33 @@ fieldset {
 }
 .grow {
   flex: 1;
+  min-width: 0;
+}
+.favorite {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.favorite-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--band);
+  color: var(--ink);
+}
+.favorite-kind {
+  flex: 0 0 170px;
+}
+@media (max-width: 560px) {
+  .favorite {
+    flex-wrap: wrap;
+  }
+  .favorite-kind {
+    flex: 1 1 140px;
+  }
 }
 .icon {
   display: grid;

@@ -15,6 +15,24 @@ export const PROMPTS: readonly { id: string; label: string }[] = [
 
 export const PROMPT_IDS: ReadonlySet<string> = new Set(PROMPTS.map((prompt) => prompt.id));
 
+/** Favorite things people can name, up to three each. Display only: they never affect matching. */
+export const FAVORITES: readonly { id: string; label: string; example: string }[] = [
+  { id: "song", label: "Song", example: "Can't Tell Me Nothing by Kanye West" },
+  { id: "artist", label: "Artist", example: "Kanye West" },
+  { id: "movie", label: "Movie", example: "Spirited Away" },
+  { id: "movie-genre", label: "Movie genre", example: "Sci-fi" },
+  { id: "tv-show", label: "TV show", example: "The Bear" },
+  { id: "book", label: "Book", example: "Project Hail Mary" },
+  { id: "podcast", label: "Podcast", example: "Acquired" },
+  { id: "food", label: "Food", example: "Steak" },
+  { id: "local-restaurant", label: "Local restaurant", example: "The dumpling place on Mass Ave" },
+  { id: "drink", label: "Drink", example: "Iced oat latte" },
+  { id: "game", label: "Game", example: "Catan" },
+  { id: "sports-team", label: "Sports team", example: "Celtics" },
+];
+
+export const FAVORITE_IDS: ReadonlySet<string> = new Set(FAVORITES.map((favorite) => favorite.id));
+
 export type Commitment = "NONE" | "SIDE_PROJECT" | "PART_TIME" | "FULL_TIME";
 export type StartTime = "NONE" | "NOW" | "THIS_SEMESTER" | "NEXT_SEMESTER" | "SUMMER";
 export type Stage = "NONE" | "IDEA" | "PROTOTYPE" | "LAUNCHED";
@@ -64,5 +82,7 @@ export const MAX_ROLES_OPEN = 4;
 export const MAX_ROLE_LENGTH = 40;
 
 export const MAX_PROMPTS = 3;
+export const MAX_FAVORITES = 3;
+export const MAX_FAVORITE_LENGTH = 80;
 export const MAX_ANSWER_LENGTH = 300;
 export const MAX_LANGUAGES = 8;
