@@ -118,6 +118,41 @@ export function nearestPreset(latitude: number, longitude: number): Place | unde
 }
 
 /**
+ * Estimates a visual area circle radius (in meters) matching what a reader infers from a
+ * Nominatim result's specificity and bounding box.
+ */
+export function estimateAreaRadiusMeters(
+  address: Record<string, string | undefined> | undefined,
+  boundingbox?: readonly string[],
+): number {
+  let boxRadius = 0;
+  if (boundingbox && boundingbox.length === 4) {
+    const [south, north, west, east] = boundingbox.map(Number);
+    if ([south, north, west, east].every(Number.isFinite)) {
+      boxRadius = (distanceKm(south, west, north, east) * 1000) / 2;
+    }
+  }
+  const hasLocal = !!(
+    address?.university ??
+    address?.college ??
+    address?.neighbourhood ??
+    address?.suburb ??
+    address?.quarter ??
+    address?.city_district ??
+    address?.borough ??
+    address?.hamlet
+  );
+  if (hasLocal) {
+    return boxRadius >= 450 && boxRadius <= 2000 ? Math.round(boxRadius) : 650;
+  }
+  const hasCity = !!(address?.city ?? address?.town ?? address?.village ?? address?.municipality);
+  if (hasCity) {
+    return boxRadius > 0 ? Math.round(Math.min(8000, Math.max(2000, boxRadius))) : 3500;
+  }
+  return boxRadius > 0 ? Math.round(Math.min(25000, Math.max(5000, boxRadius))) : 10000;
+}
+
+/**
  * Formats an OpenStreetMap Nominatim address into a neighborhood/campus + city label without
  * ever leaking house numbers or street names.
  */

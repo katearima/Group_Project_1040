@@ -14,6 +14,7 @@ import {
   CUSTOM_AREA_RADIUS_M,
   PLACES,
   type Place,
+  estimateAreaRadiusMeters,
   formatAreaLabel,
   nearestPreset,
   placeNamed,
@@ -26,7 +27,13 @@ interface SearchHit {
   display_name: string;
   lat: string;
   lon: string;
+  boundingbox?: string[];
   address?: Record<string, string | undefined>;
+}
+
+interface CachedArea {
+  label: string;
+  radiusMeters: number;
 }
 
 const DEFAULT_LAT = 42.3601;
@@ -35,7 +42,7 @@ const DEFAULT_LNG = -71.0942;
 const BOSTON_VIEWBOX = "-71.45,42.55,-70.85,42.15";
 /** Nominatim public policy allows at most 1 request/sec; pace calls and cache rounded lookups. */
 const NOMINATIM_INTERVAL_MS = 1100;
-const reverseCache = new Map<string, string>();
+const reverseCache = new Map<string, CachedArea>();
 let lastNominatimAt = 0;
 
 function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
@@ -70,9 +77,17 @@ const initialPreset = props.initial.location ? placeNamed(props.initial.location
 const startLat = Number.isFinite(props.initial.latitude) ? props.initial.latitude : DEFAULT_LAT;
 const startLng = Number.isFinite(props.initial.longitude) ? props.initial.longitude : DEFAULT_LNG;
 
+function fallbackRadiusForLabel(label: string): number {
+  const parts = label.split(",").map((s) => s.trim()).filter(Boolean);
+  if (parts.length >= 2) return 750;
+  return CUSTOM_AREA_RADIUS_M;
+}
+
 const draftLat = ref(initialPreset ? initialPreset.latitude : startLat);
 const draftLng = ref(initialPreset ? initialPreset.longitude : startLng);
 const draftLocation = ref(initialPreset ? initialPreset.name : props.initial.location);
+const initialCached = !initialPreset ? reverseCache.get(`${roundCoord(startLat)},${roundCoord(startLng)}`) : undefined;
+const draftRadiusMeters = ref(initialCached?.radiusMeters ?? fallbackRadiusForLabel(draftLocation.value));
 const matchedPreset = ref<Place | null>(initialPreset ?? null);
 const snapNotice = ref<string | null>(null);
 
@@ -123,15 +138,16 @@ const pinIcon = L.divIcon({
 });
 
 function areaRadiusMeters(): number {
-  return matchedPreset.value ? matchedPreset.value.radiusKm * 1000 : CUSTOM_AREA_RADIUS_M;
+  return matchedPreset.value ? matchedPreset.value.radiusKm * 1000 : draftRadiusMeters.value;
 }
 
-function syncMapVisuals(pan = false) {
+function syncMapVisuals(fit = false) {
   if (!map || !marker || !areaCircle) return;
   const latlng: L.LatLngTuple = [draftLat.value, draftLng.value];
   marker.setLatLng(latlng);
   areaCircle.setLatLng(latlng);
   areaCircle.setRadius(areaRadiusMeters());
+
   for (const place of PLACES) {
     const dot = presetDots.get(place.name);
     if (!dot) continue;
@@ -144,10 +160,14 @@ function syncMapVisuals(pan = false) {
       weight: active ? 2 : 1,
     });
   }
-  if (pan) {
-    map.setView(latlng, Math.max(map.getZoom(), 13), {
-      animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    });
+  if (fit) {
+    const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const bounds = areaCircle.getBounds();
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15, animate });
+    } else {
+      map.setView(latlng, Math.max(map.getZoom(), 13), { animate });
+    }
   }
 }
 
@@ -161,8 +181,10 @@ async function reverseLabel(lat: number, lon: number) {
   const cached = reverseCache.get(key);
   if (cached !== undefined) {
     reverseBusy.value = false;
-    draftLocation.value = cached;
-    if (!cached) {
+    draftLocation.value = cached.label;
+    draftRadiusMeters.value = cached.radiusMeters;
+    syncMapVisuals(false);
+    if (!cached.label) {
       validationError.value = "No named area at this spot — click on land, search by name, or choose a preset.";
     }
     return;
@@ -195,12 +217,16 @@ async function reverseLabel(lat: number, lon: number) {
     const data = (await response.json()) as {
       error?: string;
       display_name?: string;
+      boundingbox?: string[];
       address?: Record<string, string | undefined>;
     };
     const found = data.error ? "" : formatAreaLabel(data.address, data.display_name);
-    reverseCache.set(key, found);
+    const radiusMeters = found ? estimateAreaRadiusMeters(data.address, data.boundingbox) : CUSTOM_AREA_RADIUS_M;
+    reverseCache.set(key, { label: found, radiusMeters });
     if (!matchedPreset.value && !controller.signal.aborted) {
       draftLocation.value = found;
+      draftRadiusMeters.value = radiusMeters;
+      syncMapVisuals(false);
       if (!found) {
         validationError.value = "No named area at this spot — click on land, search by name, or choose a preset.";
       }
@@ -214,7 +240,7 @@ async function reverseLabel(lat: number, lon: number) {
   }
 }
 
-function selectPreset(place: Place, note?: string, pan = false) {
+function selectPreset(place: Place, note?: string, fit = false) {
   reverseController?.abort();
   reverseBusy.value = false;
   matchedPreset.value = place;
@@ -223,20 +249,25 @@ function selectPreset(place: Place, note?: string, pan = false) {
   draftLocation.value = place.name;
   snapNotice.value = note ?? null;
   validationError.value = null;
-  syncMapVisuals(pan);
+  syncMapVisuals(fit);
 }
 
 function applyPick(
   rawLat: number,
   rawLng: number,
-  options: { suggestedLabel?: string; pan?: boolean; fromCurrent?: boolean } = {},
+  options: {
+    suggestedLabel?: string;
+    radiusMeters?: number;
+    fit?: boolean;
+    fromCurrent?: boolean;
+  } = {},
 ) {
   validationError.value = null;
   geoError.value = null;
   const preset = nearestPreset(rawLat, rawLng);
   if (preset) {
     const prefix = options.fromCurrent ? "Your current location is inside preset area" : "Snapped to nearby preset area";
-    selectPreset(preset, `${prefix}: ${preset.name}.`, options.pan);
+    selectPreset(preset, `${prefix}: ${preset.name}.`, options.fit);
     return;
   }
   matchedPreset.value = null;
@@ -245,14 +276,19 @@ function applyPick(
   const lng = roundCoord(rawLng);
   draftLat.value = lat;
   draftLng.value = lng;
+  draftRadiusMeters.value = options.radiusMeters ?? CUSTOM_AREA_RADIUS_M;
   if (options.suggestedLabel) {
     reverseController?.abort();
     reverseBusy.value = false;
     draftLocation.value = options.suggestedLabel;
+    reverseCache.set(`${lat},${lng}`, {
+      label: options.suggestedLabel,
+      radiusMeters: draftRadiusMeters.value,
+    });
   } else {
     void reverseLabel(lat, lng);
   }
-  syncMapVisuals(options.pan);
+  syncMapVisuals(options.fit);
 }
 
 function clearSearchResults() {
@@ -305,7 +341,8 @@ function chooseSearchHit(hit: SearchHit) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
   clearSearchResults();
   const label = formatAreaLabel(hit.address, hit.display_name) || hit.display_name.split(",")[0]?.trim() || "";
-  applyPick(lat, lon, { suggestedLabel: label || undefined, pan: true });
+  const radiusMeters = estimateAreaRadiusMeters(hit.address, hit.boundingbox);
+  applyPick(lat, lon, { suggestedLabel: label || undefined, radiusMeters, fit: true });
 }
 
 function centerOnMe() {
@@ -318,7 +355,7 @@ function centerOnMe() {
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       locating.value = false;
-      applyPick(pos.coords.latitude, pos.coords.longitude, { pan: true, fromCurrent: true });
+      applyPick(pos.coords.latitude, pos.coords.longitude, { fit: true, fromCurrent: true });
     },
     () => {
       locating.value = false;
@@ -408,7 +445,7 @@ onMounted(async () => {
     applyPick(event.latlng.lat, event.latlng.lng);
   });
 
-  syncMapVisuals(false);
+  syncMapVisuals(true);
   setTimeout(() => map?.invalidateSize(), 50);
   searchInput.value?.focus();
 });
