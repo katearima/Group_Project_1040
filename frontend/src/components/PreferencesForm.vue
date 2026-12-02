@@ -3,6 +3,8 @@ import { onMounted, ref } from "vue";
 import { api } from "../api/client.ts";
 import { call } from "../state/session.ts";
 import { useToast } from "../state/toast.ts";
+import { MAX_INTERESTS, MAX_SKILLS } from "../../../src/concepts/skills.ts";
+import SkillPicker from "./SkillPicker.vue";
 import TagInput from "./TagInput.vue";
 
 const { show } = useToast();
@@ -56,8 +58,8 @@ async function save() {
 <template>
   <form class="stack" @submit.prevent="save">
     <p class="hint">Matching preferences are used to find aspiring Founders and Builders who share your interests! A field that is left blank will not be filtered.</p>
-    <TagInput id="pr-skills" v-model="skills" label="Skills you want" />
-    <TagInput id="pr-interests" v-model="interests" label="Interests you want to share" />
+    <SkillPicker id="pr-skills" v-model="skills" kind="skills" label="Skills you want" :max="MAX_SKILLS" />
+    <SkillPicker id="pr-interests" v-model="interests" kind="interests" label="Interests you want to share" :max="MAX_INTERESTS" />
     <TagInput id="pr-unis" v-model="universities" label="Preferred universities" />
     <div class="grid2">
       <div class="field">

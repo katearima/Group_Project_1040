@@ -3,7 +3,8 @@ import { reactive, ref } from "vue";
 import { api } from "../api/client.ts";
 import { call } from "../state/session.ts";
 import { Hammer, Layers, Lightbulb } from "lucide-vue-next";
-import TagInput from "./TagInput.vue";
+import { MAX_INTERESTS, MAX_SKILLS } from "../../../src/concepts/skills.ts";
+import SkillPicker from "./SkillPicker.vue";
 
 export interface ProfileData {
   role: "FOUNDER" | "BUILDER" | "BOTH";
@@ -128,8 +129,8 @@ async function save() {
       </div>
     </div>
 
-    <TagInput id="pf-skills" v-model="form.skills" label="Skills" hint="For example: software engineering, design, sales." />
-    <TagInput id="pf-interests" v-model="form.interests" label="Interests" hint="Industries or problems you care about." />
+    <SkillPicker id="pf-skills" v-model="form.skills" kind="skills" label="Skills" :max="MAX_SKILLS" hint="Pick from the list. If yours isn't there, type it and choose “Add”." />
+    <SkillPicker id="pf-interests" v-model="form.interests" kind="interests" label="Interests" :max="MAX_INTERESTS" hint="Industries or problems you care about." />
 
     <div class="field">
       <label for="pf-exp">Experience and projects</label>

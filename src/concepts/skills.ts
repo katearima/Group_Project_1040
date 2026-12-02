@@ -75,7 +75,8 @@ export class Catalogue {
   }
 
   /**
-   * Entries matching what someone typed, best first: names starting with the query, then
+   * Entries matching what someone typed, best first: an exact name or alias ("js" →
+   * JavaScript), names starting with the query, then
    * names with a word starting with it, then entries with an alias (or alias word) starting
    * with it. An empty query lists every entry in catalogue order. `exclude` hides entries
    * already chosen.
@@ -89,7 +90,8 @@ export class Catalogue {
     for (const entry of available) {
       const name = normalize(entry.name);
       let rank = -1;
-      if (name.startsWith(q)) rank = 0;
+      if (name === q || entry.aliases.some((alias) => normalize(alias) === q)) rank = 0;
+      else if (name.startsWith(q)) rank = 0.5;
       else if (words(name).some((word) => word.startsWith(q))) rank = 1;
       else if (
         entry.aliases.some((alias) => {

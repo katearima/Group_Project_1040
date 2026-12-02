@@ -74,8 +74,9 @@ describe("search", () => {
     expect(results.indexOf("React Native")).toBeLessThan(results.indexOf("Recommender systems"));
   });
 
-  test("aliases find their entry", () => {
-    expect(names(SKILLS.search("js"))).toContain("JavaScript");
+  test("aliases find their entry, and an exact alias ranks first", () => {
+    expect(names(SKILLS.search("js"))[0]).toBe("JavaScript");
+    expect(names(SKILLS.search("ML"))[0]).toBe("Machine learning");
     expect(names(SKILLS.search("golang"))).toEqual(["Go"]);
     expect(names(SKILLS.search("k8"))).toEqual(["Kubernetes"]);
   });
