@@ -7,7 +7,7 @@ import { useNav } from "../state/nav.ts";
 import { percent } from "../state/format.ts";
 import { openChatWith } from "../state/chats.ts";
 import { loadProfile, nameOf, profileOf, ROLE_LABEL } from "../state/profiles.ts";
-import { type MissingItem, type PublishFields, listInWords, missingForPublish } from "../state/publishing.ts";
+import { type MissingItem, type PublishFields, hasEverPublished, listInWords, markPublished, missingForPublish, publishToastMessage } from "../state/publishing.ts";
 import { usePolling } from "../state/polling.ts";
 import { useToast } from "../state/toast.ts";
 import Avatar from "../components/Avatar.vue";
@@ -98,6 +98,7 @@ async function loadMine() {
   const mine = await call<PublishFields & { visible: boolean }>("/profiles/mine", (session) => api.profiles.mine({ session }));
   hasProfile.value = mine.ok;
   hasPublished.value = mine.ok ? mine.data.visible : false;
+  if (hasPublished.value) markPublished(state.username);
   missing.value = mine.ok ? missingForPublish(mine.data) : [];
 }
 usePolling(refresh, 10000);
@@ -108,12 +109,14 @@ usePolling(refresh, 10000);
  * Profile page, where each missing item links to its field.
  */
 async function publish() {
+  const firstPublish = !hasEverPublished(state.username);
   publishing.value = true;
   const result = await call("/profiles/publish", (session) => api.profiles.publish({ session }));
   publishing.value = false;
   if (result.ok) {
     hasPublished.value = true;
-    show("Your profile is live. Finding your first matches…");
+    markPublished(state.username);
+    show(publishToastMessage(firstPublish));
     await refresh();
     return;
   }
