@@ -28,12 +28,12 @@ export const DEFAULT_CLIENT_RATE_LIMIT: ClientRateLimit = { limit: 120, windowMs
  * protection (the HTTP policy has no rate limits); it never inspects which endpoint is
  * called, so routing and product policy stay in the package handler.
  */
-export function createClientRateLimiter(
+export function createClientRateBudget(
   { limit, windowMs }: ClientRateLimit = DEFAULT_CLIENT_RATE_LIMIT,
   clock: () => number = Date.now,
 ) {
   const windows = new Map<string, { start: number; count: number }>();
-  return function allow(client: string): boolean {
+  return function check(client: string): { allowed: boolean; retryAfter: number } {
     const now = clock();
     const current = windows.get(client);
     if (current === undefined || now - current.start >= windowMs) {
@@ -42,15 +42,30 @@ export function createClientRateLimiter(
         if (now - window.start >= windowMs) windows.delete(key);
       }
       windows.set(client, { start: now, count: 1 });
-      return true;
+      return { allowed: true, retryAfter: 0 };
     }
     current.count += 1;
-    return current.count <= limit;
+    if (current.count <= limit) return { allowed: true, retryAfter: 0 };
+    const retryAfter = Math.max(1, Math.ceil((windowMs - (now - current.start)) / 1000));
+    return { allowed: false, retryAfter };
   };
 }
 
-const TOO_MANY_REQUESTS = () =>
-  Response.json({ error: "TOO_MANY_REQUESTS" }, { status: 429, headers: { "retry-after": "60" } });
+export function createClientRateLimiter(
+  options: ClientRateLimit = DEFAULT_CLIENT_RATE_LIMIT,
+  clock: () => number = Date.now,
+) {
+  const check = createClientRateBudget(options, clock);
+  return function allow(client: string): boolean {
+    return check(client).allowed;
+  };
+}
+
+const TOO_MANY_REQUESTS = (retryAfter: number) =>
+  Response.json(
+    { error: "TOO_MANY_REQUESTS", retryAfter },
+    { status: 429, headers: { "retry-after": String(retryAfter) } },
+  );
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -100,7 +115,7 @@ export function startHost(
   stores: AppStores = {},
 ) {
   const handle = createApplicationHttpHandler({ stores });
-  const allow = createClientRateLimiter();
+  const checkBudget = createClientRateBudget();
   return Bun.serve({
     port,
     hostname,
@@ -108,7 +123,8 @@ export function startHost(
       const { pathname } = new URL(request.url);
       if (pathname === "/api" || pathname.startsWith("/api/")) {
         const client = server.requestIP(request)?.address ?? "unknown";
-        return allow(client) ? handle(request) : TOO_MANY_REQUESTS();
+        const budget = checkBudget(client);
+        return budget.allowed ? handle(request) : TOO_MANY_REQUESTS(budget.retryAfter);
       }
       if (pathname === "/health") return checkHealth();
       if (request.method !== "GET" && request.method !== "HEAD") {

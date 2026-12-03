@@ -109,10 +109,19 @@ Unmatch answers only after its flow settles, so both feeds are already updated w
 endpoint reports success. The marking is best-effort like the other reactions: the unmatch
 stays if `markPassed` faults.
 
-## Deferred
+## Updating feeds after interest or passing
 
-- Reaction 4 (`markInterested` after Show Interest), Reaction 5 (`markPassed` after a pass),
-  and passing from the feed.
+When MutualMatching `showInterest` succeeds (Reaction 4), an internal reaction
+[marks the recommendation interested](reaction:Recommendations.Matching.MarkInterestedOnShowInterest)
+by reading Recommending `_recommendation` for `(from, to)` and, when one exists with
+status `AVAILABLE` or `SEE_LATER`, calling Recommending `markInterested`.
 
-These integrations are not linked. Until Reactions 4 and 5 exist, showing interest in or
-passing on someone does not remove them from the feed.
+When MutualMatching `pass` succeeds (Reaction 5), an internal reaction
+[marks the recommendation passed](reaction:Recommendations.Matching.MarkPassedOnPass) by
+reading Recommending `_recommendation` for `(from, to)` and, when one exists with status
+`AVAILABLE`, `SEE_LATER`, or `INTERESTED`, calling Recommending `markPassed`.
+
+Pairs without a recommendation (for example, acting before profiles are published) are
+skipped rather than refused. Show Interest and Pass answer only after their flow settles,
+so both the feed and saved list are already updated when either endpoint reports success.
+The updates are best-effort like the other reactions: the decision stays if marking faults.

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { ChevronRight, EyeOff } from "lucide-vue-next";
 import { api } from "../../api/client.ts";
-import { call } from "../../state/session.ts";
+import { call, useSession } from "../../state/session.ts";
 import { useNav } from "../../state/nav.ts";
 import { useToast } from "../../state/toast.ts";
 import { ROLE_LABEL } from "../../state/profiles.ts";
-import { type MissingItem, listInWords } from "../../state/publishing.ts";
+import { type MissingItem, hasEverPublished, listInWords, markPublished, publishToastMessage } from "../../state/publishing.ts";
 import Sticker from "../../components/Sticker.vue";
 import type { Mine, Section } from "./sections.ts";
 
@@ -15,18 +15,29 @@ const emit = defineEmits<{ changed: []; fix: [item: MissingItem] }>();
 
 const { go } = useNav();
 const { show } = useToast();
+const { state } = useSession();
 const busy = ref(false);
 const publishError = ref<string | null>(null);
 
+watch(
+  () => [state.username, props.mine.visible] as const,
+  ([username, visible]) => {
+    if (visible) markPublished(username);
+  },
+  { immediate: true },
+);
+
 async function publish() {
   publishError.value = null;
+  const firstPublish = !hasEverPublished(state.username);
   busy.value = true;
   const result = await call("/profiles/publish", (session) => api.profiles.publish({ session }));
   busy.value = false;
   if (result.ok) {
-    show("Your profile is live. Finding your first matches…");
+    markPublished(state.username);
+    show(publishToastMessage(firstPublish));
     emit("changed");
-    go("discover");
+    if (firstPublish) go("discover");
   } else publishError.value = result.message;
 }
 
@@ -37,6 +48,7 @@ async function hide() {
   const result = await call("/profiles/hide", (session) => api.profiles.hide({ session }));
   busy.value = false;
   if (result.ok) {
+    markPublished(state.username);
     show("Your profile is hidden from Discover. Existing matches can still view it.");
     emit("changed");
   } else show(result.message, "error");

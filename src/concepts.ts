@@ -213,7 +213,7 @@ const computations = {
   // flow's instant with the framework's `now(...)`, which is read once per flow; no flow
   // invokes this function.
   currentInstant: (_input: Record<string, never>): Date => new Date(),
-  sessionLifetime: (_input: Record<string, never>): number => 1_800_000,
+  sessionLifetime: (_input: Record<string, never>): number => 57_600_000,
   profileLink: ({ user }: { user: string }): string => `/profile/${user}`,
   matchesLink: (_input: { user: string }): string => "/matches",
   conversationLink: ({ conversation }: { conversation: string }): string =>

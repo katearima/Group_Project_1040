@@ -63,7 +63,7 @@ const messages: Record<string, Record<string, string>> = {
     NOT_FOUND: "That person is no longer available.",
   },
   "/matching/pass": {
-    CONFLICT: "You already responded to this person.",
+    CONFLICT: "You already responded to this person, or they are no longer in your queue.",
     INVALID_REQUEST: "You can't pass on yourself.",
     NOT_FOUND: "That person is no longer available.",
   },
@@ -112,12 +112,17 @@ const messages: Record<string, Record<string, string>> = {
 
 const generic: Record<string, string> = {
   UNAUTHORIZED: "Your session has ended. Sign in again.",
+  TOO_MANY_REQUESTS: "You're moving quickly — wait up to a minute and try again.",
   NETWORK_ERROR: "Can't reach the server. Check your connection and try again.",
   BAD_STATUS: "The server had a problem. Try again in a moment.",
   INTERNAL_ERROR: "The server had a problem. Try again in a moment.",
 };
 
 /** The sentence to show when the endpoint at `path` returns `error`. */
-export function messageFor(path: string, error: string): string {
+export function messageFor(path: string, error: string, extra?: { retryAfter?: number }): string {
+  if (error === "TOO_MANY_REQUESTS" && typeof extra?.retryAfter === "number" && extra.retryAfter > 0) {
+    const seconds = Math.ceil(extra.retryAfter);
+    return `You're moving quickly — try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
+  }
   return messages[path]?.[error] ?? generic[error] ?? "Something went wrong. Try again.";
 }

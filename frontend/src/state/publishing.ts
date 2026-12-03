@@ -39,3 +39,32 @@ export function listInWords(items: MissingItem[]): string {
   if (labels.length <= 1) return labels.join("");
   return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
 }
+
+const PUBLISHED_KEY_PREFIX = "matchmaker.published.";
+const memoryPublished = new Set<string>();
+
+/** Whether this browser has already seen this user's profile published (or hidden after publishing). */
+export function hasEverPublished(username: string | null | undefined): boolean {
+  if (!username) return false;
+  if (memoryPublished.has(username)) return true;
+  try {
+    return localStorage.getItem(`${PUBLISHED_KEY_PREFIX}${username}`) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Remember in this browser that the user's profile has been published at least once. */
+export function markPublished(username: string | null | undefined): void {
+  if (!username) return;
+  memoryPublished.add(username);
+  try {
+    localStorage.setItem(`${PUBLISHED_KEY_PREFIX}${username}`, "1");
+  } catch {
+    // Storage can be blocked; the in-memory set handles the current tab session.
+  }
+}
+
+export function publishToastMessage(firstPublish: boolean): string {
+  return firstPublish ? "Your profile is live. Finding your first matches…" : "Your profile is live again.";
+}
