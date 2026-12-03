@@ -25,6 +25,15 @@ function go(name: RouteName, id?: string) {
   window.location.hash = id ? `/${name}/${encodeURIComponent(id)}` : `/${name}`;
 }
 
+/**
+ * Moves to a page without adding a history entry, for moves the user didn't ask for (opening the
+ * first conversation), so the back button still leaves the page.
+ */
+function replace(name: RouteName, id?: string) {
+  history.replaceState(history.state, "", `#${id ? `/${name}/${encodeURIComponent(id)}` : `/${name}`}`);
+  route.value = parse();
+}
+
 /** Opens the page a notification's link points to (`/matches`, `/chats/<id>`, `/profile/<user>`). */
 function goToLink(link: string) {
   const [, kind, id] = link.split("/");
@@ -33,5 +42,5 @@ function goToLink(link: string) {
 }
 
 export function useNav() {
-  return { route: readonly(route), go, goToLink };
+  return { route: readonly(route), go, replace, goToLink };
 }

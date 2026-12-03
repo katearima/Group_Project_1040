@@ -174,11 +174,17 @@ passing directly on recommended candidates). Show Interest, Pass, and Unmatch an
 All endpoints take POST JSON. Every endpoint except register and sign-in takes `session`;
 the acting user always comes from the session, never from the request body.
 
-Not yet implemented (deliberately documented as deferred in `design/compositions/Matching.md`):
+Show Interest is guarded (`design/compositions/Matching.md`): the other person must be in
+ProfileSetting `_visibleCandidates` for the session user, or already have an INTERESTED decision
+toward them. The guard is read at the first stage (Sessioning `_active` names the user), because
+a stage triggered by an action whose only read binds `other` is never correlated with the
+request: `other` would be rebound to any candidate. `ShowInterestUnavailable`, a second reaction
+on the same path, answers `NO_PROFILE` otherwise. Startup also closes AVAILABLE/SEE_LATER
+recommendations the viewer already decided on (`decided` in `RecommendingConcept`).
+`Recommending.startNewSession` is deliberately unlinked: Saved for later persists across visits.
 
-- The ProfileSetting guard on show interest (visible profiles, compatible roles), which will
-  also stop interest in nonexistent accounts.
-- Persistence of sessions (deliberately not kept: a restart signs everyone out).
+Not implemented: persistence of sessions (a restart signs everyone out; sessions last 16 hours),
+and hiding the profile photo of an unpublished profile (`/photos/profile`, `/avatars/get`).
 
 ## Conventions and decisions
 
@@ -232,7 +238,9 @@ Not yet implemented (deliberately documented as deferred in `design/compositions
   "opened and never used". Optional query-row fields need `whether(...)` to match when absent.
 - Whitespace-only text counts as empty (team convention); usernames are the account
   identity, so they appear in links (`/profile/<user>`) and lists.
-- The host allows 120 requests per minute per client address (429 after that). Request
+- The host allows 120 requests per minute per client address (429 after that), keyed on the
+  first `X-Forwarded-For` entry when present (`clientAddress` in `src/main.ts`), since the
+  platform proxies every request. Request
   bodies are capped at 512 KiB (`appHttpPolicy`), because photo uploads need it; the package
   has only one global limit, and it answers an oversized body with 400 INVALID_REQUEST.
 

@@ -16,7 +16,7 @@ One of our first discussions was whether choosing preferences should be a separa
 
 **Founder vs. Builder**
 
-We also discussed whether users should be able to register as both founders and people looking to join a startup. We decided that users should choose only one role: either a founder looking for teammates or someone looking to join a startup as an employee or co-founder. This makes the matching process simpler because founders would be recommended builders and builders would be recommended founders.
+We also discussed whether users should be able to register as both founders and people looking to join a startup. We first decided that users should choose only one role: either a founder looking for teammates or someone looking to join a startup as an employee or co-founder. During the alpha we added a third role, **BOTH**, for people who have an idea and would also join someone else's. Founders also meet other founders as potential co-founders; only two builders never meet, because neither brings a startup (see the Beta Update).
 
 **Tinder-like vs. Hinge-like Matching**
 
@@ -34,7 +34,7 @@ We also discussed what should happen when someone doesn't want to show interest 
 
 We decided that recommendations should consider shared interests, complementary skills, availability, university preferences, and physical proximity. We think all of these factors matter when choosing someone to work with.
 
-We also wanted the app to connect students across different universities instead of limiting them to their own school's startup community. In the initial version, the five factors have equal weight. The concept design explains how each factor is calculated, including what happens when someone leaves a preference empty. University preferences come only from what the user selects; no school gets extra points because of its reputation. These preferences affect ranking without excluding people from other schools.
+We also wanted the app to connect students across different universities instead of limiting them to their own school's startup community. In the initial version, the five factors had equal weight; the beta weighs skills most (see the Beta Update). The concept design explains how each factor is calculated, including what happens when someone leaves a preference empty. University preferences come only from what the user selects; no school gets extra points because of its reputation. These preferences affect ranking without excluding people from other schools.
 
 **Matching, Notifications, and Chatting**
 
@@ -42,7 +42,7 @@ We decided that users should only be able to chat after both people express inte
 
 # Design Summary
 
-Our app consists of five main concepts: **ProfileSetting, Recommending, MutualMatching, Notifying, and Chatting**.
+Our concept design started with five main concepts: **ProfileSetting, Recommending, MutualMatching, Notifying, and Chatting**. The beta adds Portraying, Picturing and Introducing for richer profiles, and uses Authenticating and Sessioning from the course catalog.
 
 ProfileSetting allows founders and students looking to join startups to create, update, publish, and hide their profiles. Recommending holds their matching preferences and uses the relevant profile information supplied through reactions to show people who are more likely to be compatible, instead of making users go through hundreds of startup listings.
 
@@ -73,8 +73,62 @@ Overall, our goal is to make finding startup teammates easier and more personal.
 - **Lists refresh by polling** (every 4 to 10 seconds) instead of pushing updates, which keeps the server simple and avoids page refreshes.
 - **Whitespace-only text counts as empty,** and usernames are the visible identity in lists.
 
-## Not built yet
+## Not built yet at the alpha (all built in the beta)
 
 - **Viewing other people's profiles and pitches.** The feed shows a username and a match percentage only.
 - **A guard on Show Interest.** The interface only offers published people, but the endpoint itself accepts any username, so a direct request can show interest in an account with no published profile. The design defers this guard (see `design/compositions/Matching.md`).
 - **See Later, hiding and republishing a profile,** and the two reactions that mark a matched person as no longer recommended, so matched people still appear in each other's feed.
+
+# Beta Update
+
+Since the alpha we built everything the alpha left out and added three concepts. Each change below says what changed, why, and where it landed (pull requests in our GitHub repository).
+
+## What changed since the alpha
+
+- **People can see who they are deciding on** (#19, #21, #22). Discover, Matches and Messages show a full, scrolling profile: pitch, slides, gallery, favorites, introduction and "Why you match" reasons. *Why:* in our own alpha testing, a username and a percentage weren't enough to decide on. The reasons come only from public fields, so they never reveal anything the profile doesn't.
+- **Three new concepts instead of a bigger ProfileSetting** (#20, #21).
+  - **Portraying:** drawn professional figures in palette colors, never skin tones.
+  - **Picturing:** profile photo, gallery, and founders' pitch slides.
+  - **Introducing:** pronouns, languages, links, prompts, favorites, what I'm looking for, pitch details.
+
+  *Why:* each has its own purpose and rules (image formats and sizes, prompt catalogue, link checks), and none affects matching. Keeping them apart kept ProfileSetting focused on what matching needs. Figures were a team decision so that the default avatar can't signal race.
+- **Short display names** (#21). Other people see "Lena O.", never a full last name. *Why:* our ethical analysis worried about bias from names; only `/profiles/mine` returns the full name.
+- **A skills-first score** (#21). Skills 0.45, interests 0.20, availability 0.15, proximity 0.10, university 0.10. Founders list the skills they *need*, and related skills from the same catalogue group earn half credit. *Why:* equal weights ranked people with shared hobbies above people who could actually build the startup. A searchable catalogue of about 300 skills and 90 interests (with aliases like "js") makes skills comparable.
+- **Pass, Skip and Save for later** (#24, #26). The alpha's planned See Later became two actions:
+  - **Save for later** keeps a person in a list across visits.
+  - **Skip** moves them to the back of the queue for this visit only, without recording anything.
+  - **Pass** stays permanent and is labelled as such.
+
+  *Why:* people wanted to look around without committing, and a session-scoped list that silently emptied was confusing. As a result, `Recommending.startNewSession` stays in the concept but no reaction calls it.
+- **Unpublish and republish** (#23). Unpublishing removes someone from every feed (Reaction 3) but keeps their matches and chats. *Why:* people who find a team should be able to step away without losing their conversations.
+- **Map and place picker** (#21, #25). Searchable campus and neighborhood presets, plus an OpenStreetMap map. *Why:* typing coordinates was the most confusing part of the alpha form.
+  - *Privacy:* the browser asks before using the current location; coordinates are rounded to three decimals; other people only ever see the place name; searches go to OpenStreetMap's Nominatim service only when the user submits a search.
+- **Longer sessions and a softer first publish** (#26). Sessions last 16 hours, so a long working session doesn't sign people out. The first time someone publishes (in this browser), the app takes them straight to Discover; later republishing doesn't.
+
+## Fixes made for the beta (beta-finish branch)
+
+- **Show Interest is guarded on the server.** The other person must have a published profile with a compatible role (two builders never meet). Answering someone who already showed interest is always allowed. Otherwise the endpoint answers "no profile", whether the account is unknown, unpublished or oneself.
+  - *Challenge:* our first version read the candidate list in the same stage as the action. The framework then never tied the requested person to that read, so a request for a nonexistent user showed interest in *another* candidate. We caught this with a test that checks nobody else's state changes. The guard is now read at the first stage, where the request itself binds the person, and a second reaction on the same path answers the refusals. The integration tests cover unknown, unpublished, self, builder-to-builder, and answering after unpublishing.
+- **Old decisions no longer reappear in Discover.** Recommendations saved before Reactions 4 and 5 existed were still marked available for people the viewer had already decided on. At startup, Recommending now closes those using MutualMatching's recorded decisions. A unit test covers it.
+- **Rate limit per real client.** Behind the platform's proxy every request came from the proxy's address, so all users shared one budget of 120 requests a minute. The limiter now uses the first `X-Forwarded-For` address.
+- **Errors you can recover from:**
+  - A failed refresh in Matches or Messages keeps what is on screen.
+  - Profile has a "Try again" button.
+  - Discover no longer mistakes a temporary error for "you have no profile".
+  - Back leaves Messages again.
+  - Show interest only says "Sending…" for its own request.
+
+## Testing
+
+Automated: 343 concept, integration and host tests (see [`tests/README.md`](../tests/README.md) and [`tests/output.txt`](../tests/output.txt)). Manual: we walk the [user journey](user-journey.md) on the deployed app with two accounts before each submission.
+
+## Agent-assisted work
+
+The recommending and matching-notifying changes were done with the course's sync-engine skill. Their briefs, prompts and run records are in `.sync-engine/work/` and were reviewed before merging. The later beta features were written by hand or with an assistant, and reviewed in pull requests. The framework checks (`bun run check`) confirm that the code matches the design contracts.
+
+## Known limitations
+
+- A profile photo can still be read by username after its owner unpublishes. The gallery, slides, introduction and profile are already hidden.
+- Skip lasts only for the current visit, and whether someone has published before is remembered per browser.
+- No unread badges on the Matches and Messages tabs.
+- The map itself can't be used from the keyboard; presets and search are the keyboard path.

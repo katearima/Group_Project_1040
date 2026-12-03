@@ -534,8 +534,11 @@ describe("Reaction 10: unmatching removes the pair from each other's feeds", () 
   });
 
   test("unmatching a pair without recommendations still succeeds", async () => {
-    const keti = await register("keti");
-    const bumba = await register("bumba");
+    // Only Bumba is published, so neither has a recommendation of the other; Keti shows interest
+    // in Bumba's profile and Bumba answers her.
+    const { keti, bumba } = await ketiAndBumba();
+    await ok("/profiles/publish", { session: bumba });
+    expect(await feedOf(keti)).toEqual([]);
     await ok("/matching/show-interest", { session: keti, other: "bumba" });
     await ok("/matching/show-interest", { session: bumba, other: "keti" });
     expect(await ok("/matching/unmatch", { session: bumba, other: "keti" })).toEqual({

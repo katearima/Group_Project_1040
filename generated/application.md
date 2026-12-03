@@ -291,10 +291,10 @@ Defined in [Sessioning](../design/concepts/Sessioning.md), line 1.
 
 - `conversationLink(conversation: Chatting.Conversation) : String` — [Chatting](../design/compositions/Chatting.md), line 52.
 - `currentInstant() : DateTime` — [Application types and instances](../design/types.md), line 47.
-- `matchesLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 68.
+- `matchesLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 77.
 - `messagePreview(content: String) : String` — [Chatting](../design/compositions/Chatting.md), line 54.
 - `numberSupplied(value?: Number) : Flag` — [Recommendations](../design/compositions/Recommendations.md), line 47.
-- `profileLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 66.
+- `profileLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 75.
 - `sessionLifetime() : Number` — [Accounts](../design/compositions/Accounts.md), line 10.
 
 ## Formers
@@ -977,8 +977,8 @@ then
 ### Matching.Reads.InterestedInYou
 
 Authored path: `Matching.Reads.InterestedInYou`.
-- Covered by [Matching](../design/compositions/Matching.md), line 110.
-- Covered by [Matching](../design/compositions/Matching.md), line 117.
+- Covered by [Matching](../design/compositions/Matching.md), line 119.
+- Covered by [Matching](../design/compositions/Matching.md), line 126.
 
 ```reaction
 when RequestBoundary.request (path: "/matching/interested-in-you", requestId, session)
@@ -991,8 +991,8 @@ then
 ### Matching.Reads.InterestedInYou#2
 
 Authored path: `Matching.Reads.InterestedInYou`.
-- Covered by [Matching](../design/compositions/Matching.md), line 110.
-- Covered by [Matching](../design/compositions/Matching.md), line 117.
+- Covered by [Matching](../design/compositions/Matching.md), line 119.
+- Covered by [Matching](../design/compositions/Matching.md), line 126.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Reads.InterestedInYou
@@ -1005,8 +1005,8 @@ then
 ### Matching.Reads.Matches
 
 Authored path: `Matching.Reads.Matches`.
-- Covered by [Matching](../design/compositions/Matching.md), line 122.
-- Covered by [Matching](../design/compositions/Matching.md), line 128.
+- Covered by [Matching](../design/compositions/Matching.md), line 131.
+- Covered by [Matching](../design/compositions/Matching.md), line 137.
 
 ```reaction
 when RequestBoundary.request (path: "/matching/matches", requestId, session)
@@ -1019,8 +1019,8 @@ then
 ### Matching.Reads.Matches#2
 
 Authored path: `Matching.Reads.Matches`.
-- Covered by [Matching](../design/compositions/Matching.md), line 122.
-- Covered by [Matching](../design/compositions/Matching.md), line 128.
+- Covered by [Matching](../design/compositions/Matching.md), line 131.
+- Covered by [Matching](../design/compositions/Matching.md), line 137.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Reads.Matches
@@ -1033,8 +1033,8 @@ then
 ### Matching.Requests.Pass
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 74.
-- Covered by [Matching](../design/compositions/Matching.md), line 88.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
+- Covered by [Matching](../design/compositions/Matching.md), line 97.
 
 ```reaction
 when RequestBoundary.request (other, path: "/matching/pass", requestId, session)
@@ -1047,8 +1047,8 @@ then
 ### Matching.Requests.Pass:from-recommendation#2
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 74.
-- Covered by [Matching](../design/compositions/Matching.md), line 88.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
+- Covered by [Matching](../design/compositions/Matching.md), line 97.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.Pass
@@ -1063,8 +1063,8 @@ then
 ### Matching.Requests.Pass:from-recommendation:passed-incoming#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 74.
-- Covered by [Matching](../design/compositions/Matching.md), line 88.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
+- Covered by [Matching](../design/compositions/Matching.md), line 97.
 
 ```reaction
 when MutualMatching.pass (from: user, to: other), asked by Matching.Requests.Pass:from-recommendation#2
@@ -1079,8 +1079,8 @@ then
 ### Matching.Requests.Pass:from-recommendation:passed-recommended#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 74.
-- Covered by [Matching](../design/compositions/Matching.md), line 88.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
+- Covered by [Matching](../design/compositions/Matching.md), line 97.
 
 ```reaction
 when MutualMatching.pass (from: user, to: other), asked by Matching.Requests.Pass:from-recommendation#2
@@ -1096,8 +1096,8 @@ then
 ### Matching.Requests.Pass:incoming-interest#2
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 74.
-- Covered by [Matching](../design/compositions/Matching.md), line 88.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
+- Covered by [Matching](../design/compositions/Matching.md), line 97.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.Pass
@@ -1111,8 +1111,8 @@ then
 ### Matching.Requests.Pass:incoming-interest:passed-incoming#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 74.
-- Covered by [Matching](../design/compositions/Matching.md), line 88.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
+- Covered by [Matching](../design/compositions/Matching.md), line 97.
 
 ```reaction
 when MutualMatching.pass (from: user, to: other), asked by Matching.Requests.Pass:incoming-interest#2
@@ -1127,8 +1127,8 @@ then
 ### Matching.Requests.Pass:incoming-interest:passed-recommended#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 74.
-- Covered by [Matching](../design/compositions/Matching.md), line 88.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
+- Covered by [Matching](../design/compositions/Matching.md), line 97.
 
 ```reaction
 when MutualMatching.pass (from: user, to: other), asked by Matching.Requests.Pass:incoming-interest#2
@@ -1144,8 +1144,8 @@ then
 ### Matching.Requests.Pass:no-incoming-interest#2
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 74.
-- Covered by [Matching](../design/compositions/Matching.md), line 88.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
+- Covered by [Matching](../design/compositions/Matching.md), line 97.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.Pass
@@ -1160,8 +1160,8 @@ then
 ### Matching.Requests.Pass:no-incoming-interest:passed-incoming#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 74.
-- Covered by [Matching](../design/compositions/Matching.md), line 88.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
+- Covered by [Matching](../design/compositions/Matching.md), line 97.
 
 ```reaction
 when RequestBoundary.respond (error: "NO_INCOMING_INTEREST", requestId), asked by Matching.Requests.Pass:no-incoming-interest#2
@@ -1177,8 +1177,8 @@ then
 ### Matching.Requests.Pass:no-incoming-interest:passed-recommended#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 74.
-- Covered by [Matching](../design/compositions/Matching.md), line 88.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
+- Covered by [Matching](../design/compositions/Matching.md), line 97.
 
 ```reaction
 when RequestBoundary.respond (error: "NO_INCOMING_INTEREST", requestId), asked by Matching.Requests.Pass:no-incoming-interest#2
@@ -1192,42 +1192,45 @@ then
   RequestBoundary.respond (passed: true, requestId)
 ```
 
-### Matching.Requests.ShowInterest
+### Matching.Requests.ShowInterest:answering-interest
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
 when RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
 where
   time is the current flow's instant
+  Sessioning._active (now: time, session) has (subject: user)
+  no ProfileSetting._visibleCandidates (user) has (candidate: other)
+  MutualMatching._decision (from: other, to: user) has (status: "INTERESTED")
 then
   Sessioning.current (now: time, session)
 ```
 
-### Matching.Requests.ShowInterest#2
+### Matching.Requests.ShowInterest:answering-interest#2
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest
+when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:answering-interest
 where
   earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
 then
   MutualMatching.showInterest (from: user, to: other)
 ```
 
-### Matching.Requests.ShowInterest:interest-after-pass#3
+### Matching.Requests.ShowInterest:answering-interest:interest-after-pass#3
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest#2
+when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
 at the flow's settlement frontier
 where
   matched is among [false]
@@ -1237,156 +1240,378 @@ then
   RequestBoundary.respond (matched, requestId)
 ```
 
-### Matching.Requests.ShowInterest:interest-after-pass#4
+### Matching.Requests.ShowInterest:answering-interest:interest-after-pass#4
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:interest-after-pass#3
+when RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:answering-interest:interest-after-pass#3
 where
   matched is among [true]
-  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest#2
+  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:answering-interest
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
   otherLink is matchesLink (user: other)
 then
   Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
 ```
 
-### Matching.Requests.ShowInterest:interest-after-pass#5
+### Matching.Requests.ShowInterest:answering-interest:interest-after-pass#5
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:interest-after-pass#4
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:interest-after-pass#4
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest#2
-  earlier, RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:interest-after-pass#3
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+  earlier, RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:answering-interest:interest-after-pass#3
 then
   RequestBoundary.respond (matched, requestId)
 ```
 
-### Matching.Requests.ShowInterest:interest-notifies-other#3
+### Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#3
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest#2
+when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
 at the flow's settlement frontier
 where
   matched is among [false]
   no MutualMatching._decision (from: other, to: user) has (status: "PASSED")
   profile is profileLink (user)
-  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest
+  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:answering-interest
 then
   Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview: "", recipient: other)
 ```
 
-### Matching.Requests.ShowInterest:interest-notifies-other#4
+### Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#4
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:interest-notifies-other#3
+when Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#3
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest#2
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
   earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
 then
   RequestBoundary.respond (matched, requestId)
 ```
 
-### Matching.Requests.ShowInterest:interest-notifies-other#5
+### Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#5
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:interest-notifies-other#4
+when RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#4
 where
   matched is among [true]
-  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest#2
+  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:answering-interest
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
   otherLink is matchesLink (user: other)
 then
   Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
 ```
 
-### Matching.Requests.ShowInterest:interest-notifies-other#6
+### Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#6
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:interest-notifies-other#5
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#5
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest#2
-  earlier, RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:interest-notifies-other#4
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+  earlier, RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#4
 then
   RequestBoundary.respond (matched, requestId)
 ```
 
-### Matching.Requests.ShowInterest:match-notifies-session-user#3
+### Matching.Requests.ShowInterest:answering-interest:match-notifies-session-user#3
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest#2
+when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
 at the flow's settlement frontier
 where
   matched is among [true]
   userLink is matchesLink (user)
-  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest
+  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:answering-interest
 then
   Notifying.notify (actor: other, createdAt: time, link: userLink, message: "It's a match!", preview: "", recipient: user)
 ```
 
-### Matching.Requests.ShowInterest:match-notifies-session-user#4
+### Matching.Requests.ShowInterest:answering-interest:match-notifies-session-user#4
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when Notifying.notify (actor: other, createdAt: time, link: userLink, message: "It's a match!", preview: "", recipient: user), asked by Matching.Requests.ShowInterest:match-notifies-session-user#3
+when Notifying.notify (actor: other, createdAt: time, link: userLink, message: "It's a match!", preview: "", recipient: user), asked by Matching.Requests.ShowInterest:answering-interest:match-notifies-session-user#3
 where
   otherLink is matchesLink (user: other)
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest#2
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
   matched is among [true]
 then
   Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
 ```
 
-### Matching.Requests.ShowInterest:match-notifies-session-user#5
+### Matching.Requests.ShowInterest:answering-interest:match-notifies-session-user#5
 
 Authored path: `Matching.Requests.ShowInterest`.
-- Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 62.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:match-notifies-session-user#4
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:match-notifies-session-user#4
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest#2
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
   earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
 then
   RequestBoundary.respond (matched, requestId)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+where
+  time is the current flow's instant
+  Sessioning._active (now: time, session) has (subject: user)
+  ProfileSetting._visibleCandidates (user) has (candidate: other)
+then
+  Sessioning.current (now: time, session)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate#2
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:visible-candidate
+where
+  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+then
+  MutualMatching.showInterest (from: user, to: other)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#3
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+at the flow's settlement frontier
+where
+  matched is among [false]
+  MutualMatching._decision (from: other, to: user) has (status: "PASSED")
+  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+then
+  RequestBoundary.respond (matched, requestId)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#4
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#3
+where
+  matched is among [true]
+  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:visible-candidate
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  otherLink is matchesLink (user: other)
+then
+  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#5
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#4
+where
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#3
+then
+  RequestBoundary.respond (matched, requestId)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#3
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+at the flow's settlement frontier
+where
+  matched is among [false]
+  no MutualMatching._decision (from: other, to: user) has (status: "PASSED")
+  profile is profileLink (user)
+  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:visible-candidate
+then
+  Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview: "", recipient: other)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#4
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#3
+where
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+then
+  RequestBoundary.respond (matched, requestId)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#5
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#4
+where
+  matched is among [true]
+  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:visible-candidate
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  otherLink is matchesLink (user: other)
+then
+  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#6
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#5
+where
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#4
+then
+  RequestBoundary.respond (matched, requestId)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate:match-notifies-session-user#3
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+at the flow's settlement frontier
+where
+  matched is among [true]
+  userLink is matchesLink (user)
+  earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:visible-candidate
+then
+  Notifying.notify (actor: other, createdAt: time, link: userLink, message: "It's a match!", preview: "", recipient: user)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate:match-notifies-session-user#4
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when Notifying.notify (actor: other, createdAt: time, link: userLink, message: "It's a match!", preview: "", recipient: user), asked by Matching.Requests.ShowInterest:visible-candidate:match-notifies-session-user#3
+where
+  otherLink is matchesLink (user: other)
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  matched is among [true]
+then
+  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
+```
+
+### Matching.Requests.ShowInterest:visible-candidate:match-notifies-session-user#5
+
+Authored path: `Matching.Requests.ShowInterest`.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 70.
+
+```reaction
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:match-notifies-session-user#4
+where
+  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+then
+  RequestBoundary.respond (matched, requestId)
+```
+
+### Matching.Requests.ShowInterestUnavailable
+
+Authored path: `Matching.Requests.ShowInterestUnavailable`.
+- Covered by [Matching](../design/compositions/Matching.md), line 30.
+- Covered by [Matching](../design/compositions/Matching.md), line 71.
+
+```reaction
+when RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Matching.Requests.ShowInterestUnavailable#2
+
+Authored path: `Matching.Requests.ShowInterestUnavailable`.
+- Covered by [Matching](../design/compositions/Matching.md), line 30.
+- Covered by [Matching](../design/compositions/Matching.md), line 71.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterestUnavailable
+where
+  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+  no ProfileSetting._visibleCandidates (user) has (candidate: other)
+  no MutualMatching._decision (from: other, to: user) has (status: "INTERESTED")
+then
+  RequestBoundary.respond (error: "NO_PROFILE", requestId)
 ```
 
 ### Matching.Requests.Unmatch
 
 Authored path: `Matching.Requests.Unmatch`.
-- Covered by [Matching](../design/compositions/Matching.md), line 93.
-- Covered by [Matching](../design/compositions/Matching.md), line 105.
+- Covered by [Matching](../design/compositions/Matching.md), line 102.
+- Covered by [Matching](../design/compositions/Matching.md), line 114.
 
 ```reaction
 when RequestBoundary.request (other, path: "/matching/unmatch", requestId, session)
@@ -1399,8 +1624,8 @@ then
 ### Matching.Requests.Unmatch#2
 
 Authored path: `Matching.Requests.Unmatch`.
-- Covered by [Matching](../design/compositions/Matching.md), line 93.
-- Covered by [Matching](../design/compositions/Matching.md), line 105.
+- Covered by [Matching](../design/compositions/Matching.md), line 102.
+- Covered by [Matching](../design/compositions/Matching.md), line 114.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.Unmatch
@@ -1413,8 +1638,8 @@ then
 ### Matching.Requests.Unmatch#3
 
 Authored path: `Matching.Requests.Unmatch`.
-- Covered by [Matching](../design/compositions/Matching.md), line 93.
-- Covered by [Matching](../design/compositions/Matching.md), line 105.
+- Covered by [Matching](../design/compositions/Matching.md), line 102.
+- Covered by [Matching](../design/compositions/Matching.md), line 114.
 
 ```reaction
 when MutualMatching.unmatch (other, user), asked by Matching.Requests.Unmatch#2

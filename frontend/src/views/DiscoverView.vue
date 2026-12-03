@@ -39,6 +39,8 @@ const hasProfile = ref<boolean | null>(null);
 const missing = ref<MissingItem[]>([]);
 const publishing = ref(false);
 const working = ref(false);
+/** True only while Show interest itself is being sent, so Pass and Save never read "Sending…". */
+const sending = ref(false);
 const matchWith = ref<string | null>(null);
 const viewing = ref<string | null>(null);
 const sheet = ref<InstanceType<typeof ProfileSheet> | null>(null);
@@ -96,6 +98,8 @@ async function refresh() {
 
 async function loadMine() {
   const mine = await call<PublishFields & { visible: boolean }>("/profiles/mine", (session) => api.profiles.mine({ session }));
+  // A failed read (rate limit, network) keeps what we knew; only "no profile" means there is none.
+  if (!mine.ok && mine.error !== "NOT_FOUND") return;
   hasProfile.value = mine.ok;
   hasPublished.value = mine.ok ? mine.data.visible : false;
   if (hasPublished.value) markPublished(state.username);
@@ -253,10 +257,12 @@ async function interested(targetUser?: string) {
   const user = targetUser ?? top.value?.user;
   if (!user || working.value) return;
   working.value = true;
+  sending.value = true;
   const result = await call<{ matched: boolean }>("/matching/show-interest", (session) =>
     api.matching["show-interest"]({ session, other: user }),
   );
   working.value = false;
+  sending.value = false;
   const name = nameOf(user);
   if (!result.ok) {
     if (result.error === "CONFLICT") {
@@ -264,6 +270,11 @@ async function interested(targetUser?: string) {
       leaving.value = "skip";
       dropFromLists(user);
       show(`You've already decided about ${name}, so they're out of your queue.`);
+    } else if (result.error === "NOT_FOUND") {
+      // They unpublished their profile since the queue loaded.
+      leaving.value = "skip";
+      dropFromLists(user);
+      show(`${name} is no longer available, so they're out of your queue.`);
     } else {
       show(result.message, "error");
     }
@@ -513,7 +524,8 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
             class="btn quiet large"
             type="button"
             :disabled="working"
-            title="Hide from Discover permanently"
+            title="Pass: never show this person again"
+            aria-label="Pass: never show this person again"
             @click="passOn()"
           >
             <Ban :size="18" aria-hidden="true" /> <span class="compact-label">Pass</span>
@@ -522,7 +534,8 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
             class="btn quiet large"
             type="button"
             :disabled="working"
-            title="Skip to back of queue for this visit"
+            title="Skip: move to the back of the queue for this visit"
+            aria-label="Skip: move to the back of the queue for this visit"
             @click="skip()"
           >
             <SkipForward :size="18" aria-hidden="true" /> <span class="compact-label">Skip</span>
@@ -531,13 +544,14 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
             class="btn quiet large"
             type="button"
             :disabled="working"
-            title="Save for later"
+            title="Save: keep in Saved for later"
+            aria-label="Save: keep in Saved for later"
             @click="saveForLater()"
           >
             <Bookmark :size="18" aria-hidden="true" /> <span class="compact-label">Save</span>
           </button>
           <button class="btn large" type="button" :disabled="working" @click="interested()">
-            <Heart :size="18" aria-hidden="true" /> {{ working ? "Sending…" : "Show interest" }}
+            <Heart :size="18" aria-hidden="true" /> {{ sending ? "Sending…" : "Show interest" }}
           </button>
         </footer>
       </section>

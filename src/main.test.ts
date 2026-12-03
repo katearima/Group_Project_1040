@@ -7,12 +7,25 @@ import type { AppStores } from "./assembly.ts";
 import type { SavedProfileRow } from "./concepts/ProfileSetting.ts";
 import {
   checkHealth,
+  clientAddress,
   createApplicationHttpHandler,
   createClientRateBudget,
   createClientRateLimiter,
   serveSite,
 } from "./main.ts";
 import { dropTestDatabases, freshTestDatabase } from "./test-database.ts";
+
+describe("client address", () => {
+  const request = (headers: Record<string, string> = {}) => new Request("http://localhost/api/x", { headers });
+  test("uses the first X-Forwarded-For entry, so clients behind the platform proxy get their own budget", () => {
+    expect(clientAddress(request({ "x-forwarded-for": "203.0.113.7, 10.0.0.2" }), "10.0.0.2")).toBe("203.0.113.7");
+    expect(clientAddress(request({ "x-forwarded-for": " 198.51.100.4 " }), "10.0.0.2")).toBe("198.51.100.4");
+  });
+  test("falls back to the connection address, then to one shared key", () => {
+    expect(clientAddress(request(), "127.0.0.1")).toBe("127.0.0.1");
+    expect(clientAddress(request({ "x-forwarded-for": "" }), undefined)).toBe("unknown");
+  });
+});
 
 describe("client rate limiter", () => {
   test("allows up to the limit per window, then refuses until the window ends", () => {

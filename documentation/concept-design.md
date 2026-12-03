@@ -58,7 +58,7 @@ state
 
 The user's name will be in the form \[First] \[Last initial]. We deliberately obfuscate last names to prevent race/ethnicity based discrimination.
 
-The location is a named place, such as a campus or neighborhood, with latitude and longitude in degrees. It does not need to be a home address. Coordinates must be valid even while a profile is hidden. Coordiates are not shared publicly for security but used on the backend to determine proximity.
+The location is a named place, such as a campus or neighborhood, with latitude and longitude in degrees. It does not need to be a home address. Coordinates must be valid even while a profile is hidden. Coordinates are not shared with other people; only the place name is shown, and the backend uses coordinates to determine proximity.
 
 For a profile to be published, its name and location must contain nonempty text, and its skills and interests must each contain at least one nonempty entry. Users will be highly recommended to include university, major, and graduation year information. Experience can be empty. Profiles with role FOUNDER or BOTH must also have a nonempty startup pitch.
 
@@ -370,7 +370,7 @@ _getFeed(viewer: User):
 
 Returns only recommendations whose viewer is the supplied viewer, where `eligible` is true and status is `AVAILABLE`, ordered from highest to lowest score. Equal scores may appear in any order. If the viewer has no available recommendations, including an unknown viewer, the query returns no results.
 
-Profiles marked `PASSED` or `INTERESTED` are excluded from the feed. Profiles marked `SEE_LATER` are excluded from the feed and appear in `_getSeeLater` until the user decides, returns them to the feed, or starts a new browsing session.
+Profiles marked `PASSED` or `INTERESTED` are excluded from the feed. Profiles marked `SEE_LATER` are excluded from the feed and appear in `_getSeeLater` ("Saved for later" in the app) until the user decides or returns them to the feed. They stay saved across visits: in the beta no reaction calls `startNewSession`, because testing showed people expect a saved list to stay put. The frontend's separate **Skip** only reorders the queue for the current visit and records nothing.
 
 **\_getSeeLater**
 
@@ -765,7 +765,7 @@ Keti uploads a photo of herself; everyone now sees it instead of her figure. She
 
 ### State and actions
 
-A set of ProfilePhotos (one per user: image, uploadedAt) and a sequence of GalleryPhotos (owner, image, caption, uploadedAt). `setProfilePhoto`, `removeProfilePhoto`, `addGalleryPhoto` (at most 4, caption at most 140 characters), `removeGalleryPhoto` (only your own). Images are JPEG, PNG, or WebP data URLs, checked by their first bytes; the browser shrinks photos before uploading. `_getProfilePhoto(user)` is readable for any account; another person's gallery is shown only while their profile is visible.
+A set of ProfilePhotos (one per user: image, uploadedAt) and a sequence of GalleryPhotos (owner, image, caption, uploadedAt). `setProfilePhoto`, `removeProfilePhoto`, `addGalleryPhoto` (at most 4, caption at most 140 characters), `removeGalleryPhoto` (only your own), and for founders `addPitchSlide` and `removePitchSlide` (at most 6 slides of their product or deck). Images are JPEG, PNG, or WebP data URLs, checked by their first bytes; the browser shrinks photos before uploading. `_getProfilePhoto(user)` is readable for any account; another person's gallery and pitch slides are shown while their profile is visible or to their matches.
 
 ## 8. Introducing
 
@@ -779,17 +779,21 @@ Keti writes pronouns "she/her", languages English and Georgian, her GitHub link,
 
 ### State and actions
 
-One Introduction per user, replaced as a whole by `setIntroduction`; links must be https (LinkedIn and GitHub on their own sites), at most 8 languages, prompts from a fixed catalogue, each used once, answers up to 300 characters. Another person's introduction is shown only while their profile is visible.
+One Introduction per user, replaced as a whole by `setIntroduction`; links must be https (LinkedIn and GitHub on their own sites), at most 8 languages, prompts from a fixed catalogue, each used once, answers up to 300 characters, up to 3 favorites from 12 categories (a song, a food, a local restaurant…), and work mode and compensation. Founders also set pitch details with `setPitchDetails` (problem, solution, traction, team size, open roles, deck link). Another person's introduction is shown while their profile is visible or to their matches.
 
 ---
 
-# 6. Reactions
+## 9. Authenticating and Sessioning
 
-Reactions define how the five concepts work together. Each concept has its own state and actions, and reactions connect their behaviors without requiring the concepts to call one another directly.
+These two concepts come from the course catalog. **Authenticating** registers accounts with a username and password (stored as an Argon2id hash) and checks credentials at sign-in. **Sessioning** issues a session token that lasts 16 hours, resolves it to the signed-in account on every request, and ends it at sign-out. Every endpoint except register and sign-in starts by resolving the session, so the acting user always comes from the session and never from the request body.
+
+# Reactions
+
+Reactions define how the concepts work together. Each concept has its own state and actions, and reactions connect their behaviors without requiring the concepts to call one another directly.
 
 ### Requests from Users
 
-The five concepts do not call each other or check each other's state. The app accepts requests from signed-in users and uses reactions to decide which concept actions can happen. `Requesting` below represents this application boundary, not a sixth main feature concept. The signed-in user comes from the authenticated session; someone cannot supply another person's identity to act as them.
+The concepts do not call each other or check each other's state. The app accepts requests from signed-in users and uses reactions to decide which concept actions can happen. `Requesting` below represents this application boundary, not a sixth main feature concept. The signed-in user comes from the authenticated session; someone cannot supply another person's identity to act as them.
 
 Only the requests listed below are available to users. Recommendation refreshes, feed-status updates, notification creation, and conversation creation and closing happen only through reactions. A request that does not meet its conditions does not cause the concept action to happen. The app finishes the resulting reactions before handling another request involving the same users or conversation.
 
@@ -801,7 +805,7 @@ Only the requests listed below are available to users. Recommendation refreshes,
 | Show Interest                    | `Requesting.showInterest(user, other)` follows the guarded reaction below.                                                                                                                                                                                                         |
 | Pass                             | `Requesting.pass(user, other)` requires an existing recommendation from user to other, or an incoming INTERESTED decision from other to user. It triggers `MutualMatching.pass` only if its preconditions hold. A hidden profile does not prevent dismissing an existing interest. |
 | See Later                        | `Requesting.seeLater(user, other)` requires an eligible AVAILABLE recommendation for the signed-in viewer, then triggers `Recommending.seeLater`.                                                                                                                                  |
-| Begin browsing                   | `Requesting.startNewSession(user)` requires a visible profile and the beginning of a new browsing session, then triggers `Recommending.startNewSession` for that user.                                                                                                             |
+| Begin browsing                   | Not offered in the beta: saved people stay saved across visits, so no request triggers `Recommending.startNewSession`.                                                                                                                                                              |
 | Unmatch                          | `Requesting.unmatch(user, other)` requires an active match involving the signed-in user, then triggers `MutualMatching.unmatch`.                                                                                                                                                   |
 | Send a message                   | `Requesting.sendMessage(user, conversation, content)` follows the guarded reaction below.                                                                                                                                                                                          |
 | Read or dismiss a notification   | `Requesting.markAsRead` and `dismissNotification` require that the notification belongs to the signed-in user, then trigger the corresponding Notifying action when its preconditions hold.                                                                                        |
@@ -810,7 +814,8 @@ Only the requests listed below are available to users. Recommendation refreshes,
 when Requesting.showInterest(user, other)
 
 where ProfileSetting:
-  user and other have visible profiles with compatible roles
+  user has a profile, and other has a visible profile with a compatible role
+  (or, in MutualMatching, other has already shown interest in user)
 and MutualMatching:
   user and other are different and are not already matched
   user has not already made a decision about other
@@ -818,6 +823,8 @@ and MutualMatching:
 then
   MutualMatching.showInterest(user, other)
 ```
+
+In the beta, interest from someone whose own profile is unpublished is allowed, and answering a person who already showed interest is allowed even if they have since unpublished. Otherwise the request is refused as if the person did not exist (`NO_PROFILE`).
 
 ```text
 when Requesting.sendMessage(user, conversation, content)
@@ -833,7 +840,7 @@ then
   Chatting.sendMessage(conversation, user, content)
 ```
 
-The app also limits reading to the signed-in user's own feed, preferences, incoming interests, matches, conversations, and notifications. Message history is available only to the two conversation participants, including after unmatching. A user can view their own profile, visible profiles, and the profile of someone with whom they already have a match or conversation. Hiding a profile removes it from discovery but does not end existing connections. Incoming interests from hidden users can still be passed on, but Show Interest requires both profiles to be visible.
+The app also limits reading to the signed-in user's own feed, preferences, incoming interests, matches, conversations, and notifications. Message history is available only to the two conversation participants, including after unmatching. A user can view their own profile, visible profiles, and the profile of someone with whom they already have a match or conversation. Hiding a profile removes it from discovery but does not end existing connections. Incoming interests from hidden users can still be passed on or answered.
 
 Queries that return a Profile, Preference, Conversation, Message, or Notification return its identity. To display its details, the app reads the relevant fields through the owning concept under the same access rules; it does not treat the identity as an object containing fields from other concepts.
 
@@ -863,7 +870,7 @@ then
 
 This reaction runs for each eligible candidate.
 
-The reaction supplies the two `RecommendationData` values. Recommending calculates the score using its own preferences and the five equally weighted factors. This also applies when a hidden profile is published again; existing decisions are preserved.
+The reaction supplies the two `RecommendationData` values. Recommending calculates the score using its own preferences and the weighted factors (skills 0.45, interests 0.20, availability 0.15, proximity 0.10, university 0.10). This also applies when a hidden profile is published again; existing decisions are preserved.
 
 ## Reaction 2: Updating Recommendations
 
@@ -958,18 +965,16 @@ when MutualMatching.showInterest(from, to)
 where MutualMatching:
   no match exists between from and to
   to has not already passed on from
-and ProfileSetting:
-  from has a profile with name fromName
-
 then
   Notifying.notify(
     to,
-    "[fromName] is interested in you!",
+    actor: from,
+    "Someone is interested in you!",
     profileLink(from)
   )
 ```
 
-Here, `[fromName]` is replaced with the name read by the reaction. Bumba can click the notification to see Keti's profile.
+The notification records who caused it (`actor`), and the app shows it as "Keti P. is interested in you", using the short name Bumba could already see in his Interested in You list. Bumba can click the notification to see Keti's profile.
 
 Keti will also appear in his Interested in You section, which gets its information directly from `MutualMatching`.
 
@@ -1080,42 +1085,6 @@ This applies to each existing direction, keeping the feed decisions consistent w
 
 ---
 
-# Example User Journey
+# User Journey
 
-**1. ProfileSetting**
-
-Keti registers as a builder at MIT. She adds her software engineering skills and her interest in traveling and exploring new places.
-
-Bumba registers as a founder at BU. He is building an app that helps solo travelers meet other travelers, find activities to do together, and explore new cities. He is looking for a technical co-founder to help develop the app.
-
-**2. Recommending**
-
-Keti and Bumba both list travel among their interests. Keti selects travel as a preferred interest, and Bumba selects software engineering as a preferred skill. Both publish their completed profiles. Recommending sees that Keti's interests in traveling and her software engineering skills align with what Bumba is looking for.
-
-Bumba appears near the top of Keti's recommended feed with a high match percentage, even though they attend different universities.
-
-**3. MutualMatching**
-
-Keti sees Bumba's high match percentage and presses **Show Interest**.
-
-Bumba sees Keti in his **Interested in You** section and also presses **Show Interest**.
-
-They become a match.
-
-*In the alpha, people see a username and a match percentage in their feed. Viewing someone's full profile and pitch before deciding is planned for a later stage.*
-
-**4. Notifying**
-
-Bumba receives a notification when Keti first expresses interest.
-
-When they match, both receive a match notification.
-
-**5. Chatting**
-
-A private conversation becomes available between Keti and Bumba.
-
-Keti asks Bumba more about his solo traveling app and how he plans to help travelers meet each other. Bumba explains his idea and what kind of technical help he needs.
-
-They discuss their expectations, availability, and whether they would want to work together.
-
-The goal is to help people like Keti find startups working on ideas they genuinely care about, without having to scroll through hundreds of listings or rely only on their existing university networks.
+The beta user journey, with Keti and Bumba, is in [user-journey.md](user-journey.md).

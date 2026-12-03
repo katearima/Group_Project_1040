@@ -40,8 +40,8 @@ async function refresh() {
     incoming.value = interested.data.interested;
     matches.value = matched.data.matches;
     error.value = null;
+    loaded.value = true;
   } else error.value = (!interested.ok ? interested : (matched as { message: string })).message;
-  loaded.value = true;
 }
 usePolling(refresh, 8000);
 
@@ -102,8 +102,9 @@ async function unmatch(user: string) {
       <p>Answer people who are interested in you, and talk to your matches. Select anyone to read their full profile.</p>
     </header>
 
+    <!-- A failed refresh keeps the lists already shown; the next poll retries. -->
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <div v-else-if="!loaded" class="stack" role="status"><span class="visually-hidden">Loading matches…</span>
+    <div v-if="!loaded" v-show="!error" class="stack" role="status"><span class="visually-hidden">Loading matches…</span>
       <div class="skeleton" style="height: 74px; border-radius: 20px"></div>
       <div class="skeleton" style="height: 74px; border-radius: 20px"></div>
     </div>

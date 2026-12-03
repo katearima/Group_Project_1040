@@ -105,6 +105,16 @@ export async function serveSite(pathname: string, site = SITE): Promise<Response
 }
 
 /**
+ * The address a request's rate budget is kept under. Behind the deployment platform's proxy every
+ * connection comes from the proxy, so the original client named first in `X-Forwarded-For` is used
+ * when present; otherwise the connection's own address.
+ */
+export function clientAddress(request: Request, connection: string | undefined): string {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || connection || "unknown";
+}
+
+/**
  * The HTTP server: the API under /api (rate-limited, routed by the package handler), a health
  * check for the deployment platform, and the built frontend for every other GET. The host
  * only separates API from pages; which endpoint runs is decided by the package handler.
@@ -122,7 +132,7 @@ export function startHost(
     fetch(request, server) {
       const { pathname } = new URL(request.url);
       if (pathname === "/api" || pathname.startsWith("/api/")) {
-        const client = server.requestIP(request)?.address ?? "unknown";
+        const client = clientAddress(request, server.requestIP(request)?.address);
         const budget = checkBudget(client);
         return budget.allowed ? handle(request) : TOO_MANY_REQUESTS(budget.retryAfter);
       }
