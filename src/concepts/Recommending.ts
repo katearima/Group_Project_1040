@@ -227,6 +227,12 @@ export interface RecommendingInitialState {
    * one of the pair changes). Pairs without data for both people keep their score.
    */
   currentData?: (user: User) => RecommendationData | undefined;
+  /**
+   * The viewer's recorded decision about the candidate, used once at startup: a still-open
+   * recommendation (AVAILABLE or SEE_LATER) whose viewer already showed interest or passed takes
+   * that status, so recommendations saved before Reactions 4 and 5 existed leave the feed.
+   */
+  decided?: (viewer: User, candidate: User) => "INTERESTED" | "PASSED" | undefined;
 }
 
 export interface RefreshInput {
@@ -264,6 +270,7 @@ export class RecommendingConcept {
     persistence,
     missingRecommendations = [],
     currentData,
+    decided,
   }: RecommendingInitialState = {}) {
     this.#persistence = persistence;
     preferences = persistence?.initial?.preferences ?? preferences;
@@ -275,12 +282,26 @@ export class RecommendingConcept {
       this.#byPair.set(pairKey(copy.viewer, copy.candidate), copy);
     }
     let changed = currentData !== undefined && this.#rescore(currentData);
+    if (decided !== undefined && this.#applyDecisions(decided)) changed = true;
     for (const { input, status } of missingRecommendations) {
       if (this.#byPair.has(pairKey(input.viewer, input.candidate))) continue;
       this.#refresh(input, status);
       changed = true;
     }
     if (changed) this.#changed();
+  }
+
+  /** Closes open recommendations the viewer already decided on; true if any changed. */
+  #applyDecisions(decided: (viewer: User, candidate: User) => "INTERESTED" | "PASSED" | undefined): boolean {
+    let changed = false;
+    for (const row of this.#recommendations) {
+      if (row.status !== "AVAILABLE" && row.status !== "SEE_LATER") continue;
+      const status = decided(row.viewer, row.candidate);
+      if (status === undefined) continue;
+      row.status = status;
+      changed = true;
+    }
+    return changed;
   }
 
   /** Recomputes saved scores from current data, keeping status and eligibility; true if any changed. */

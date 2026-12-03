@@ -127,6 +127,7 @@ export function assembleApplication({ database = db, stores = {} }: { database?:
         persistence: stores.Recommending,
         missingRecommendations: founderRecommendations(savedProfiles, matching),
         currentData: currentRecommendationData(savedProfiles),
+        decided: (viewer, candidate) => matching._decision({ from: viewer, to: candidate })[0]?.status,
       }),
       ...(stores.Portraying && { Portraying: new PortrayingConcept({ persistence: stores.Portraying }) }),
       ...(stores.Introducing && { Introducing: new IntroducingConcept({ persistence: stores.Introducing }) }),

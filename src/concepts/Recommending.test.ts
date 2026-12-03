@@ -174,6 +174,49 @@ describe("rescoring saved recommendations at startup", () => {
   });
 });
 
+describe("startup decisions", () => {
+  const saved = (score: number, status: "AVAILABLE" | "SEE_LATER" | "PASSED" = "AVAILABLE") => ({
+    viewer: "keti",
+    candidate: "bumba",
+    score,
+    status,
+    eligible: true,
+  });
+
+  test("open recommendations the viewer already decided on take that decision, and save once", () => {
+    const saves: unknown[] = [];
+    const rows = [
+      saved(0.5, "AVAILABLE"),
+      { ...saved(0.4, "SEE_LATER"), candidate: "ana" },
+      { ...saved(0.3, "AVAILABLE"), candidate: "lena" },
+      { ...saved(0.2, "PASSED"), candidate: "mo" },
+    ];
+    const decisions: Record<string, "INTERESTED" | "PASSED"> = { bumba: "INTERESTED", ana: "PASSED", mo: "INTERESTED" };
+    const c = new RecommendingConcept({
+      persistence: { initial: { preferences: [], recommendations: rows }, save: (s) => saves.push(s) },
+      decided: (_viewer, candidate) => decisions[candidate],
+    });
+    const status = (candidate: string) => c._recommendation({ viewer: "keti", candidate })[0]!.status;
+    expect(status("bumba")).toBe("INTERESTED");
+    expect(status("ana")).toBe("PASSED");
+    expect(status("lena")).toBe("AVAILABLE");
+    // A closed recommendation keeps its status.
+    expect(status("mo")).toBe("PASSED");
+    expect(c._getFeed({ viewer: "keti" })).toEqual([{ candidate: "lena", score: 0.3 }]);
+    expect(c._getSeeLater({ viewer: "keti" })).toEqual([]);
+    expect(saves).toHaveLength(1);
+  });
+
+  test("saves nothing when no open recommendation was decided", () => {
+    const saves: unknown[] = [];
+    new RecommendingConcept({
+      persistence: { initial: { preferences: [], recommendations: [saved(0.5)] }, save: (s) => saves.push(s) },
+      decided: () => undefined,
+    });
+    expect(saves).toHaveLength(0);
+  });
+});
+
 describe("refreshRecommendation", () => {
   test("creates an AVAILABLE eligible recommendation with full score by default", () => {
     const c = new RecommendingConcept();
