@@ -55,10 +55,11 @@ function begin(answer: { account: string; session: string }) {
 }
 
 function end(notice: string | null) {
+  // Tabs share localStorage, but each tab may still be using a different login.
+  if (state.session && load()?.session === state.session) save(null);
   state.session = null;
   state.username = null;
   state.notice = notice;
-  save(null);
 }
 
 /**
@@ -66,9 +67,22 @@ function end(notice: string | null) {
  * person is sent back to the sign-in screen with an explanation.
  */
 export async function call<T>(path: string, run: (session: string) => Promise<unknown>): Promise<Result<T>> {
-  if (!state.session) return { ok: false, error: "UNAUTHORIZED", message: messageFor(path, "UNAUTHORIZED") };
-  const result = settle<T>(path, await run(state.session));
-  if (!result.ok && result.error === "UNAUTHORIZED") end("Your session has ended. Sign in again.");
+  const session = state.session;
+  if (!session) return { ok: false, error: "UNAUTHORIZED", message: messageFor(path, "UNAUTHORIZED") };
+  const result = settle<T>(path, await run(session));
+  if (state.session !== session) {
+    return { ok: false, error: "SESSION_CHANGED", message: "Your login changed. Try again." };
+  }
+  if (!result.ok && result.error === "UNAUTHORIZED") {
+    const latest = load();
+    if (latest?.session && latest.session !== session && latest.username === state.username) {
+      // Another tab signed back into this account. The next request can use its login.
+      state.session = latest.session;
+      state.notice = null;
+      return { ok: false, error: "SESSION_CHANGED", message: "Your login changed. Try again." };
+    }
+    end(result.message);
+  }
   return result;
 }
 

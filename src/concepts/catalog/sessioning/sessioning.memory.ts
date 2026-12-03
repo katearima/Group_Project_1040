@@ -1,10 +1,13 @@
-import { createHash } from "node:crypto";
 import { type Persistence, plain } from "../../../persistence.ts";
 import {
   dateTime,
   expiration,
   isActive,
   secureSessionToken,
+  sessionDigest,
+  renewalExpiry,
+  SESSION_LIFETIME_MS,
+  type SessionDocument,
   SESSION_TOKEN_ATTEMPTS,
   UnknownSession,
   UNKNOWN_SESSION_DETAIL,
@@ -14,46 +17,28 @@ import {
 
 const EXPIRED_SESSION_SWEEP_INTERVAL_MS = 60_000;
 
-/**
- * Application-owned addition: `current` pushes a session's expiry back to a full lifetime once
- * this much of it has been used, so a session ends only after a whole lifetime without use, and
- * a busy session is saved at most once per hour rather than on every request.
- */
-export const SESSION_RENEWAL_STEP_MS = 60 * 60 * 1000;
-
-/** A session as saved: the token's digest (never the token itself), its subject, expiry and lifetime. */
-export interface SavedSession {
-  digest: string;
-  subject: string;
-  expiresAt: Date;
-  lifetime: number;
-}
+export type SavedSessions = { sessions: SessionDocument[] };
 
 interface StoredSession extends SessionRecord {
   lifetime: number;
 }
 
-/** The key a session is kept under: a digest, so saved state can't be replayed as a sign-in. */
-function digestOf(session: string): string {
-  return createHash("sha256").update(session).digest("base64url");
-}
-
 export class SessioningMemoryConcept {
   private readonly sessions = new Map<string, StoredSession>();
   private readonly freshSession: () => string;
-  readonly #persistence: Persistence<{ sessions: SavedSession[] }> | undefined;
+  readonly #persistence: Persistence<SavedSessions> | undefined;
 
   constructor({
     freshSession = secureSessionToken,
     persistence,
-  }: SessioningDependencies & { persistence?: Persistence<{ sessions: SavedSession[] }> } = {}) {
+  }: SessioningDependencies & { persistence?: Persistence<SavedSessions> } = {}) {
     this.freshSession = freshSession;
     this.#persistence = persistence;
     for (const saved of persistence?.initial?.sessions ?? []) {
-      this.sessions.set(saved.digest, {
+      this.sessions.set("digest" in saved ? saved.digest : saved.sessionDigest, {
         subject: saved.subject,
         expiresAt: new Date(saved.expiresAt),
-        lifetime: saved.lifetime,
+        lifetime: saved.lifetime ?? SESSION_LIFETIME_MS,
       });
     }
   }
@@ -71,7 +56,7 @@ export class SessioningMemoryConcept {
     const expiresAt = expiration(dateTime(now), lifetime);
     this.#sweepExpired(dateTime(now));
     const session = this.#allocateSession();
-    this.sessions.set(digestOf(session), { subject, expiresAt, lifetime });
+    this.sessions.set(sessionDigest(session), { subject, expiresAt, lifetime });
     this.#changed();
     return { session, expiresAt: new Date(expiresAt) };
   }
@@ -79,8 +64,8 @@ export class SessioningMemoryConcept {
   current({ session, now }: { session: string; now: Date }) {
     const instant = dateTime(now);
     const found = this.#active(session, instant);
-    const renewed = expiration(instant, found.lifetime);
-    if (renewed.getTime() - found.expiresAt.getTime() >= SESSION_RENEWAL_STEP_MS) {
+    const renewed = renewalExpiry(found, instant);
+    if (renewed) {
       found.expiresAt = renewed;
       this.#changed();
     }
@@ -89,7 +74,7 @@ export class SessioningMemoryConcept {
 
   end({ session, now }: { session: string; now: Date }) {
     this.#active(session, dateTime(now));
-    this.sessions.delete(digestOf(session));
+    this.sessions.delete(sessionDigest(session));
     this.#changed();
     return { ended: true };
   }
@@ -101,7 +86,7 @@ export class SessioningMemoryConcept {
     session: string;
     now: Date;
   }): Array<{ subject: string; expiresAt: Date }> {
-    const found = this.sessions.get(digestOf(session));
+    const found = this.sessions.get(sessionDigest(session));
     if (found === undefined || !isActive(found, dateTime(now))) return [];
     return [{ subject: found.subject, expiresAt: new Date(found.expiresAt) }];
   }
@@ -124,13 +109,13 @@ export class SessioningMemoryConcept {
   #allocateSession(): string {
     for (let attempt = 0; attempt < SESSION_TOKEN_ATTEMPTS; attempt += 1) {
       const session = this.freshSession();
-      if (!this.sessions.has(digestOf(session))) return session;
+      if (!this.sessions.has(sessionDigest(session))) return session;
     }
     throw new Error("The session token source repeatedly returned an existing bearer value.");
   }
 
   #active(session: string, now: Date): StoredSession {
-    const found = this.sessions.get(digestOf(session));
+    const found = this.sessions.get(sessionDigest(session));
     if (found === undefined || !isActive(found, now)) {
       throw new UnknownSession(UNKNOWN_SESSION_DETAIL);
     }

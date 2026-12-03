@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { SessioningMemoryConcept } from "./sessioning.memory.ts";
+import { type SavedSessions, SessioningMemoryConcept } from "./sessioning.memory.ts";
+
+import { SESSION_LIFETIME_MS, sessionDigest } from "./sessioning.shared.ts";
 
 const at = (ms: number) => new Date(Date.UTC(2026, 10, 22, 12, 0, 0) + ms);
 const storedCount = (concept: SessioningMemoryConcept) =>
@@ -62,16 +64,29 @@ describe("renewal while in use", () => {
 });
 
 describe("saved sessions", () => {
-  test("a session survives a restart, and the saved state never holds the token itself", () => {
-    let saved: { sessions: unknown[] } | undefined;
-    const persistence = { initial: undefined, save: (state: { sessions: any[] }) => (saved = state) };
+  test("restores and renews a session from the earlier fixed-expiry format", () => {
+    const subject = "emily";
+    const session = "previous-session";
+    const row = { sessionDigest: sessionDigest(session), subject, expiresAt: at(SESSION_LIFETIME_MS) };
+    const concept = new SessioningMemoryConcept({ persistence: { initial: { sessions: [row] }, save() {} } });
+    expect(concept.current({ session, now: at(3_600_000) })).toEqual({ subject });
+    expect(concept._active({ session, now: at(SESSION_LIFETIME_MS) })).toEqual([
+      { subject, expiresAt: at(SESSION_LIFETIME_MS + 3_600_000) },
+    ]);
+  });
+
+  test("a restarted concept keeps active sessions and saves only token digests", () => {
+    let saved: SavedSessions | undefined;
+    const persistence = { initial: undefined, save: (state: SavedSessions) => (saved = state) };
     const first = new SessioningMemoryConcept({ persistence });
     const { session } = first.start({ subject: "ari", lifetime: 600_000, now: at(0) });
     const { session: ended } = first.start({ subject: "bo", lifetime: 600_000, now: at(0) });
     first.end({ session: ended, now: at(1_000) });
+
+    expect(saved?.sessions).toHaveLength(1);
     expect(JSON.stringify(saved)).not.toContain(session);
 
-    const second = new SessioningMemoryConcept({ persistence: { initial: saved as any, save: () => {} } });
+    const second = new SessioningMemoryConcept({ persistence: { initial: saved, save: () => {} } });
     expect(second.current({ session, now: at(2_000) })).toEqual({ subject: "ari" });
     expect(() => second.current({ session: ended, now: at(2_000) })).toThrow();
     expect(() => second.current({ session, now: at(600_000) })).toThrow();

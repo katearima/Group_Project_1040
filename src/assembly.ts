@@ -4,7 +4,7 @@ import type { Db } from "mongodb";
 import { composition } from "./composition.ts";
 import { applicationConceptSet } from "./concepts.ts";
 import { AuthenticatingMemoryConcept } from "./concepts/catalog/authenticating/authenticating.memory.ts";
-import { SessioningMemoryConcept } from "./concepts/catalog/sessioning/sessioning.memory.ts";
+import { SessioningMongoConcept } from "./concepts/catalog/sessioning/sessioning.mongo.ts";
 import { ChattingConcept } from "./concepts/Chatting.ts";
 import { IntroducingConcept } from "./concepts/Introducing.ts";
 import { MutualMatchingConcept } from "./concepts/MutualMatching.ts";
@@ -22,10 +22,10 @@ type SavedAs<C extends new (...args: never[]) => unknown> = NonNullable<
 type Saved<C extends new (...args: never[]) => unknown> =
   SavedAs<C> extends { save(state: infer S): void } ? S : never;
 
-/** The saved state of the concepts that survive a restart, sessions included, so a redeploy signs nobody out. */
+/** The saved state of the concepts that survive a restart. Sessions are kept by token digest, so a restart signs no one out. */
 export interface AppStores {
   Authenticating?: SavedAs<typeof AuthenticatingMemoryConcept>;
-  Sessioning?: SavedAs<typeof SessioningMemoryConcept>;
+  Sessioning?: SessioningMongoConcept;
   ProfileSetting?: SavedAs<typeof ProfileSettingConcept>;
   MutualMatching?: SavedAs<typeof MutualMatchingConcept>;
   Notifying?: SavedAs<typeof NotifyingConcept>;
@@ -87,16 +87,15 @@ function currentRecommendationData(profiles: SavedProfileRow[]) {
 export async function openStores(database: Db = db): Promise<{ stores: AppStores; flush: () => Promise<void> }> {
   const opened = {
     Authenticating: await openPersistence<Saved<typeof AuthenticatingMemoryConcept>>(database, "Authenticating"),
-    Sessioning: await openPersistence<Saved<typeof SessioningMemoryConcept>>(database, "Sessioning"),
     ProfileSetting: await openPersistence<Saved<typeof ProfileSettingConcept>>(database, "ProfileSetting"),
     MutualMatching: await openPersistence<Saved<typeof MutualMatchingConcept>>(database, "MutualMatching"),
     Notifying: await openPersistence<Saved<typeof NotifyingConcept>>(database, "Notifying"),
     Recommending: await openPersistence<Saved<typeof RecommendingConcept>>(database, "Recommending"),
     Portraying: await openPersistence<Saved<typeof PortrayingConcept>>(database, "Portraying"),
     Introducing: await openPersistence<Saved<typeof IntroducingConcept>>(database, "Introducing"),
-  } satisfies Required<AppStores>;
+  } satisfies Required<Omit<AppStores, "Sessioning">>;
   return {
-    stores: opened,
+    stores: { ...opened, Sessioning: new SessioningMongoConcept(database) },
     flush: async () => {
       await Promise.all(Object.values(opened).map((each) => each.flush()));
     },
@@ -105,7 +104,8 @@ export async function openStores(database: Db = db): Promise<{ stores: AppStores
 
 /**
  * Assembles the application. Chatting and Picturing are stored in MongoDB: `database` defaults to the
- * project database in `src/db.ts`, and tests pass a fresh one. The other stateful concepts
+ * project database in `src/db.ts`, and tests pass a fresh one. With openStores, Sessioning reads
+ * and writes active tokens directly in that database. The other stateful concepts
  * keep their state in memory and save a snapshot through `stores` (see `openStores`);
  * without `stores` they start empty and forget everything on restart.
  */
@@ -121,7 +121,7 @@ export function assembleApplication({ database = db, stores = {} }: { database?:
       ...(stores.Authenticating && {
         Authenticating: new AuthenticatingMemoryConcept({ persistence: stores.Authenticating }),
       }),
-      ...(stores.Sessioning && { Sessioning: new SessioningMemoryConcept({ persistence: stores.Sessioning }) }),
+      ...(stores.Sessioning && { Sessioning: stores.Sessioning }),
       ...(stores.ProfileSetting && {
         ProfileSetting: new ProfileSettingConcept({ persistence: stores.ProfileSetting }),
       }),

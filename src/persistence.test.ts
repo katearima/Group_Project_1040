@@ -1,4 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { SessioningMongoConcept } from "./concepts/catalog/sessioning/sessioning.mongo.ts";
+import { SESSION_LIFETIME_MS, sessionDigest, UnknownSession, type SessionDocument } from "./concepts/catalog/sessioning/sessioning.shared.ts";
 import { openStores } from "./assembly.ts";
 import { createApplicationHttpHandler } from "./main.ts";
 import { dropTestDatabases, freshTestDatabase } from "./test-database.ts";
@@ -121,6 +123,68 @@ describe("state survives a restart", () => {
 
     // The restarted application keeps working: the same username is still taken.
     expect((await second.post("/accounts/register", { username: "fran", password: "correct-horse" })).status).toBe(409);
+  });
+
+  test("both previous session formats renew across servers and stay revoked after sign-out", async () => {
+    const database = freshTestDatabase();
+    const collection = database.collection<{ _id: string; state: { sessions: SessionDocument[] } }>("state");
+    const first = new SessioningMongoConcept(database);
+    const second = new SessioningMongoConcept(database);
+    const start = new Date("2026-01-01T00:00:00Z");
+    const expiresAt = new Date(start.getTime() + SESSION_LIFETIME_MS);
+    const hourLater = new Date(start.getTime() + 3_600_000);
+    const renewedExpiry = new Date(hourLater.getTime() + SESSION_LIFETIME_MS);
+    await collection.insertOne({ _id: "Sessioning", state: { sessions: [
+      { digest: sessionDigest("merged"), subject: "emily", expiresAt, lifetime: SESSION_LIFETIME_MS },
+      { sessionDigest: sessionDigest("earlier"), subject: "bob", expiresAt },
+    ] } });
+    for (const [session, subject] of [["merged", "emily"], ["earlier", "bob"]]) {
+      expect(await first.current({ session, now: start })).toEqual({ subject });
+      expect(await first._active({ session, now: start })).toEqual([{ subject, expiresAt }]);
+      await Promise.all([first.current({ session, now: hourLater }), second.current({ session, now: hourLater })]);
+      expect(await second._active({ session, now: expiresAt })).toEqual([{ subject, expiresAt: renewedExpiry }]);
+      expect(await second._active({ session, now: renewedExpiry })).toEqual([]);
+      await first.end({ session, now: expiresAt });
+      expect(await second._active({ session, now: expiresAt })).toEqual([]);
+      await expect(second.current({ session, now: expiresAt })).rejects.toBeInstanceOf(UnknownSession);
+    }
+  });
+
+  test("overlapping servers share logins and sign-outs during notification polling", async () => {
+    const database = freshTestDatabase();
+    const first = await start(database);
+    const credentials = (username: string) => ({ username, password: "correct-horse" });
+    const emily = (await first.post("/accounts/register", credentials("emily"))).body;
+    const bob = (await first.post("/accounts/register", credentials("bob"))).body;
+    await first.post("/profiles/create", { ...profile("Emily", "FOUNDER"), session: emily.session });
+    await first.post("/profiles/set-pitch", { session: emily.session, pitch: "A data tool" });
+    await first.post("/profiles/publish", { session: emily.session });
+    await first.post("/profiles/create", { ...profile("Bob", "BUILDER"), session: bob.session });
+    await first.post("/profiles/publish", { session: bob.session });
+    await first.post("/matching/show-interest", { session: emily.session, other: "bob" });
+    await first.post("/matching/show-interest", { session: bob.session, other: "emily" });
+    const chats = await first.post("/chats/list", { session: bob.session });
+    const conversation = chats.body.conversations[0].conversation;
+    await first.flush();
+    const second = await start(database);
+
+    const [newEmily, newBob] = await Promise.all([
+      first.post("/accounts/sign-in", credentials("emily")),
+      second.post("/accounts/sign-in", credentials("bob")),
+    ]);
+    expect(newEmily.status).toBe(200);
+    expect(newBob.status).toBe(200);
+    const recipient = { session: newEmily.body.session };
+    const sender = { session: newBob.body.session };
+    expect((await first.post("/chats/send", { ...sender, conversation, content: "Hello Emily!" })).status).toBe(200);
+    const notes = await first.post("/notifications/list", recipient);
+    expect(notes.body.notifications).toContainEqual(expect.objectContaining({ actor: "bob", preview: "Hello Emily!" }));
+    const messages = await second.post("/chats/messages", { ...recipient, conversation });
+    expect(messages.body.messages).toContainEqual(expect.objectContaining({ sender: "bob", content: "Hello Emily!" }));
+    expect((await second.post("/accounts/sign-out", recipient)).status).toBe(200);
+    expect((await first.post("/notifications/list", recipient)).status).toBe(401);
+    expect((await first.post("/notifications/list", sender)).status).toBe(200);
+    await Promise.all([first.flush(), second.flush()]);
   });
 
   test("a new application over an empty database starts empty", async () => {
