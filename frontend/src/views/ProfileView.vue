@@ -31,6 +31,7 @@ const version = ref(0);
 
 async function load() {
   const result = await call<Mine>("/profiles/mine", (session) => api.profiles.mine({ session }));
+  error.value = null;
   if (result.ok) mine.value = result.data;
   else if (result.error === "NOT_FOUND") mine.value = null;
   else error.value = result.message;
@@ -85,7 +86,10 @@ async function fix(item: MissingItem) {
       <p>This is what powers your recommendations. Publish it to appear in other people's queues.</p>
     </header>
 
-    <p v-if="error" class="alert" role="alert">{{ error }}</p>
+    <div v-if="error" class="alert" role="alert">
+      <p>{{ error }}</p>
+      <button class="btn quiet" type="button" @click="load()">Try again</button>
+    </div>
     <div v-else-if="!loaded" class="skeleton" style="height: 420px; border-radius: 20px" role="status"><span class="visually-hidden">Loading your profile…</span></div>
 
     <section v-else-if="!mine" class="card create">

@@ -117,7 +117,7 @@ async function save() {
           <small>{{ option.note }}</small>
         </label>
       </div>
-      <span class="hint">You can't change this later.</span>
+      <span class="hint">Later you can add the other role (become both), but not switch back.</span>
     </fieldset>
 
     <div v-if="shows('basics')" class="grid2">

@@ -23,7 +23,7 @@ interface Message {
   sentAt: string;
 }
 
-const { route, go } = useNav();
+const { route, go, replace } = useNav();
 const { state } = useSession();
 
 const conversations = ref<Conversation[]>([]);
@@ -80,11 +80,12 @@ async function refreshList() {
   if (result.ok) {
     conversations.value = result.data.conversations;
     error.value = null;
-    // On wide screens with nothing chosen, open the first conversation so the page is never an empty pane.
+    loaded.value = true;
+    // On wide screens with nothing chosen, open the first conversation so the page is never an empty
+    // pane. It replaces the history entry, so Back still leaves Messages.
     if (isWide.value && !route.value.id && result.data.conversations.length > 0)
-      go("messages", result.data.conversations[0].conversation);
+      replace("messages", result.data.conversations[0].conversation);
   } else error.value = result.message;
-  loaded.value = true;
 }
 
 async function refreshThread() {
@@ -167,8 +168,9 @@ const firstName = (user: string) => nameOf(user).split(/\s+/)[0];
 <template>
   <main class="page messages">
     <h1 class="visually-hidden">Messages</h1>
+    <!-- A failed refresh keeps the conversations already shown; the next poll retries. -->
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <div v-else-if="!loaded" class="skeleton" style="height: 520px; border-radius: 20px" role="status"><span class="visually-hidden">Loading conversations…</span></div>
+    <div v-if="!loaded" v-show="!error" class="skeleton" style="height: 520px; border-radius: 20px" role="status"><span class="visually-hidden">Loading conversations…</span></div>
 
     <div v-else-if="conversations.length === 0" class="empty">
       <EmptyTiles :names="['mo', 'ren', 'zia']" />
