@@ -1,6 +1,6 @@
 # Beta user journey: Keti and Bumba
 
-This journey follows the beta as built, step by step, and names the concept behind each step. The narrated [demo video](../README.md) walks through the same story on the deployed app.
+This journey follows the beta as built, step by step, and names the concept behind each step. The narrated [demo video](https://drive.google.com/file/d/11itISLY2OkPGN0i3q77AomKIMB17AIfo/view?usp=sharing) walks through the same story on the deployed app.
 
 **Bumba is a founder at BU.** He is building an app that helps solo travelers meet other travelers, find activities to do together, and explore new cities. He signs up for MatchUP as a founder. He picks a drawn figure as his profile picture (Portraying) and sets his location near BU with the map picker. He adds his skills, his interests (travel, hiking) and how many hours a week he can give (ProfileSetting).
 
