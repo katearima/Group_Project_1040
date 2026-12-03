@@ -63,7 +63,7 @@ Overall, our goal is to make finding startup teammates easier and more personal.
 - **Profiles gained `availability`** (hours per week), which the Recommending score uses, and a **BOTH** role for people who are founders and builders.
 - **Chatting is built.** A match opens a conversation, a message notifies the other person, and unmatching closes the conversation but keeps the messages.
 - **A Vue frontend now covers the main journey:** sign in, profile and preferences, Discover, Matches, Messages and notifications.
-- **State is saved in MongoDB.** Chatting stores its rows directly. Accounts, profiles, matches, recommendations and notifications save a snapshot of their state after every change. Sessions are not saved, so a redeploy signs everyone out.
+- **State is saved in MongoDB.** Chatting stores its rows directly. Accounts, sessions, profiles, matches, recommendations and notifications save a snapshot of their state after every change, so a redeploy signs nobody out.
 
 ## Decisions
 
@@ -104,6 +104,7 @@ Since the alpha we built everything the alpha left out and added three concepts.
 - **Map and place picker** (#21, #25). Searchable campus and neighborhood presets, plus an OpenStreetMap map. *Why:* typing coordinates was the most confusing part of the alpha form.
   - *Privacy:* the browser asks before using the current location; coordinates are rounded to three decimals; other people only ever see the place name; searches go to OpenStreetMap's Nominatim service only when the user submits a search.
 - **Longer sessions and a softer first publish** (#26). Sessions last 16 hours, so a long working session doesn't sign people out. The first time someone publishes (in this browser), the app takes them straight to Discover; later republishing doesn't.
+  - *Update (after the beta):* testers were still signed out at random. Sessions lived only in server memory, so every redeploy or restart ended them all, and the 16 hours ran out even mid-use. Sessions are now saved in MongoDB (as a digest of the token, never the token) and last seven days from last use, as in the course's reference apps.
 
 ## Fixes made for the beta (beta-finish branch)
 
@@ -120,7 +121,7 @@ Since the alpha we built everything the alpha left out and added three concepts.
 
 ## Testing
 
-Automated: 343 concept, integration and host tests (see [`tests/README.md`](../tests/README.md) and [`tests/output.txt`](../tests/output.txt)). Manual: we walk the [user journey](user-journey.md) on the deployed app with two accounts before each submission.
+Automated: 347 concept, integration and host tests (see [`tests/README.md`](../tests/README.md) and [`tests/output.txt`](../tests/output.txt)). Manual: we walk the [user journey](user-journey.md) on the deployed app with two accounts before each submission.
 
 ## Agent-assisted work
 

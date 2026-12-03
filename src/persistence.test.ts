@@ -44,7 +44,7 @@ const profile = (name: string, role: string) => ({
 });
 
 describe("state survives a restart", () => {
-  test("accounts, profiles, matches, recommendations, notifications and chats are kept; sessions are not", async () => {
+  test("accounts, sessions, profiles, matches, recommendations, notifications and chats are kept", async () => {
     const database = freshTestDatabase();
     const first = await start(database);
 
@@ -87,8 +87,13 @@ describe("state survives a restart", () => {
     // A new process over the same database.
     const second = await start(database);
 
-    // Sessions are not kept, so the old token is refused and people sign in again.
-    expect((await second.post("/profiles/mine", { session: founder.session })).status).toBe(401);
+    // Sessions are kept, so people stay signed in across the restart.
+    expect((await second.post("/profiles/mine", { session: founder.session })).body).toMatchObject({ name: "Fran" });
+    // A session ended before the restart stays ended.
+    expect((await second.post("/accounts/sign-out", { session: dana.session })).status).toBe(200);
+    await second.flush();
+    const third = await start(database);
+    expect((await third.post("/profiles/mine", { session: dana.session })).status).toBe(401);
     const wrong = await second.post("/accounts/sign-in", { username: "fran", password: "wrong-password" });
     expect(wrong.status).toBe(401);
     const fran = (await second.post("/accounts/sign-in", { username: "fran", password: "correct-horse" })).body;

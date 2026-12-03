@@ -65,7 +65,7 @@ bun run test:save  # re-save the summary to tests/output.txt
 ## Deploy
 
 The app runs on [mit-sdg.dev](https://mit-sdg.dev/apps) following the [class guide](https://61040.github.io/fa26/resources/deploying-apps/): runtime Bun, package directories `.` and `frontend`, build script `build`, start script `start`, health check `/health`. Add MongoDB in the Settings tab and rename its variable to `MONGODB_URL`. The backend serves the API under `/api` and the built frontend everywhere else.
-Accounts, profiles, matches, recommendations, notifications and chats are saved in MongoDB. Sessions are not, so a redeploy signs everyone out.
+Accounts, sessions, profiles, matches, recommendations, notifications and chats are saved in MongoDB, so a redeploy signs nobody out. Sessions last seven days from last use.
 
 `bun run preview` builds the frontend and serves everything from the backend on http://localhost:3000, the way the deployed app runs.
 

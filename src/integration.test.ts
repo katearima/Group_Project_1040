@@ -120,8 +120,8 @@ describe("accounts", () => {
     const expiresAtMs = new Date(signedIn.expiresAt).getTime();
     expect(signedIn.account).toBe("ana");
     expect(signedIn.session).not.toBe(ana.session);
-    expect(expiresAtMs).toBeGreaterThanOrEqual(beforeSignIn + 57_600_000);
-    expect(expiresAtMs).toBeLessThanOrEqual(afterSignIn + 57_600_000);
+    expect(expiresAtMs).toBeGreaterThanOrEqual(beforeSignIn + 604_800_000);
+    expect(expiresAtMs).toBeLessThanOrEqual(afterSignIn + 604_800_000);
 
     expect(await ok("/accounts/sign-out", { session: ana.session })).toEqual({ ended: true });
 
