@@ -1,4 +1,8 @@
-## Problem Framing
+# Documentation
+
+Start with the [user journey](user-journey.md) for the story, the [concept design](concept-design.md) for how it works, and the [design notes](design-notes.md) for why it changed.
+
+## Problem framing
 
 | #   | Section                                                                     |
 | --- | --------------------------------------------------------------------------- |
@@ -9,11 +13,10 @@
 | 5   | [Solution sketch](problem-framing/5-solution-sketch.md)                     |
 | 6   | [Ethical analysis (VSD)](problem-framing/6-ethical-analysis.md)             |
 
-## User journey
-
-[Beta user journey: Keti and Bumba](user-journey.md)
-
 ## Concepts
+
+The framework-checked contracts. The readable version is the [concept design](concept-design.md).
+
 
 | #   | Concept                                                | Purpose                                                                                     |
 | --- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -30,6 +33,8 @@
 
 ## Compositions
 
+How the concepts are wired into endpoints and reactions.
+
 | #   | Composition                                                  | Associated Concepts                                                         | Primary Interactions & Reactions                                                                                         |
 | --- | ------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | 1   | [Accounts](../design/compositions/Accounts.md)               | `Authenticating`, `Sessioning`                                              | Registration, sign-in, and sign-out; binds session lifetime                                                              |
@@ -42,18 +47,14 @@
 | 8   | [Photos](../design/compositions/Photos.md)                   | `Sessioning`, `Picturing`, `ProfileSetting`, `MutualMatching`               | Profile photo, gallery, and pitch slides, with others' shown while visible or matched                                   |
 | 9   | [About](../design/compositions/About.md)                     | `Sessioning`, `Introducing`, `ProfileSetting`, `MutualMatching`             | Introductions and pitch details, with others' shown while visible or matched                                            |
 
-### Scrum Reports
+## Development plans
 
-| Sprint # | Report                                                            |
+| Sprint | Report                                                            |
 | -------- | ----------------------------------------------------------------- |
 | 1        | [Sprint 1 Development Plan](development-plan/development-plan.md) |
 | 2        | [Sprint 2 Summary](development-plan/sprint-2-summary.md)          |
-| 3        | [Beta (F5) Update](development-plan/beta-update.md)               |
+| 3        | [Beta (F5) update](development-plan/beta-update.md)               |
 
-### Design notes
-
-[Design notes](design-notes.md): visual study, design decisions, and the alpha and beta updates.
-
-### Supporting Contracts
+## Supporting contracts
 
 - [Application Types & Shared Computations](../design/types.md)
