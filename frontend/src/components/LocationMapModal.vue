@@ -42,6 +42,12 @@ const DEFAULT_LNG = -71.0942;
 const BOSTON_VIEWBOX = "-71.45,42.55,-70.85,42.15";
 /** Nominatim public policy allows at most 1 request/sec; pace calls and cache rounded lookups. */
 const NOMINATIM_INTERVAL_MS = 1100;
+/**
+ * The deployment platform serves pages with `Referrer-Policy: no-referrer`, and OpenStreetMap's
+ * tile and Nominatim policies block browser requests that name no referer ("Access blocked"
+ * tiles). Tiles and lookups therefore send just this site's origin, never the page path.
+ */
+const OSM_REFERRER_POLICY: ReferrerPolicy = "strict-origin-when-cross-origin";
 const reverseCache = new Map<string, CachedArea>();
 let lastNominatimAt = 0;
 
@@ -202,7 +208,11 @@ async function reverseLabel(lat: number, lon: number, fit = false) {
     const url =
       `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}` +
       `&lon=${encodeURIComponent(lon)}&zoom=14&addressdetails=1`;
-    const response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      referrerPolicy: OSM_REFERRER_POLICY,
+    });
     if (controller.signal.aborted) return;
 
     if (response.status === 429 || response.status === 403) {
@@ -311,7 +321,7 @@ async function runSearch() {
     const url =
       `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}` +
       `&limit=5&addressdetails=1&viewbox=${BOSTON_VIEWBOX}&bounded=0`;
-    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    const response = await fetch(url, { headers: { Accept: "application/json" }, referrerPolicy: OSM_REFERRER_POLICY });
     if (!response.ok) throw new Error("Search failed");
     const hits = (await response.json()) as SearchHit[];
     const shownPresets = new Set(matchedPresets.map((each) => each.name));
@@ -402,6 +412,7 @@ onMounted(async () => {
 
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 15,
+    referrerPolicy: OSM_REFERRER_POLICY,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
   }).addTo(map);
 
