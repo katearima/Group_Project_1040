@@ -1,14 +1,14 @@
 # Accounts
 
 Visitors can register, sign in, and sign out. Registration and sign-in each start a
-30-minute session, using the flow's [current instant](computation:currentInstant) and
+16-hour session, using the flow's [current instant](computation:currentInstant) and
 [fixed session lifetime](computation:sessionLifetime). All other application endpoints
 use Sessioning to identify the signed-in user from that session.
 A username or account identity alone cannot authenticate a request.
 
 ```computations
 sessionLifetime() : Number
-  Produces 1800000, the 30-minute session lifetime in milliseconds.
+  Produces 57600000, the 16-hour session lifetime in milliseconds.
 ```
 
 ## Register
@@ -31,7 +31,7 @@ Accounts.Sessions.Register at /accounts/register
 
 Anyone may [sign in](reaction:Accounts.Sessions.SignIn) with a username and password.
 An unknown username and a wrong password both return `INVALID_CREDENTIALS`, with no
-session created. On success, Sessioning starts a 30-minute session from the flow's
+session created. On success, Sessioning starts a 16-hour session from the flow's
 instant; the endpoint then returns the account identity, session, and expiry.
 
 Each sign-in creates an independent session. Earlier sessions remain active until ended

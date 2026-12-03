@@ -83,13 +83,17 @@ const showInterest = (from: User, other: string) =>
 describe("accounts", () => {
   test("register and sign in start sessions; sign-out ends only that session", async () => {
     const ana = await registerUser("ana");
+    const beforeSignIn = Date.now();
     const signedIn = await ok("/accounts/sign-in", {
       username: "ana",
       password: "correct-horse",
     });
+    const afterSignIn = Date.now();
+    const expiresAtMs = new Date(signedIn.expiresAt).getTime();
     expect(signedIn.account).toBe("ana");
     expect(signedIn.session).not.toBe(ana.session);
-    expect(new Date(signedIn.expiresAt).getTime()).toBeGreaterThan(Date.now());
+    expect(expiresAtMs).toBeGreaterThanOrEqual(beforeSignIn + 57_600_000);
+    expect(expiresAtMs).toBeLessThanOrEqual(afterSignIn + 57_600_000);
 
     expect(await ok("/accounts/sign-out", { session: ana.session })).toEqual({ ended: true });
 
