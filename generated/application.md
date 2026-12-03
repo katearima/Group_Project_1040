@@ -295,7 +295,7 @@ Defined in [Sessioning](../design/concepts/Sessioning.md), line 1.
 - `messagePreview(content: String) : String` — [Chatting](../design/compositions/Chatting.md), line 54.
 - `numberSupplied(value?: Number) : Flag` — [Recommendations](../design/compositions/Recommendations.md), line 47.
 - `profileLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 75.
-- `sessionLifetime() : Number` — [Accounts](../design/compositions/Accounts.md), line 10.
+- `sessionLifetime() : Number` — [Accounts](../design/compositions/Accounts.md), line 12.
 
 ## Formers
 
@@ -690,8 +690,8 @@ then
 ### Accounts.Sessions.Register
 
 Authored path: `Accounts.Sessions.Register`.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 16.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 27.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 18.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 29.
 
 ```reaction
 when RequestBoundary.request (password, path: "/accounts/register", requestId, username)
@@ -702,8 +702,8 @@ then
 ### Accounts.Sessions.Register#2
 
 Authored path: `Accounts.Sessions.Register`.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 16.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 27.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 18.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 29.
 
 ```reaction
 when Authenticating.register (password, username, account), asked by Accounts.Sessions.Register
@@ -717,8 +717,8 @@ then
 ### Accounts.Sessions.Register#3
 
 Authored path: `Accounts.Sessions.Register`.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 16.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 27.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 18.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 29.
 
 ```reaction
 when Sessioning.start (lifetime, now: time, subject: account, expiresAt, session), asked by Accounts.Sessions.Register#2
@@ -731,8 +731,8 @@ then
 ### Accounts.Sessions.SignIn
 
 Authored path: `Accounts.Sessions.SignIn`.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 32.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 42.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 34.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 44.
 
 ```reaction
 when RequestBoundary.request (password, path: "/accounts/sign-in", requestId, username)
@@ -743,8 +743,8 @@ then
 ### Accounts.Sessions.SignIn#2
 
 Authored path: `Accounts.Sessions.SignIn`.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 32.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 42.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 34.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 44.
 
 ```reaction
 when Authenticating.authenticate (password, username, account), asked by Accounts.Sessions.SignIn
@@ -758,8 +758,8 @@ then
 ### Accounts.Sessions.SignIn#3
 
 Authored path: `Accounts.Sessions.SignIn`.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 32.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 42.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 34.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 44.
 
 ```reaction
 when Sessioning.start (lifetime, now: time, subject: account, expiresAt, session), asked by Accounts.Sessions.SignIn#2
@@ -772,8 +772,8 @@ then
 ### Accounts.Sessions.SignOut
 
 Authored path: `Accounts.Sessions.SignOut`.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 47.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 55.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 49.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 57.
 
 ```reaction
 when RequestBoundary.request (path: "/accounts/sign-out", requestId, session)
@@ -786,8 +786,8 @@ then
 ### Accounts.Sessions.SignOut#2
 
 Authored path: `Accounts.Sessions.SignOut`.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 47.
-- Covered by [Accounts](../design/compositions/Accounts.md), line 55.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 49.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 57.
 
 ```reaction
 when Sessioning.end (now: time, session, ended), asked by Accounts.Sessions.SignOut

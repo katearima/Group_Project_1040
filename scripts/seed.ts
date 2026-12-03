@@ -4,14 +4,26 @@
  *
  *   SEED_PASSWORD=... bun run seed                  # local server on :8080
  *   SEED_URL=https://… SEED_PASSWORD=... bun run seed
+ *   SEED_GROUP=campus SEED_PASSWORD=... bun run seed   # only the ten in seed-campus-people.ts
  *
  * Safe to run again: an existing account is signed into and its profile updated. Requests pause
  * when the host's rate limit (120 per minute per client) answers 429.
  */
-import { ABOUT, CAMPUSES, PEOPLE, type SeedPerson } from "./seed-people.ts";
+import { CAMPUS_ABOUT, CAMPUS_PEOPLE } from "./seed-campus-people.ts";
+import { ABOUT as ORIGINAL_ABOUT, CAMPUSES, PEOPLE as ORIGINAL_PEOPLE, type SeedPerson } from "./seed-people.ts";
 
 const BASE = `${(process.env.SEED_URL ?? "http://localhost:8080").replace(/\/+$/, "")}/api`;
 const PASSWORD = process.env.SEED_PASSWORD ?? "";
+
+/** SEED_GROUP: "original" (the first 25), "campus" (the ten newer ones), or unset for everyone. */
+const GROUP = process.env.SEED_GROUP ?? "all";
+const GROUPS: Record<string, readonly SeedPerson[]> = {
+  original: ORIGINAL_PEOPLE,
+  campus: CAMPUS_PEOPLE,
+  all: [...ORIGINAL_PEOPLE, ...CAMPUS_PEOPLE],
+};
+const PEOPLE = GROUPS[GROUP];
+const ABOUT = { ...ORIGINAL_ABOUT, ...CAMPUS_ABOUT };
 
 type Reply = { status: number; body: Record<string, any> };
 
@@ -50,7 +62,7 @@ function profileFields(person: SeedPerson) {
     skills: person.skills,
     experience: person.experience,
     interests: person.interests,
-    ...CAMPUSES[person.campus],
+    ...(person.place ?? CAMPUSES[person.campus ?? "MIT"]),
     availability: person.availability,
   };
 }
@@ -83,6 +95,11 @@ async function seed(person: SeedPerson): Promise<"new" | "updated" | "skipped"> 
   }
   await post("/accounts/sign-out", { session });
   return isNew ? "new" : "updated";
+}
+
+if (!PEOPLE) {
+  console.error(`Unknown SEED_GROUP "${GROUP}"; use original, campus, or leave it unset.`);
+  process.exit(1);
 }
 
 if (PASSWORD.length < 8) {

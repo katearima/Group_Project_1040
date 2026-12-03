@@ -27,7 +27,7 @@ Everything we planned for the beta sprint is built. Beyond that plan, we added t
 | Location             | Map picker (OpenStreetMap) next to searchable campus and neighborhood presets                                                                                              | #25           |
 | Robustness           | Server-side Show Interest guard, startup cleanup of old decisions in the feed, per-client rate limit behind the proxy, recoverable errors in Profile, Matches and Messages | beta-finish   |
 
-The test suite grew from 166 tests in 11 files at the alpha to 343 tests in 20 files (see [`tests/README.md`](../../tests/README.md)).
+The test suite grew from 166 tests in 11 files at the alpha to 347 tests in 20 files (see [`tests/README.md`](../../tests/README.md)).
 
 ## How our plans changed
 

@@ -16,7 +16,9 @@ export interface SeedPerson {
   skills: string[];
   interests: string[];
   experience: string;
-  campus: Campus;
+  /** Where they are: a listed campus, or another preset place (`place` wins). */
+  campus?: Campus;
+  place?: { location: string; latitude: number; longitude: number };
   availability: number;
   /** Required for FOUNDER and BOTH. */
   pitch?: string;
@@ -159,7 +161,7 @@ for (const [username, [workMode, compensation]] of Object.entries(WORK_STYLE)) {
   if (intro) Object.assign(intro, { workMode, compensation });
 }
 
-type Campus = "MIT" | "Harvard" | "Northeastern" | "BU" | "Tufts" | "Wellesley";
+export type Campus = "MIT" | "Harvard" | "Northeastern" | "BU" | "Tufts" | "Wellesley" | "BC";
 
 /** Same places the profile form offers. */
 export const CAMPUSES: Record<Campus, { location: string; latitude: number; longitude: number }> = {
@@ -169,6 +171,7 @@ export const CAMPUSES: Record<Campus, { location: string; latitude: number; long
   BU: { location: "BU campus", latitude: 42.3505, longitude: -71.1054 },
   Tufts: { location: "Tufts campus", latitude: 42.4075, longitude: -71.119 },
   Wellesley: { location: "Wellesley campus", latitude: 42.2936, longitude: -71.3056 },
+  BC: { location: "Boston College campus", latitude: 42.3355, longitude: -71.1685 },
 };
 
 const UNIVERSITY: Record<Campus, string> = {
@@ -178,6 +181,7 @@ const UNIVERSITY: Record<Campus, string> = {
   BU: "Boston University",
   Tufts: "Tufts",
   Wellesley: "Wellesley",
+  BC: "Boston College",
 };
 
 function person(campus: Campus, rest: Omit<SeedPerson, "campus" | "university">): SeedPerson {

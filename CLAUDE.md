@@ -183,8 +183,11 @@ on the same path, answers `NO_PROFILE` otherwise. Startup also closes AVAILABLE/
 recommendations the viewer already decided on (`decided` in `RecommendingConcept`).
 `Recommending.startNewSession` is deliberately unlinked: Saved for later persists across visits.
 
-Not implemented: persistence of sessions (a restart signs everyone out; sessions last 16 hours),
-and hiding the profile photo of an unpublished profile (`/photos/profile`, `/avatars/get`).
+Sessions are saved like the other snapshots (`Sessioning` in `openStores`), keyed by a SHA-256
+digest of the token, never the token. They last seven days from last use: `current` renews the
+expiry once at least an hour of it has been used, so a busy session is saved about once an hour.
+
+Not implemented: hiding the profile photo of an unpublished profile (`/photos/profile`, `/avatars/get`).
 
 ## Conventions and decisions
 
@@ -221,7 +224,7 @@ and hiding the profile photo of an unpublished profile (`/photos/profile`, `/ava
 - **Framework pinned at 1.1.0** (`@mit-sdg/sync-engine`, `-http`, `-analysis`, `-catalog`)
   although the skill is 1.2.0; the team chose not to upgrade yet.
 - **Vendored catalog code is application-owned and modified**: the verifier caps concurrent
-  Argon2id hashing at 4, and the Sessioning memory store sweeps expired sessions on `start`.
+  Argon2id hashing at 4, and the Sessioning store sweeps expired sessions on `start`.
   Don't overwrite these files from the catalog without keeping those changes.
 - **Notifications name who caused them** (`actor`) and can carry a `preview`: a chat message
   notification previews the text (`messagePreview` computation: whitespace collapsed, first

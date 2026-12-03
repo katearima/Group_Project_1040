@@ -785,7 +785,7 @@ One Introduction per user, replaced as a whole by `setIntroduction`; links must 
 
 ## 9. Authenticating and Sessioning
 
-These two concepts come from the course catalog. **Authenticating** registers accounts with a username and password (stored as an Argon2id hash) and checks credentials at sign-in. **Sessioning** issues a session token that lasts 16 hours, resolves it to the signed-in account on every request, and ends it at sign-out. Every endpoint except register and sign-in starts by resolving the session, so the acting user always comes from the session and never from the request body.
+These two concepts come from the course catalog. **Authenticating** registers accounts with a username and password (stored as an Argon2id hash) and checks credentials at sign-in. **Sessioning** issues a session token, resolves it to the signed-in account on every request, and ends it at sign-out. A session lasts seven days from its last use, and it is saved in MongoDB, so restarting the server signs nobody out. Every endpoint except register and sign-in starts by resolving the session, so the acting user always comes from the session and never from the request body.
 
 # Reactions
 
