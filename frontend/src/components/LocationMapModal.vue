@@ -173,10 +173,9 @@ function syncMapVisuals(fit = false) {
 
 /**
  * Resolves a human-readable area name for `(lat, lon)` via a single paced Nominatim `/reverse`
- * call, cached by rounded coordinates so repeated clicks never re-query. With `fit`, the map
- * fits the area circle again once the looked-up radius arrives.
+ * call, cached by rounded coordinates so repeated clicks never re-query.
  */
-async function reverseLabel(lat: number, lon: number, fit = false) {
+async function reverseLabel(lat: number, lon: number) {
   reverseController?.abort();
   const key = `${lat},${lon}`;
   const cached = reverseCache.get(key);
@@ -227,7 +226,7 @@ async function reverseLabel(lat: number, lon: number, fit = false) {
     if (!matchedPreset.value && !controller.signal.aborted) {
       draftLocation.value = found;
       draftRadiusMeters.value = radiusMeters;
-      syncMapVisuals(fit);
+      syncMapVisuals(false);
       if (!found) {
         validationError.value = "No named area at this spot — click on land, search by name, or choose a preset.";
       }
@@ -287,7 +286,7 @@ function applyPick(
       radiusMeters: draftRadiusMeters.value,
     });
   } else {
-    void reverseLabel(lat, lng, options.fit);
+    void reverseLabel(lat, lng);
   }
   syncMapVisuals(options.fit);
 }
