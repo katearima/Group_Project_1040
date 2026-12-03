@@ -12,10 +12,10 @@ Everything we planned for the beta sprint is built. Beyond that plan, we added t
 | Better matching | A skills-first weighted score with half credit for related skills; a searchable catalogue of about 300 skills and 90 interests; hour ranges | #21 |
 | Discover decisions | Pass (permanent), Skip (this visit), Save for later and its list, returning a saved person to the queue | #24, #26 |
 | Profile control | Unpublish and republish; matches still see an unpublished profile | #23 |
-| Location | Searchable campus and neighborhood presets in place of typed coordinates (a map picker from #25 was later removed) | #21, #25 |
+| Location | Map picker (OpenStreetMap) next to searchable campus and neighborhood presets | #25 |
 | Robustness | Server-side Show Interest guard, startup cleanup of old decisions in the feed, per-client rate limit behind the proxy, recoverable errors in Profile, Matches and Messages | beta-finish |
 
-The test suite grew from 166 tests in 11 files at the alpha to 339 tests in 19 files (see [`tests/README.md`](../../tests/README.md)).
+The test suite grew from 166 tests in 11 files at the alpha to 343 tests in 20 files (see [`tests/README.md`](../../tests/README.md)).
 
 ## How our plans changed
 
@@ -23,7 +23,7 @@ The test suite grew from 166 tests in 11 files at the alpha to 339 tests in 19 f
 - **Skills count most.** The concept design weighed five factors equally. A founder mainly needs someone who can build, so skills now count for 45% and include the skills a founder says they need.
 - **See Later became two actions.** *Save for later* keeps someone in a list across visits. *Skip* just moves them back in the queue for this visit, so people can look around without committing.
 - **Role change is one-way.** People can become BOTH but not switch back, so existing matches and conversations never lose their basis.
-- **Locations.** We replaced typed coordinates with presets and a map. The map did not work reliably on the deployed app, so we removed it; locations now come only from the searchable presets, and other people only see the place name.
+- **Locations.** We replaced typed coordinates with presets and a map. Coordinates are rounded, and other people only see the place name.
 
 ## Remaining before the final demo (F7)
 
@@ -34,6 +34,7 @@ The test suite grew from 166 tests in 11 files at the alpha to 339 tests in 19 f
    - Skip lasts only for the current visit.
    - Whether someone has published before is remembered per browser.
    - The Matches and Messages tabs have no unread badges, and the chat list shows no last-message preview.
+   - The map itself can't be used from the keyboard; presets and search are the keyboard path.
 4. **Final report and demo:** design document, final video and presentation.
 
 ## Tracking

@@ -2,7 +2,7 @@
 
 This journey follows the beta as built, step by step, and names the concept behind each step. The narrated [demo video](../README.md) walks through the same story on the deployed app.
 
-**Bumba is a founder at BU.** He is building an app that helps solo travelers meet other travelers, find activities to do together, and explore new cities. He signs up for MatchUP as a founder. He picks a drawn figure as his profile picture (Portraying) and sets his location to the "BU campus" preset. He adds his skills, his interests (travel, hiking) and how many hours a week he can give (ProfileSetting).
+**Bumba is a founder at BU.** He is building an app that helps solo travelers meet other travelers, find activities to do together, and explore new cities. He signs up for MatchUP as a founder. He picks a drawn figure as his profile picture (Portraying) and sets his location near BU with the map picker. He adds his skills, his interests (travel, hiking) and how many hours a week he can give (ProfileSetting).
 
 Bumba then fills in the Startup pitch page:
 - a one-liner;

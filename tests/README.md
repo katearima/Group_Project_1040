@@ -2,7 +2,7 @@
 
 Run `bun run db:up` (local MongoDB), then `bun test`. To re-save the summary to [`output.txt`](output.txt), run `bun run test:save`.
 
-**Last run (Dec 2, beta):** 339 pass, 0 fail, across 19 files. `bun run check` also passes: design contracts, generated files, and backend and frontend types.
+**Last run (Dec 2, beta):** 343 pass, 0 fail, across 20 files. `bun run check` also passes: design contracts, generated files, and backend and frontend types.
 
 The tests sit next to the code, in `src/`:
 
@@ -15,6 +15,7 @@ The tests sit next to the code, in `src/`:
   - `src/recommendations.integration.test.ts`: profiles, preferences, the feed, Save for later, unpublishing and republishing, and Reactions 1 to 5 and 10.
   - `src/chatting.integration.test.ts`: opening, using and closing conversations.
   - `src/photos-about.integration.test.ts` and `src/portraits.integration.test.ts`: photos, slides, introductions and figures, including who may see them.
+  - `src/places.test.ts`: the location presets.
 - **Host and persistence:**
   - `src/main.test.ts`: `/health`, static serving, the rate limit and its per-client key behind the proxy.
   - `src/persistence.test.ts`: a restart test that reassembles the app over the same database.

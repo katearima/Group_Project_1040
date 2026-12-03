@@ -103,7 +103,6 @@ Since the alpha we built everything the alpha left out and added three concepts.
 - **Unpublish and republish** (#23). Unpublishing removes someone from every feed (Reaction 3) but keeps their matches and chats. *Why:* people who find a team should be able to step away without losing their conversations.
 - **Map and place picker** (#21, #25). Searchable campus and neighborhood presets, plus an OpenStreetMap map. *Why:* typing coordinates was the most confusing part of the alpha form.
   - *Privacy:* the browser asks before using the current location; coordinates are rounded to three decimals; other people only ever see the place name; searches go to OpenStreetMap's Nominatim service only when the user submits a search.
-  - *Update (after the beta):* we removed the map. Locations now come only from the searchable presets, so the app no longer contacts OpenStreetMap or asks for the current location. Places saved through the map keep their name and coordinates until someone picks a preset.
 - **Longer sessions and a softer first publish** (#26). Sessions last 16 hours, so a long working session doesn't sign people out. The first time someone publishes (in this browser), the app takes them straight to Discover; later republishing doesn't.
 
 ## Fixes made for the beta (beta-finish branch)
@@ -121,7 +120,7 @@ Since the alpha we built everything the alpha left out and added three concepts.
 
 ## Testing
 
-Automated: 339 concept, integration and host tests (see [`tests/README.md`](../tests/README.md) and [`tests/output.txt`](../tests/output.txt)). Manual: we walk the [user journey](user-journey.md) on the deployed app with two accounts before each submission.
+Automated: 343 concept, integration and host tests (see [`tests/README.md`](../tests/README.md) and [`tests/output.txt`](../tests/output.txt)). Manual: we walk the [user journey](user-journey.md) on the deployed app with two accounts before each submission.
 
 ## Agent-assisted work
 
@@ -132,3 +131,4 @@ The recommending and matching-notifying changes were done with the course's sync
 - A profile photo can still be read by username after its owner unpublishes. The gallery, slides, introduction and profile are already hidden.
 - Skip lasts only for the current visit, and whether someone has published before is remembered per browser.
 - No unread badges on the Matches and Messages tabs.
+- The map itself can't be used from the keyboard; presets and search are the keyboard path.
