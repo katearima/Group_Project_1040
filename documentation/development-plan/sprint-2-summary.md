@@ -4,7 +4,7 @@
 
 We were able to complete all sprint 2 tasks in the product backlog, as well as some sprint 3 & 4 tasks, namely the implementation of the Chatting concept. The website is complete with all core functionalities, albeit a user interface that asks for better polish. So overall, sprint 2 marked a great success.
 
-Coordination-wise, we had split our implementation tasks by concept. This created a level of dependency between teammates that was unideal at times. Furthermore, we did not complete our allotted midpoint tasks by the agreed-upon deadline of Saturday, 11/21. For the Beta sprint, we will aim to better adhere to timelines and split tasks in a manner that reduces interpersonal dependencies and.
+Coordination-wise, we had split our implementation tasks by concept. This created a level of dependency between teammates that was unideal at times. Furthermore, we did not complete our allotted midpoint tasks by the agreed-upon deadline of Saturday, 11/21. For the Beta sprint, we will aim to better adhere to timelines and split tasks in a manner that reduces interpersonal dependencies.
 
 Our task breakdown and detailed development tracking is still in the product backlog:\
 https://docs.google.com/spreadsheets/d/1XkOPBRA-6CLnmeJ0T4gd80OykMGjANjbTzZeELhs754/edit?usp=sharing

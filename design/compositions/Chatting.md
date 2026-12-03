@@ -7,8 +7,8 @@ Missing, ended, expired, and invented sessions all return `UNKNOWN_SESSION` befo
 chat action or read, without changes. The session determines who sends or reads; a
 request names only the conversation.
 
-Chatting stores conversations and messages in MongoDB, so they survive a restart, while
-the other concepts are still in memory.
+Chatting stores conversations and messages in MongoDB, so they survive a restart; the
+other stateful concepts save snapshots of their state there.
 
 ## Opening a conversation on a match
 
@@ -31,8 +31,8 @@ When MutualMatching `unmatch` succeeds (Reaction 10, Chatting half), an internal
 earlier ones. Unmatch answers only after its flow settles, so the conversation is already
 closed when the endpoint reports success.
 
-The Recommending half of Reaction 10 (marking recommendations passed after unmatching)
-stays deferred with the other Recommending integrations in Matching.
+The Recommending half of Reaction 10 (marking recommendations passed after unmatching) is
+described in Recommendations.
 
 ## Notifying about a new message
 
