@@ -121,7 +121,7 @@ Since the alpha we built everything the alpha left out and added three concepts.
 
 ## Testing
 
-Automated: 339 concept, integration and host tests (see [`tests/README.md`](../tests/README.md) and [`tests/output.txt`](../tests/output.txt)). Manual: we walk the [user journey](user-journey.md) on the deployed app with two accounts before each submission.
+Automated: 343 concept, integration and host tests (see [`tests/README.md`](../tests/README.md) and [`tests/output.txt`](../tests/output.txt)). Manual: we walk the [user journey](user-journey.md) on the deployed app with two accounts before each submission.
 
 ## Agent-assisted work
 
@@ -132,3 +132,4 @@ The recommending and matching-notifying changes were done with the course's sync
 - A profile photo can still be read by username after its owner unpublishes. The gallery, slides, introduction and profile are already hidden.
 - Skip lasts only for the current visit, and whether someone has published before is remembered per browser.
 - No unread badges on the Matches and Messages tabs.
+- The map itself can't be used from the keyboard; presets and search are the keyboard path.

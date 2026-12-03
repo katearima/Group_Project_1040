@@ -8,7 +8,7 @@ Meet the founders and builders you'd want to start something with. Founders find
 
 ## What you can do
 
-- **Sign up and build a profile** as a founder, builder or both, then publish it. Pick skills and interests from a searchable catalogue of about 300 skills and 90 interests (type a few letters or an alias like "js"). Hours per week are chosen as ranges, and your location from searchable campus and neighborhood presets.
+- **Sign up and build a profile** as a founder, builder or both, then publish it. Pick skills and interests from a searchable catalogue of about 300 skills and 90 interests (type a few letters or an alias like "js"). Hours per week are chosen as ranges, and your location from campus and neighborhood presets or a map.
 - **Show who you are:** a drawn figure or a profile photo, a gallery, pronouns, languages, links, prompts, and a few favorites (a song, a food, a local restaurant…). Favorites are shown on your profile but never used for matching.
 - **Pitch your startup** as a founder: a one-liner, up to 6 slides or screenshots, the problem, solution and traction, team size, open roles, a deck link, and the skills you need.
 - **Set preferences** for skills, interests, universities, distance and hours; they shape your feed.
@@ -90,5 +90,6 @@ Without `SEED_URL` it targets the local backend on http://localhost:8080.
 - A profile photo can still be read by username after its owner unpublishes. The gallery, slides, introduction and profile are already hidden.
 - Skip lasts only for the current visit, and whether someone has published before is remembered per browser.
 - No unread badges on the Matches and Messages tabs.
+- The map itself can't be used from the keyboard; presets and search are the keyboard path.
 
 See the [beta update](documentation/development-plan/beta-update.md) for what we plan to do before the final demo.

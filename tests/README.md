@@ -2,7 +2,7 @@
 
 Run `bun run db:up` (local MongoDB), then `bun test`. To re-save the summary to [`output.txt`](output.txt), run `bun run test:save`.
 
-**Last run (Dec 2, beta):** 339 pass, 0 fail, across 19 files. `bun run check` also passes: design contracts, generated files, and backend and frontend types.
+**Last run (Dec 2, beta):** 343 pass, 0 fail, across 20 files. `bun run check` also passes: design contracts, generated files, and backend and frontend types.
 
 The tests sit next to the code, in `src/`:
 
