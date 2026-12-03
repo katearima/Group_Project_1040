@@ -11,20 +11,29 @@ MutualMatching checks and updates pair rules atomically. The composition forward
 refusals without separate checks. Concurrent requests cannot create duplicate decisions
 or matches.
 
-Deferred integrations:
-
-- ProfileSetting: require visible profiles with compatible roles for Show Interest.
-This integration is not linked. Chatting's reactions to matching (opening a
-conversation on a match and closing it on unmatch) are described in Chatting, and
-updating feeds after interest, passing, or unmatching is described in Recommendations. Until the ProfileSetting guard is added, the target
-identity is not checked against registered accounts. Interest in an unregistered identity
-records a decision and notification that no signed-in user can see.
+Show Interest reads ProfileSetting to check that the other person is someone the session
+user could meet. Chatting's reactions to matching (opening a conversation on a match and
+closing it on unmatch) are described in Chatting, and updating feeds after interest, passing,
+or unmatching is described in Recommendations.
 
 ## Show interest
 
 A signed-in user may [show interest](reaction:Matching.Requests.ShowInterest) in another
-person. MutualMatching `showInterest` takes the session user as `from` and the other
-person as `to`. It refuses self-interest (`INTEREST_IN_SELF`), an existing match
+person they could meet. Before calling Sessioning `current`, the reaction reads Sessioning
+`_active` for the session user, so it can check the other person against the request itself,
+and then reads ProfileSetting `_visibleCandidates` for the session user: the other person must appear there, which means the session user has a profile and the
+other person has a published profile with a compatible role (two builders never meet). It also
+reads MutualMatching `_decision` from the other person to the session user: answering someone
+who already showed interest is allowed even if their profile is no longer a candidate, for
+example because they unpublished it. When neither holds, including interest in oneself, in an
+unknown account, or in an unpublished profile, a
+[separate reaction on the same path](reaction:Matching.Requests.ShowInterestUnavailable)
+returns `NO_PROFILE` without changes, so an unpublished profile is indistinguishable from a
+missing one. That reaction also calls Sessioning `current` first, so an invalid session is
+still refused with `UNKNOWN_SESSION`.
+
+When the guard holds, MutualMatching `showInterest` takes the session user as `from` and the
+other person as `to`. It refuses self-interest (`INTEREST_IN_SELF`), an existing match
 (`INTEREST_ALREADY_MATCHED`), or any prior decision, including a pass or unmatch
 (`INTEREST_ALREADY_DECIDED`). Refusals record nothing and send no notifications;
 repeating a successful request is refused.
@@ -43,7 +52,7 @@ notifications use the flow's instant as `createdAt`.
   [sender's profile link](computation:profileLink). The frontend shows the actor's display
   name, which the Interested in You list already reveals to the recipient.
 
-Notifications are best-effort in this in-memory version. Recording a decision and
+Notifications are best-effort. Recording a decision and
 creating notifications have separate owners and are not atomic. If `notify` faults,
 the endpoint reports the fault instead of the match outcome. The decision, any match,
 and any notifications already created remain; one match notification may exist without
@@ -52,14 +61,14 @@ the other.
 Retrying Show Interest returns `INTEREST_ALREADY_DECIDED` or `INTEREST_ALREADY_MATCHED`
 and cannot recover a lost notification. The interested-in-you and matches lists read
 MutualMatching directly and remain authoritative. `notify` only refuses empty messages;
-these fixed messages are nonempty. Notification recovery is deferred until persistence
-is added.
+these fixed messages are nonempty. Lost notifications are not recovered.
 
 Show Interest answers only after its flow settles, so a conversation opened by a new
 match already exists when the endpoint reports it.
 
 ```endpoints
 Matching.Requests.ShowInterest at /matching/show-interest
+Matching.Requests.ShowInterestUnavailable at /matching/show-interest
 ```
 
 ```computations

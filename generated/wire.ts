@@ -255,7 +255,7 @@ export type AppWire = {
   };
   "/matching/show-interest": {
     input: {
-      "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>[0], ["to"]>>;
+      "other": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>[0], ["to"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_visibleCandidates"]>>>, ["candidate"]>]>>;
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
     };
     output: {
@@ -264,8 +264,14 @@ export type AppWire = {
       "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
     } | {
       "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
+    } | {
+      "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
+    } | {
+      "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
+    } | {
+      "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
     };
-    error: { error: AppWideError | "CONVERSATION_EXISTS" | "CONVERSATION_WITH_SELF" | "EMPTY_MESSAGE" | "INTEREST_ALREADY_DECIDED" | "INTEREST_ALREADY_MATCHED" | "INTEREST_IN_SELF" | "INTEREST_RECOMMENDATION_NOT_FOUND" | "INVALID_INPUT" | "RECOMMENDATION_ALREADY_DECIDED" | "UNKNOWN_SESSION" };
+    error: { error: AppWideError | "CONVERSATION_EXISTS" | "CONVERSATION_WITH_SELF" | "EMPTY_MESSAGE" | "INTEREST_ALREADY_DECIDED" | "INTEREST_ALREADY_MATCHED" | "INTEREST_IN_SELF" | "INTEREST_RECOMMENDATION_NOT_FOUND" | "INVALID_INPUT" | "NO_PROFILE" | "RECOMMENDATION_ALREADY_DECIDED" | "UNKNOWN_SESSION" };
   };
   "/matching/unmatch": {
     input: {
@@ -925,10 +931,16 @@ export type AppWireHttp = {
   };
   "/matching/show-interest": {
     input: {
-      "other": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>[0], ["to"]>>;
+      "other": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>[0], ["to"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_visibleCandidates"]>>>, ["candidate"]>]>>;
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
     };
     output: {
+      "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
+    } | {
+      "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
+    } | {
+      "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
+    } | {
       "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
     } | {
       "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;

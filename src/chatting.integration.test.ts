@@ -43,8 +43,27 @@ async function refused(path: string, body: unknown, status: number, error: strin
   expect(reply.body.error).toBe(error);
 }
 
+/** Registers someone with a published founder profile, so Show Interest accepts them. */
 async function register(username: string): Promise<string> {
-  return (await ok("/accounts/register", { username, password: "correct-horse" })).session;
+  const session = (await ok("/accounts/register", { username, password: "correct-horse" })).session;
+  await ok("/profiles/create", {
+    session,
+    role: "FOUNDER",
+    name: `${username} Tester`,
+    university: "MIT",
+    major: "Computer Science",
+    graduationYear: 2027,
+    skills: ["software engineering"],
+    experience: "",
+    interests: ["data tools"],
+    location: "MIT campus",
+    latitude: 42.36,
+    longitude: -71.09,
+    availability: 10,
+  });
+  await ok("/profiles/set-pitch", { session, pitch: `${username}'s startup` });
+  await ok("/profiles/publish", { session });
+  return session;
 }
 
 const conversationsOf = async (session: string) =>

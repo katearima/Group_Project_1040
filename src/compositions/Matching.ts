@@ -2,7 +2,7 @@ import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { compute, each, former, is, no, now, where } from "@mit-sdg/sync-engine/language";
 import { applicationConceptSet, concepts } from "../concepts.ts";
 
-const { MutualMatching, Notifying, Recommending, Sessioning } = concepts;
+const { MutualMatching, Notifying, ProfileSetting, Recommending, Sessioning } = concepts;
 const { matchesLink, profileLink } = applicationConceptSet.computations;
 
 const MATCH_MESSAGE = "It's a match!";
@@ -10,12 +10,24 @@ const INTEREST_MESSAGE = "Someone is interested in you!";
 
 const ShowInterest = endpoint(
   "/matching/show-interest",
-  ({ session, other, user, time, matched, userLink, otherLink, profile }) =>
-    receive({ session, other })
+  ({ session, other, user, time, matched, userLink, otherLink, profile }) => {
+    // The guard: the other person is a published profile the session user could meet, or has
+    // already shown interest in the session user (answering is allowed even after they unpublish).
+    // It is read at the first stage, where the request itself binds `other`, so the candidate read
+    // can only confirm that person. Sessioning `_active` names the session user for the read;
+    // `current` then checks the session as usual. A request matching neither branch, including one
+    // with an invalid session, is answered by ShowInterestUnavailable.
+    const active = Sessioning._active({ session, now: time }).is({ subject: user });
+    const candidate = ProfileSetting._visibleCandidates({ user }).is({ candidate: other });
+    const incoming = MutualMatching._decision({ from: other, to: user }).is({ status: "INTERESTED" });
+    return receive({ session, other })
       .then(
-        where(now(time)).then(
-          Sessioning.current({ session, now: time }).responds({ subject: user }),
-        ),
+        where(now(time), active, candidate)
+          .then(Sessioning.current({ session, now: time }).responds({ subject: user }))
+          .named("visible-candidate"),
+        where(now(time), active, no(candidate), incoming)
+          .then(Sessioning.current({ session, now: time }).responds({ subject: user }))
+          .named("answering-interest"),
       )
       .then(MutualMatching.showInterest({ from: user, to: other }).responds({ matched }))
       // Reaction 7 opens the conversation inside this flow; answer after it has run.
@@ -75,8 +87,25 @@ const ShowInterest = endpoint(
           }).responds({}),
         ),
       )
-      .then(respond({ matched })),
+      .then(respond({ matched }));
+  },
   { input: { required: ["other"], defaults: { session: "" } } },
+);
+
+/** Show Interest in someone who is neither a candidate nor waiting on the session user. */
+const ShowInterestUnavailable = endpoint(
+  "/matching/show-interest",
+  ({ session, other, user, time }) =>
+    receive({ session, other })
+      .then(where(now(time)).then(Sessioning.current({ session, now: time }).responds({ subject: user })))
+      .then(
+        where(
+          no(ProfileSetting._visibleCandidates({ user }).is({ candidate: other })),
+          no(MutualMatching._decision({ from: other, to: user }).is({ status: "INTERESTED" })),
+        )
+          .then(respond({ error: "NO_PROFILE" }))
+          .named("not-available"),
+      ),
 );
 
 const Pass = endpoint(
@@ -150,6 +179,6 @@ const Matches = endpoint(
 );
 
 export const composition = {
-  Requests: { ShowInterest, Pass, Unmatch },
+  Requests: { ShowInterest, ShowInterestUnavailable, Pass, Unmatch },
   Reads: { InterestedInYou, Matches },
 };

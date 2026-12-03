@@ -47,11 +47,39 @@ interface User {
   session: string;
 }
 
-async function registerUser(username: string): Promise<User> {
+async function registerUser(
+  username: string,
+  { publish = true, role = "FOUNDER" }: { publish?: boolean; role?: "FOUNDER" | "BUILDER" } = {},
+): Promise<User> {
   const body = await ok("/accounts/register", { username, password: "correct-horse" });
   expect(body.account).toBe(username);
   expect(typeof body.session).toBe("string");
+  await createProfile(body.session, username, role, publish);
   return { account: body.account, session: body.session };
+}
+
+/**
+ * Show Interest needs a published profile the actor could meet, so matching tests give everyone a
+ * profile: a founder by default (founders meet everyone), published unless a test needs it hidden.
+ */
+async function createProfile(session: string, username: string, role: string, publish: boolean) {
+  await ok("/profiles/create", {
+    session,
+    role,
+    name: `${username} Tester`,
+    university: "MIT",
+    major: "Computer Science",
+    graduationYear: 2027,
+    skills: ["software engineering"],
+    experience: "",
+    interests: ["data tools"],
+    location: "MIT campus",
+    latitude: 42.36,
+    longitude: -71.09,
+    availability: 10,
+  });
+  if (role === "FOUNDER") await ok("/profiles/set-pitch", { session, pitch: `${username}'s startup` });
+  if (publish) await ok("/profiles/publish", { session });
 }
 
 const interestedIn = async (user: User) =>
@@ -202,9 +230,10 @@ describe("show interest and matching", () => {
     const before = await snapshot(a, b);
 
     expect(await showInterest(a, "bob")).toEqual({ status: 409, body: { error: "CONFLICT" } });
+    // Nobody is their own candidate, so self-interest is answered like an unknown person.
     expect(await showInterest(a, "alice")).toEqual({
-      status: 400,
-      body: { error: "INVALID_REQUEST" },
+      status: 404,
+      body: { error: "NOT_FOUND" },
     });
     expect(await snapshot(a, b)).toEqual(before);
 
@@ -256,6 +285,51 @@ describe("show interest and matching", () => {
   });
 });
 
+describe("show interest guard", () => {
+  test("interest needs a published profile the actor could meet", async () => {
+    const a = await registerUser("alice");
+    const b = await registerUser("bob");
+    const hidden = await registerUser("carol", { publish: false });
+    const before = await snapshot(a, b, hidden);
+    const unavailable = { status: 404, body: { error: "NOT_FOUND" } };
+
+    // Oneself, an unknown account, and an unpublished profile are all answered the same way.
+    expect(await showInterest(a, "alice")).toEqual(unavailable);
+    expect(await showInterest(a, "nobody")).toEqual(unavailable);
+    expect(await showInterest(a, "carol")).toEqual(unavailable);
+    // An account without any profile cannot show interest at all.
+    const bare = (await ok("/accounts/register", { username: "dana", password: "correct-horse" })).session;
+    expect(await post("/matching/show-interest", { session: bare, other: "bob" })).toEqual(unavailable);
+    // A refused request never acts on anyone else.
+    expect(await snapshot(a, b, hidden)).toEqual(before);
+
+    // An unpublished user may still show interest in a published profile.
+    expect(await ok("/matching/show-interest", { session: hidden.session, other: "alice" })).toEqual({
+      matched: false,
+    });
+  });
+
+  test("two builders cannot show interest in each other", async () => {
+    const bea = await registerUser("bea", { publish: false, role: "BUILDER" });
+    const ben = await registerUser("ben", { role: "BUILDER" });
+    await ok("/profiles/publish", { session: bea.session });
+    expect(await showInterest(bea, "ben")).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+    expect(await interestedIn(ben)).toEqual([]);
+  });
+
+  test("answering someone who already showed interest works after they unpublish", async () => {
+    const a = await registerUser("alice");
+    const b = await registerUser("bob");
+    await ok("/matching/show-interest", { session: b.session, other: "alice" });
+    await ok("/profiles/hide", { session: b.session });
+
+    expect(await ok("/matching/show-interest", { session: a.session, other: "bob" })).toEqual({
+      matched: true,
+    });
+    expect(await matchesOf(a)).toEqual([{ user: "bob" }]);
+  });
+});
+
 describe("pass", () => {
   test("passing on an incoming interest removes it and sends A nothing", async () => {
     const a = await registerUser("alice");
@@ -283,7 +357,8 @@ describe("pass", () => {
   });
 
   test("pass without incoming interest, after own interest, or on oneself is refused", async () => {
-    const a = await registerUser("alice");
+    // Alice's profile is unpublished, so Bob has no recommendation of her to pass on.
+    const a = await registerUser("alice", { publish: false });
     const b = await registerUser("bob");
     const before = await snapshot(a, b);
     const conflict = { status: 409, body: { error: "CONFLICT" } };
@@ -330,11 +405,9 @@ describe("unmatch", () => {
     expect(await interestedIn(b)).toEqual([]);
     expect(await showInterest(a, "bob")).toEqual({ status: 409, body: { error: "CONFLICT" } });
     expect(await showInterest(b, "alice")).toEqual({ status: 409, body: { error: "CONFLICT" } });
-    // B's decision about A is no longer INTERESTED, so A has no incoming interest to pass on.
-    expect(await post("/matching/pass", { session: a.session, other: "bob" })).toEqual({
-      status: 409,
-      body: { error: "CONFLICT" },
-    });
+    // B is still in A's (now PASSED) recommendations, so passing again succeeds without changes.
+    expect(await ok("/matching/pass", { session: a.session, other: "bob" })).toEqual({ passed: true });
+    expect(await interestedIn(a)).toEqual([]);
     expect(await matchesOf(a)).toEqual([]);
     // Unmatching leaves existing notifications untouched.
     expect(await notificationsOf(a)).toEqual(matched.alice.notifications);
