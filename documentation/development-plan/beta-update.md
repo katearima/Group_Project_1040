@@ -1,6 +1,6 @@
 # Beta (F5) development plan update
 
-## Discussions on ethical issues
+## Ethical & Humancentric Discussions
 
 In large part, the beta sprint was about humanizing our design. A large part of this discussion surrounded individual presentation, and each person's choice to present themself. We were quite certain at the get go to hide last names, as workplace discrimination and implicit bias are very real issues minority groups face.
 
