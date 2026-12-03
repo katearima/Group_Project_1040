@@ -141,7 +141,7 @@ function areaRadiusMeters(): number {
   return matchedPreset.value ? matchedPreset.value.radiusKm * 1000 : draftRadiusMeters.value;
 }
 
-function syncMapVisuals(fit = false) {
+function syncMapVisuals(fit = false, allowAnimate = true) {
   if (!map || !marker || !areaCircle) return;
   const latlng: L.LatLngTuple = [draftLat.value, draftLng.value];
   marker.setLatLng(latlng);
@@ -161,7 +161,7 @@ function syncMapVisuals(fit = false) {
     });
   }
   if (fit) {
-    const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const animate = allowAnimate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const bounds = areaCircle.getBounds();
     if (bounds.isValid()) {
       map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15, animate });
@@ -202,7 +202,11 @@ async function reverseLabel(lat: number, lon: number, fit = false) {
     const url =
       `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}` +
       `&lon=${encodeURIComponent(lon)}&zoom=14&addressdetails=1`;
-    const response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+    const response = await fetch(url, {
+      signal: controller.signal,
+      referrerPolicy: "strict-origin-when-cross-origin",
+      headers: { Accept: "application/json" },
+    });
     if (controller.signal.aborted) return;
 
     if (response.status === 429 || response.status === 403) {
@@ -311,7 +315,10 @@ async function runSearch() {
     const url =
       `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}` +
       `&limit=5&addressdetails=1&viewbox=${BOSTON_VIEWBOX}&bounded=0`;
-    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    const response = await fetch(url, {
+      referrerPolicy: "strict-origin-when-cross-origin",
+      headers: { Accept: "application/json" },
+    });
     if (!response.ok) throw new Error("Search failed");
     const hits = (await response.json()) as SearchHit[];
     const shownPresets = new Set(matchedPresets.map((each) => each.name));
@@ -400,11 +407,6 @@ onMounted(async () => {
     maxZoom: 15,
   });
 
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 15,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
-  }).addTo(map);
-
   for (const place of PLACES) {
     const dot = L.circleMarker([place.latitude, place.longitude], {
       radius: 5,
@@ -446,7 +448,15 @@ onMounted(async () => {
     applyPick(event.latlng.lat, event.latlng.lng);
   });
 
-  syncMapVisuals(true);
+  // Fit initial bounds synchronously before mounting the tile layer so opening doesn't double-fetch zoom levels.
+  syncMapVisuals(true, false);
+
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 15,
+    referrerPolicy: "strict-origin-when-cross-origin",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+  }).addTo(map);
+
   setTimeout(() => map?.invalidateSize(), 50);
   searchInput.value?.focus();
 });
