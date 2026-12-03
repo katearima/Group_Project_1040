@@ -18,6 +18,7 @@ import {
 } from "./concepts/catalog/authenticating/authenticating.shared.ts";
 import { SessioningMemoryConcept } from "./concepts/catalog/sessioning/sessioning.memory.ts";
 import {
+  SESSION_LIFETIME_MS,
   InvalidSessionLifetime,
   UnknownSession,
 } from "./concepts/catalog/sessioning/sessioning.shared.ts";
@@ -213,7 +214,7 @@ const computations = {
   // flow's instant with the framework's `now(...)`, which is read once per flow; no flow
   // invokes this function.
   currentInstant: (_input: Record<string, never>): Date => new Date(),
-  sessionLifetime: (_input: Record<string, never>): number => 604_800_000,
+  sessionLifetime: (_input: Record<string, never>): number => SESSION_LIFETIME_MS,
   profileLink: ({ user }: { user: string }): string => `/profile/${user}`,
   matchesLink: (_input: { user: string }): string => "/matches",
   conversationLink: ({ conversation }: { conversation: string }): string =>

@@ -183,8 +183,8 @@ on the same path, answers `NO_PROFILE` otherwise. Startup also closes AVAILABLE/
 recommendations the viewer already decided on (`decided` in `RecommendingConcept`).
 `Recommending.startNewSession` is deliberately unlinked: Saved for later persists across visits.
 
-Sessions are saved like the other snapshots (`Sessioning` in `openStores`), keyed by a SHA-256
-digest of the token, never the token. They last seven days from last use: `current` renews the
+Sessioning reads and updates individual sessions directly in the shared MongoDB document.
+Each session is keyed by a SHA-256 digest of the token. They last seven days from last use: `current` renews the
 expiry once at least an hour of it has been used, so a busy session is saved about once an hour.
 
 Not implemented: hiding the profile photo of an unpublished profile (`/photos/profile`, `/avatars/get`).
@@ -198,7 +198,7 @@ Not implemented: hiding the profile photo of an unpublished profile (`/photos/pr
   save a snapshot of their whole state to one document in the `state` collection, and
   `openStores()` in `src/assembly.ts` loads it at startup (`src/main.ts` also flushes on
   SIGTERM). Without it (unit tests) they stay in memory. Writes are queued, so a crash can lose the
-  last moments; fine at this scale, not for a large user base. Sessions are never saved.
+  last moments; fine at this scale, not for a large user base. Session changes reach MongoDB before the request completes.
 
 - **Change design before code.** New behavior goes into `design/` first, then
   `bunx --no-install sync-engine check-design design/concepts/*.md design/types.md design/compositions/*.md`,

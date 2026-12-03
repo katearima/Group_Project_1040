@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 export class InvalidSessionLifetime extends Error {}
 export class UnknownSession extends Error {}
@@ -8,8 +8,18 @@ export interface SessionRecord {
   expiresAt: Date;
 }
 
-export interface SessionDocument extends SessionRecord {
-  sessionDigest: string;
+/** Earlier builds used sessionDigest and a fixed expiry. New writes use the merged main format. */
+export type SessionDocument = SessionRecord & (
+  | { digest: string; lifetime: number }
+  | { sessionDigest: string; lifetime?: undefined }
+);
+
+export const SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+const RENEWAL_STEP_MS = 60 * 60 * 1000;
+
+export function renewalExpiry(record: SessionRecord & { lifetime?: number }, now: Date): Date | undefined {
+  const renewed = expiration(now, record.lifetime ?? SESSION_LIFETIME_MS);
+  return renewed.getTime() - record.expiresAt.getTime() >= RENEWAL_STEP_MS ? renewed : undefined;
 }
 
 export interface SessioningDependencies {
@@ -21,6 +31,10 @@ export const SESSION_TOKEN_ATTEMPTS = 32;
 export const INVALID_SESSION_LIFETIME_DETAIL =
   "A session lifetime must be a positive number of milliseconds.";
 export const UNKNOWN_SESSION_DETAIL = "This session is not active.";
+
+export function sessionDigest(session: string): string {
+  return createHash("sha256").update(session).digest("base64url");
+}
 
 export function secureSessionToken(): string {
   return randomBytes(SESSION_TOKEN_BYTES).toString("base64url");
