@@ -103,7 +103,6 @@ Since the alpha we built everything the alpha left out and added three concepts.
 - **Unpublish and republish** (#23). Unpublishing removes someone from every feed (Reaction 3) but keeps their matches and chats. *Why:* people who find a team should be able to step away without losing their conversations.
 - **Map and place picker** (#21, #25). Searchable campus and neighborhood presets, plus an OpenStreetMap map. *Why:* typing coordinates was the most confusing part of the alpha form.
   - *Privacy:* the browser asks before using the current location; coordinates are rounded to three decimals; other people only ever see the place name; searches go to OpenStreetMap's Nominatim service only when the user submits a search.
-  - *Update (after the beta):* we removed the map. Locations now come only from the searchable presets, so the app no longer contacts OpenStreetMap or asks for the current location. Places saved through the map keep their name and coordinates until someone picks a preset.
 - **Longer sessions and a softer first publish** (#26). Sessions last 16 hours, so a long working session doesn't sign people out. The first time someone publishes (in this browser), the app takes them straight to Discover; later republishing doesn't.
 
 ## Fixes made for the beta (beta-finish branch)

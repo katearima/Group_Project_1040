@@ -79,10 +79,11 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   `src/state/images.ts` (profile photo: a 320 px square JPEG).
   Skills, interests, needed skills and preferred skills/interests are picked from the catalogue
   in `src/concepts/skills.ts` (`SkillPicker.vue`: type-to-filter by word prefix and alias,
-  grouped list, custom entries allowed). Locations are picked only from the searchable
-  Boston-area presets in `src/state/places.ts` (`PlacePicker.vue`). The OpenStreetMap map
-  picker was removed on 2026-12-02 (no Leaflet, no Nominatim, no geolocation); a location saved
-  through it keeps its name and coordinates until a preset replaces it. Hours are chosen as ranges (`HOURS`); a profile stores
+  grouped list, custom entries allowed). Locations are picked via `PlacePicker.vue`
+  (searchable Boston-area presets in `src/state/places.ts` with bounded-Voronoi circle
+  snapping) or `LocationMapModal.vue` (Leaflet + OpenStreetMap modal with preset dropdown,
+  submit-only search, explicit geolocation, 3-decimal custom rounding, dynamic area circles, and
+  read-only area labels). Hours are chosen as ranges (`HOURS`); a profile stores
   the range's middle value and a preference its lower bound, and `hoursRange` labels any stored
   number. `src/concepts/reasons.ts` builds the "Why you match" chips on profile cards from
   public fields only.
