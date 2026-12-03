@@ -4,7 +4,7 @@ Meet the founders and builders you'd want to start something with. Founders find
 
 6.1040 Software Design, Fall 2026. Team: Fidan Huseynova, Ketevan Peranidze, Silk Yu, Raleigh Berman.
 
-**Live app:** https://matchmaker.mit-sdg.dev/ · **Beta demo video:** _link added at submission_ · [Alpha walkthrough](https://drive.google.com/file/d/1eFvP2ZT7zpum7w1ZEejIvE3hk3y0zp-k/view?usp=sharing)
+**Live app:** https://matchmaker.mit-sdg.dev/ · **[Beta demo video](https://drive.google.com/file/d/11itISLY2OkPGN0i3q77AomKIMB17AIfo/view?usp=sharing)** · [Alpha walkthrough](https://drive.google.com/file/d/1eFvP2ZT7zpum7w1ZEejIvE3hk3y0zp-k/view?usp=sharing)
 
 ## What you can do
 
