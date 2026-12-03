@@ -1,5 +1,23 @@
 # MatchUP — Concept Design
 
+## At a glance
+
+MatchUP is ten independent concepts. None calls another; [reactions](#reactions) connect them.
+
+| Concept | In one line |
+| --- | --- |
+| [ProfileSetting](#1-profilesetting) | Who you are as a founder, builder or both, and whether others can see it |
+| [Recommending](#2-recommending) | What you're looking for, and a feed ranked by fit (skills first) |
+| [MutualMatching](#3-mutualmatching) | Show interest or pass; mutual interest is a match |
+| [Notifying](#4-notifying) | Tells you about interest, matches and messages |
+| [Chatting](#5-chatting) | Private conversations between matches |
+| [Portraying](#6-portraying) | A drawn figure for everyone, never in a skin tone |
+| [Picturing](#7-picturing) | Profile photo, gallery and pitch slides |
+| [Introducing](#8-introducing) | Pronouns, prompts, favorites and pitch details |
+| [Authenticating and Sessioning](#9-authenticating-and-sessioning) | Accounts and sign-in, from the course catalog |
+
+**The story in one breath:** publishing a profile creates recommendations (Reaction 1); showing interest notifies the other person (6); mutual interest is a match, which notifies both (8) and opens a chat (7); messages notify (9); unmatching closes the chat and keeps both out of each other's feeds (10).
+
 ## 1. ProfileSetting
 
 ### Purpose

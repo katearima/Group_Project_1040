@@ -1,54 +1,49 @@
 # Beta (F5) development plan update
 
-## Ethical & Humancentric Discussions
-
-In large part, the beta sprint was about humanizing our design. A large part of this discussion surrounded individual presentation, and each person's choice to present themself. We were quite certain at the get go to hide last names, as workplace discrimination and implicit bias are very real issues minority groups face.
-
-The primary way a human appears and is perceived online is their profile. As a human centric app, we put a significant chunk of our effort into profile work. We went through three iterations of avatar design, which has as many dimensions to it as fair representaiton itself. If we built an avatar customizer, do we need, say religious accessories?
-
-Our first idea, which was to use planet textures, was quickly overturned for it not feeling individual or human. Then we tried a version with emojis, which looked better but didn't quite feel right. Eventually we settled for an abstracted line art, with colors that don't resemble natural human skin tones to minimize skin-color based implicit biases.
-
-Overall in the UI, we went for a much cleaner look, with colorful cliparts to add to the humanness and vivacity.
-
-Lastly, the biggest directional change we made was to make the discover page actually function like a dating app so our website reads as casual and personalized, as we intended for it to. We came in with a pitch, and we are here to deliver.
-
 ## Progress since the alpha (F4)
 
-Everything we planned for the beta sprint is built. Beyond that plan, we added three concepts (Portraying, Picturing and Introducing) to make profiles worth reading. Work landed through pull requests #19 to #26, plus the beta-finish branch.
+Everything planned for the beta is built, plus three concepts (Portraying, Picturing and Introducing) that make profiles worth reading.
 
-| Area                 | What we built                                                                                                                                                              | Where         |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Viewing people       | Full profiles in Discover, Matches and Messages: pitch, slides, gallery, favorites, "why you match" reasons. Others see a short name ("Lena O.").                          | #19, #21, #22 |
-| Portraits and photos | Portraying (drawn figures in palette colors, never skin tones) and Picturing (profile photo, gallery, founders' pitch slides)                                              | #20, #21      |
-| Richer profiles      | Introducing (pronouns, languages, links, prompts, favorites, what I'm looking for, pitch details), BOTH role and becoming both, founders' needed skills                    | #19, #21, #22 |
-| Better matching      | A skills-first weighted score with half credit for related skills; a searchable catalogue of about 300 skills and 90 interests; hour ranges                                | #21           |
-| Discover decisions   | Pass (permanent), Skip (this visit), Save for later and its list, returning a saved person to the queue                                                                    | #24, #26      |
-| Profile control      | Unpublish and republish; matches still see an unpublished profile                                                                                                          | #23           |
-| Location             | Map picker (OpenStreetMap) next to searchable campus and neighborhood presets                                                                                              | #25           |
-| Robustness           | Server-side Show Interest guard, startup cleanup of old decisions in the feed, per-client rate limit behind the proxy, recoverable errors in Profile, Matches and Messages | beta-finish   |
+| Area | What we built | PRs |
+| --- | --- | --- |
+| Viewing people | Full profiles in Discover, Matches and Messages: pitch, slides, gallery, favorites, *why you match*. Others see a short name ("Lena O."). | #19, #21, #22 |
+| Portraits and photos | Drawn figures in palette colors, never skin tones; profile photo, gallery, founders' pitch slides | #20, #21 |
+| Richer profiles | Introductions (pronouns, languages, links, prompts, favorites, pitch details), the BOTH role, founders' needed skills | #19, #21, #22 |
+| Better matching | Skills-first score with half credit for related skills; a searchable catalogue of ~300 skills and ~90 interests; hour ranges | #21 |
+| Discover decisions | Pass (permanent), Skip (this visit), Save for later and its list | #24, #26 |
+| Profile control | Unpublish and republish; matches still see an unpublished profile | #23 |
+| Location | Campus and neighborhood presets plus an OpenStreetMap map | #25, #28, #30 |
+| Robustness | Server-side Show Interest guard, cleanup of old decisions, a per-client rate limit, recoverable errors | #27 |
+| Sessions | Saved across redeploys and renewed while in use, ending random logouts | #31 |
 
-The test suite grew from 166 tests in 11 files at the alpha to 347 tests in 20 files (see [`tests/README.md`](../../tests/README.md)).
+Tests grew from 166 in 11 files at the alpha to **347 in 20 files** ([details](../../tests/README.md)). The deployed app is populated with fictional students for testers to meet.
+
+## Designing for people
+
+Most of the beta was about making the app feel human, which mostly meant profiles: they are how a person appears and is judged.
+
+- **Last names stay hidden.** Workplace discrimination and implicit bias are real, especially for minority groups, so others see "Lena O.".
+- **Avatars took three tries.** Planet textures didn't feel like people. Emoji looked better but still felt off. We settled on abstract line-art headshots in colors no human skin has, so an avatar can't signal race. Building a full customizer would have raised hard questions (do we need religious accessories?), and the simpler figure sidesteps them.
+- **A cleaner, livelier look:** calmer layouts with colorful clip art for warmth.
+- **Discover works like a dating app.** One person at a time, casual and personal, as we pitched it from the start.
 
 ## How our plans changed
 
-- **Ten concepts, not five.** Testing the alpha among ourselves showed that a username and a percentage weren't enough to decide on. Rather than adding more fields to ProfileSetting, we split what people show into Portraying, Picturing and Introducing, so each stays small.
-- **Skills count most.** The concept design weighed five factors equally. A founder mainly needs someone who can build, so skills now count for 45% and include the skills a founder says they need.
-- **See Later became two actions.** _Save for later_ keeps someone in a list across visits. _Skip_ just moves them back in the queue for this visit, so people can look around without committing.
-- **Role change is one-way.** People can become BOTH but not switch back, so existing matches and conversations never lose their basis.
-- **Locations.** We replaced typed coordinates with presets and a map. Coordinates are rounded, and other people only see the place name.
+- **Ten concepts, not five.** A username and a percentage weren't enough to decide on, so we split what people show into three small concepts instead of growing ProfileSetting.
+- **Skills count most.** The concept design weighed five factors equally. Founders mainly need someone who can build, so skills now count for 45%.
+- **See Later became Save and Skip.** Save keeps someone across visits; Skip only defers them for this visit.
+- **Role change is one-way.** You can become BOTH but not switch back, so existing matches never lose their basis.
+- **Locations come from presets and a map**, not typed coordinates. Coordinates are rounded and others only see the place name.
 
 ## Remaining before the final demo (F7)
 
-1. **User testing (F6, due Dec 7).** We will run four to six sessions with founders and builders from at least two universities on the deployed, populated app, then record tasks, observations and a flaws table.
-2. **Fix what testing finds.** The highest-severity flaws come first.
-3. **Known limitations to address or explain:**
-   - A profile photo can still be read by username after its owner unpublishes; the gallery, slides and profile are already hidden.
-   - Skip lasts only for the current visit.
-   - Whether someone has published before is remembered per browser.
-   - The Matches and Messages tabs have no unread badges, and the chat list shows no last-message preview.
-   - The map itself can't be used from the keyboard; presets and search are the keyboard path.
-4. **Final report and demo:** design document, final video and presentation.
+1. **User testing (F6, due Dec 7):** four to six sessions with founders and builders from at least two universities on the deployed app, recording tasks, observations and a flaws table.
+2. **Fix what testing finds**, most severe first.
+3. **Known limitations** to fix or explain:
+   - An unpublished person's profile photo can still be fetched by username.
+   - Skip lasts one visit, and "has published before" is remembered per browser.
+   - No unread badges on Matches and Messages, and no last-message preview in the chat list.
+   - The map can't be used from the keyboard (presets and search can).
+4. **Final report, video and presentation.**
 
-## Tracking
-
-Task assignments and their status stay in our [product backlog sheet](https://docs.google.com/spreadsheets/d/1XkOPBRA-6CLnmeJ0T4gd80OykMGjANjbTzZeELhs754/edit?usp=sharing).
+Task assignments and status live in our [product backlog sheet](https://docs.google.com/spreadsheets/d/1XkOPBRA-6CLnmeJ0T4gd80OykMGjANjbTzZeELhs754/edit?usp=sharing).
