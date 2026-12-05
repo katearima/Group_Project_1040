@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!--
+  The three "Leftover" pitch slides for the founder user study (Study 2 in ../../tasks.md).
+  Each is rendered at 1600 x 900 by ../render.sh; opening slides.html shows all three, one under another.
+  Leftover is a fictional startup made up for the study.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leftover slides</title>
+<style>
+  :root {
+    --paper: #fbf7f0; --ink: #1f2420; --muted: #5d655f; --line: #e4ddd0;
+    --green: #2f7d4e; --green-soft: #e3efe6; --tomato: #d8573c;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; background: var(--paper); }
+  body { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); }
+  .slide { display: none; width: 1600px; height: 900px; padding: 96px 120px; position: relative; }
+  .slide.on { display: flex; }
+  /* Without render.sh, show every slide one under another. */
+  body.all { height: auto; overflow: visible; }
+  body.all .slide { display: flex; }
+  .brand { position: absolute; left: 120px; bottom: 56px; font-weight: 700; font-size: 26px; letter-spacing: -0.5px; color: var(--green); }
+  .brand span { color: var(--muted); font-weight: 400; }
+  .num { position: absolute; right: 120px; bottom: 56px; font-size: 22px; color: var(--muted); }
+  .kicker { font-size: 26px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--green); margin-bottom: 28px; }
+  h1 { font-size: 76px; line-height: 1.05; letter-spacing: -2px; font-weight: 700; }
+  p.lede { font-size: 32px; line-height: 1.4; color: var(--muted); margin-top: 32px; max-width: 760px; }
+
+  /* Slide 1: the problem */
+  #s1 { gap: 80px; align-items: center; }
+  #s1 .text { flex: 1.1; }
+  #s1 .pair { flex: 1; display: grid; gap: 28px; }
+  .card { background: #fff; border: 2px solid var(--line); border-radius: 24px; padding: 32px 36px; display: flex; gap: 28px; align-items: center; }
+  .card .icon { width: 88px; height: 88px; border-radius: 20px; flex: none; display: grid; place-items: center; }
+  .card h2 { font-size: 34px; letter-spacing: -0.5px; }
+  .card p { font-size: 24px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+
+  /* Slide 2: the prototype */
+  #s2 { gap: 96px; align-items: center; }
+  #s2 .text { flex: 1; }
+  ol.steps { margin-top: 44px; padding: 0; list-style: none; display: grid; gap: 24px; counter-reset: step; }
+  ol.steps li { font-size: 30px; display: flex; gap: 20px; align-items: baseline; counter-increment: step; }
+  ol.steps li::before { content: counter(step); flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--green); color: #fff; font-size: 24px; font-weight: 700; display: grid; place-items: center; transform: translateY(6px); }
+  .phone { width: 350px; height: 680px; margin-bottom: 30px; border-radius: 56px; background: var(--ink); padding: 16px; flex: none; box-shadow: 0 30px 60px rgba(31,36,32,.18); }
+  .screen { width: 100%; height: 100%; border-radius: 42px; background: #fff; overflow: hidden; padding: 22px 20px; font-size: 17px; }
+  .screen .top { display: flex; justify-content: space-between; align-items: center; margin: 14px 4px 18px; }
+  .screen .top b { font-size: 28px; letter-spacing: -0.5px; color: var(--green); }
+  .screen .top small { color: var(--muted); font-size: 15px; }
+  .alert { background: var(--green); color: #fff; border-radius: 18px; padding: 16px 18px; margin-bottom: 18px; line-height: 1.35; }
+  .alert b { display: block; font-size: 18px; }
+  .item { border: 1.5px solid var(--line); border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; }
+  .item .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .item b { font-size: 19px; }
+  .item .left { color: var(--green); font-weight: 600; font-size: 15px; }
+  .item p { color: var(--muted); margin-top: 4px; font-size: 15px; }
+  .item .btn { margin-top: 12px; background: var(--ink); color: #fff; text-align: center; border-radius: 999px; padding: 10px; font-weight: 600; font-size: 16px; }
+  .item.gone { opacity: .45; }
+  .item.gone .btn { background: var(--line); color: var(--muted); }
+
+  /* Slide 3: traction */
+  #s3 { flex-direction: column; padding-top: 80px; }
+  #s3 .head { display: flex; justify-content: space-between; align-items: flex-end; }
+  #s3 .head p.lede { margin-top: 18px; }
+  .stats { display: flex; gap: 20px; }
+  .stat { background: #fff; border: 2px solid var(--line); border-radius: 20px; padding: 20px 26px; min-width: 210px; }
+  .stat b { display: block; font-size: 44px; letter-spacing: -1px; }
+  .stat span { font-size: 20px; color: var(--muted); }
+  .chart { margin-top: 40px; flex: none; }
+  .chart text { font-family: inherit; }
+</style>
+</head>
+<body class="all">
+
+<section class="slide" id="s1">
+  <div class="text">
+    <div class="kicker">The problem</div>
+    <h1>Good food goes in the trash while students skip dinner.</h1>
+    <p class="lede">Dining halls cook for a crowd they can't predict. What's left at closing is thrown out, a few floors away from students trying to save money.</p>
+  </div>
+  <div class="pair">
+    <div class="card">
+      <div class="icon" style="background:#fbe3dc">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#d8573c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
+      </div>
+      <div><h2>9 full trays</h2><p>thrown out at one dining hall on the night we counted</p></div>
+    </div>
+    <div class="card">
+      <div class="icon" style="background:var(--green-soft)">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2f7d4e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>
+      </div>
+      <div><h2>1 in 3 friends</h2><p>we asked had skipped a meal that week to save money</p></div>
+    </div>
+    <div class="card">
+      <div class="icon" style="background:#f3ecdf">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#5d655f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </div>
+      <div><h2>No way to know</h2><p>what's left, or when, unless you happen to walk past</p></div>
+    </div>
+  </div>
+  <div class="brand">Leftover <span>· free food before it's thrown out</span></div>
+  <div class="num">1 / 3</div>
+</section>
+
+<section class="slide" id="s2">
+  <div class="text">
+    <div class="kicker">The prototype</div>
+    <h1>Thirty minutes before closing, your phone buzzes.</h1>
+    <ol class="steps">
+      <li>Staff post what's left, in two taps.</li>
+      <li>Students nearby get a notification.</li>
+      <li>Reserve a portion, pick it up before close.</li>
+    </ol>
+    <p class="lede" style="font-size:26px">Clickable prototype, tested with 8 students. Next: a real app.</p>
+  </div>
+  <div class="phone"><div class="screen">
+    <div class="top"><b>Leftover</b><small>Tonight · 7:32 pm</small></div>
+    <div class="alert"><b>New near you</b>East Hall posted 3 dishes. Pick up by 8:00.</div>
+    <div class="item">
+      <div class="row"><b>Veggie curry + rice</b><span class="left">12 left</span></div>
+      <p>East Hall · 4 min walk</p>
+      <div class="btn">Reserve a portion</div>
+    </div>
+    <div class="item">
+      <div class="row"><b>Pasta primavera</b><span class="left">7 left</span></div>
+      <p>East Hall · 4 min walk</p>
+      <div class="btn">Reserve a portion</div>
+    </div>
+    <div class="item gone">
+      <div class="row"><b>Roast chicken</b><span class="left">All gone</span></div>
+      <p>North Commons · 9 min walk</p>
+      <div class="btn">Taken</div>
+    </div>
+  </div></div>
+  <div class="brand">Leftover <span>· free food before it's thrown out</span></div>
+  <div class="num">2 / 3</div>
+</section>
+
+<section class="slide" id="s3">
+  <div class="head">
+    <div>
+      <div class="kicker">Traction</div>
+      <h1>One flyer, 140 sign-ups in two weeks.</h1>
+      <p class="lede">Waitlist sign-ups, total so far, from a single flyer by the dining hall doors.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>1</b><span>dining hall agreed to a pilot</span></div>
+      <div class="stat"><b>8</b><span>students tested the prototype</span></div>
+    </div>
+  </div>
+  <!-- Waitlist total by day (fictional): 18 31 44 52 61 68 79 88 96 104 113 121 132 140 -->
+  <svg class="chart" width="1360" height="320" viewBox="0 0 1360 320" role="img" aria-label="Waitlist sign-ups grew from 18 on day 1 to 140 on day 14.">
+    <line x1="64" x2="1336" y1="274" y2="274" stroke="#c9c1b2" stroke-width="2"/>
+    <text x="50" y="281" text-anchor="end" font-size="20" fill="#5d655f">0</text>
+    <line x1="64" x2="1336" y1="192.7" y2="192.7" stroke="#e4ddd0" stroke-width="1"/>
+    <text x="50" y="199.7" text-anchor="end" font-size="20" fill="#5d655f">50</text>
+    <line x1="64" x2="1336" y1="111.3" y2="111.3" stroke="#e4ddd0" stroke-width="1"/>
+    <text x="50" y="118.3" text-anchor="end" font-size="20" fill="#5d655f">100</text>
+    <line x1="64" x2="1336" y1="30" y2="30" stroke="#e4ddd0" stroke-width="1"/>
+    <text x="50" y="37" text-anchor="end" font-size="20" fill="#5d655f">150</text>
+    <text x="64" y="310" text-anchor="start" font-size="20" fill="#5d655f">Day 1</text>
+    <text x="651.1" y="310" text-anchor="middle" font-size="20" fill="#5d655f">Day 7</text>
+    <text x="1336" y="310" text-anchor="end" font-size="20" fill="#5d655f">Day 14</text>
+    <polygon points="64,274 64,244.7 161.8,223.6 259.7,202.4 357.5,189.4 455.4,174.8 553.2,163.4 651.1,145.5 748.9,130.9 846.8,117.8 944.6,104.8 1042.5,90.2 1140.3,77.2 1238.2,59.3 1336,46.3 1336,274" fill="#2f7d4e" opacity="0.1"/>
+    <polyline points="64,244.7 161.8,223.6 259.7,202.4 357.5,189.4 455.4,174.8 553.2,163.4 651.1,145.5 748.9,130.9 846.8,117.8 944.6,104.8 1042.5,90.2 1140.3,77.2 1238.2,59.3 1336,46.3" fill="none" stroke="#2f7d4e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="1336" cy="46.3" r="9" fill="#2f7d4e" stroke="#fbf7f0" stroke-width="3"/>
+    <text x="1318" y="42.3" text-anchor="end" font-size="26" font-weight="700" fill="#1f2420">140</text>
+  </svg>
+  <div class="brand">Leftover <span>· free food before it's thrown out</span></div>
+  <div class="num">3 / 3</div>
+</section>
+
+</body>
+</html>
