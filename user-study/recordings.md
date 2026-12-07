@@ -2,7 +2,7 @@
 
 ## P1
 
-**Study 1 · Builder** · [Recording](https://mit.zoom.us/rec/share/hMYZXVqJ19FO_uZTZaPJioJizIDzJx4IKsS17lqaxiREwiWVKxRp9qIv6fEemmsT.HcrSwVIasNXNu-W3?startTime=1796624494000)
+**Study 1 · Builder** · [Recording](https://mit.zoom.us/rec/share/WDpjHWXRbV5ZSEaPEbahxv3sX7j5KB_qSLBIjk6I2ll8XN2NrxbUBCppA5IHImww.oLqDAn1Xaey9eX7e)
 
 ### Summary
 
