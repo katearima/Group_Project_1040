@@ -23,6 +23,7 @@
 | [Concept design](documentation/concept-design.md) | The ten concepts and the reactions that connect them |
 | [Design notes](documentation/design-notes.md) | Visual study, key decisions, and what changed at the alpha and beta |
 | [Beta development plan](documentation/development-plan/beta-update.md) | Progress since the alpha, how plans changed, what's left |
+| [User study](user-study/tasks.md) | Two sessions with students: the task list, and the [summary of issues](user-study/summary-of-issues.md) we found |
 | [Tests](tests/README.md) | What the tests cover, plus the [latest run](tests/output.txt) |
 | [Documentation index](documentation/README.md) | Problem framing, earlier plans, and every concept and composition contract |
 
