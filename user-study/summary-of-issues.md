@@ -20,7 +20,7 @@ Each issue is classified by **level** (physical, linguistic, or conceptual) and 
 
 Right now, a user's profile is focused quite heavily on their technical skills, technical experience, and technical interests. While this is the necessary information builders and founders need to evaluate matching, the emphasis on technical qualifications establishes a tone that is too formal for what we envisioned and risks the potential of unhealthy comparison.
 
-To make the app even more human-centric, and to let our users know they don't need to be "qualified" to explore the social connections we intend to foster, we discussed adding more personalized, casual fields to a user's profile, such as their favorite movie, favorite restaurant, or favorite pastime activity.
+To make the app even more human-centric, and to let our users know they don't need to be "qualified" to explore the social connections we intend to foster, we discussed expanding upon the personalized, casual aspects of a user's profile. This could be more avatar work, or options to visually decorate how your profile appears to others.
 
 ### Hour range
 
