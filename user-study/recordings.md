@@ -38,3 +38,16 @@ The participant also initially looked under Basics when trying to become a build
 One of the most positive things we learned was that the participant felt that MatchUP was more personal than traditional job platforms. They particularly liked seeing people's interests and profile pictures, as it helped them understand who they might be working with beyond their technical abilities.
 
 The participant also said they would use MatchUP over Slack or group chats to find teammates. Unfortunately, we were not able to fully test slide uploading, live messaging, and unmatching during this session.
+
+---
+
+## P3
+
+**Study 3** [Recording part 1](https://www.dropbox.com/scl/fi/t1t61tk9g636jkvtsuzbw/video1109540595.mp4?rlkey=svhl1r01zg1grwmkbrf8mfdgf&st=ismhroin&dl=0)
+
+**Notes:**
+- On signup, the user intuitively put their email in the username field. They were momentarily confused by the error message, assuming their password was not complex enough.
+- On profile creation, the user put a location under the 'university' field.
+- User feedback: under "what you're looking for", it would be nice if "any" was available as an option. I personally think this could stand to be extended to allowing multi-select as well. Aside: user signed up as "both", and it was unclear to me whether "what you're looking for" referred to what prospective founders ask for or what prospective builders offer
+- When choosing favorites under "about me", user did not click on the dropdowns to change the category of favorite thing. The 3 defaults (song, artist, movie) were used, and song was left blank, without checking to see the other options.
+- Aside: I was confused why "matching preferences" were separate from the initial profile creation. Also, I was confused by how exactly it interacts with users who have the "both" user type.
