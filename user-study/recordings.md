@@ -1,8 +1,10 @@
-# User study recordings
+# User study recordings and reports
 
-## P1
+We ran three sessions, each with a different participant who is not taking 6.1040. The first two ran in person on our laptop, so no mutual match could happen and messaging and unmatching went untested. We ran a third session remotely, on the participant's own laptop, with a teammate playing the match on a second account, to test them. The task list is in [tasks.md](tasks.md).
 
-**Study 1 · Builder** · [Recording](https://mit.zoom.us/rec/share/WDpjHWXRbV5ZSEaPEbahxv3sX7j5KB_qSLBIjk6I2ll8XN2NrxbUBCppA5IHImww.oLqDAn1Xaey9eX7e)
+## Study 1 · Builder
+
+[Recording](https://mit.zoom.us/rec/share/WDpjHWXRbV5ZSEaPEbahxv3sX7j5KB_qSLBIjk6I2ll8XN2NrxbUBCppA5IHImww.oLqDAn1Xaey9eX7e)
 
 ### Report
 
@@ -25,12 +27,19 @@ Overall, the study showed that the core matching concept works well, but some in
 
 Although the participant couldn't complete these tasks in the app, we still discussed each one with her.
 
+### Help given
+
+- **Task 2:** the facilitator told her she needed to publish before using Discover, so finding Publish was not tested independently.
+- **Task 4:** while she hesitated between choices, the facilitator said "pass", so choosing Pass over Skip was assisted.
+- **Task 6:** the Zoom bar covered *Saved for later*; after she looked under Matches, the facilitator pointed it out.
+- **Task 10 (optional):** answered by pointing to Unpublish profile on the overview, without help.
+
 ---
 
-## P2
+## Study 2 · Founder
 
-**Study 2 · Founder** · [Recording_part1](https://mit.zoom.us/rec/share/hMYZXVqJ19FO_uZTZaPJioJizIDzJx4IKsS17lqaxiREwiWVKxRp9qIv6fEemmsT.HcrSwVIasNXNu-W3?startTime=1796624494000)
-[Recording_part2](https://mit.zoom.us/rec/share/hMYZXVqJ19FO_uZTZaPJioJizIDzJx4IKsS17lqaxiREwiWVKxRp9qIv6fEemmsT.HcrSwVIasNXNu-W3?startTime=1796625024000)
+[Recording, part 1](https://mit.zoom.us/rec/share/hMYZXVqJ19FO_uZTZaPJioJizIDzJx4IKsS17lqaxiREwiWVKxRp9qIv6fEemmsT.HcrSwVIasNXNu-W3?startTime=1796624494000)
+· [part 2](https://mit.zoom.us/rec/share/hMYZXVqJ19FO_uZTZaPJioJizIDzJx4IKsS17lqaxiREwiWVKxRp9qIv6fEemmsT.HcrSwVIasNXNu-W3?startTime=1796625024000)
 (The video was cut off in the middle, so it is in two parts.)
 
 ### Report
@@ -55,13 +64,25 @@ The participant also said they would use MatchUP over Slack or group chats to fi
 
 Although the participant couldn't complete these tasks in the app, we still discussed each one with them.
 
+### Help given
+
+- **Task 2:** the facilitator pointed to the Startup pitch page and its problem, solution and traction fields, and asked them to skip slides.
+- **Task 5:** the participant first showed interest in someone; the facilitator restated the task before they used Pass.
+- **Task 6:** found *Saved for later* without help.
+- **Task 9:** looked under Basics, then found Role once the Zoom bar was moved.
+- **Task 10 (optional):** found Unpublish profile on the overview without help.
+
 ---
 
-## P3
+## Study 3 · Both
 
-**Study 3 · Both** · [Recording](https://www.dropbox.com/scl/fi/7tbetu4d9sm9m5cmjsnq3/output.mp4?rlkey=sqia98nvogr1kdlhs0l3f2z5l&st=ks8hpqge&dl=0)
+[Recording](https://www.dropbox.com/scl/fi/7tbetu4d9sm9m5cmjsnq3/output.mp4?rlkey=sqia98nvogr1kdlhs0l3f2z5l&st=ks8hpqge&dl=0)
 
-### Summary
+### Messaging and unmatching
+
+This was the reason for the third session. The participant showed interest in a teammate's test account (*demo B.*), which showed interest back. The match notice appeared live, the chat opened, and the two exchanged messages, with the new-message pop-up arriving while the participant was on another page. The participant then unmatched from Matches, which emptied the list (about 45:30–47:15 in the recording).
+
+### Report
 
 **Notes:**
 - On signup, the user intuitively put their email in the username field. They were momentarily confused by the error message, assuming their password was not complex enough.

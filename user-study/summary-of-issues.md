@@ -135,7 +135,7 @@ The "Both" account type has far too many options on signing up, many of which fe
 
 **Level:** Conceptual · **Severity:** Moderate
 
-It's quite unclear that "save for later" does not persist between sessions. It would be nice if it was more stateful and tied to one's account. In addition, it would be nice if it had more features for keeping track of potential matches, like a notes field and an ability to reorder saved profiles.
+Saved for later is tied to the account and lasts across visits, but Skip lasts only for the current visit, and nothing on screen says which choice lasts and which doesn't. That makes it unclear what will still be there next time. We would say so on each choice (for example "Skip for now" and "Save, kept until you decide"). The third participant also asked for more ways to keep track of saved people; see [Notes on saved profiles](#notes-on-saved-profiles).
 
 ### No confirmation before becoming a founder
 
@@ -226,7 +226,6 @@ To fix this, we would add a private note to each saved profile and let people re
 
 ## What we could not test
 
-- **Messaging and unmatching:** no mutual match happened in the first two sessions. Neither participant had their own laptop, so both sessions ran on ours, and it was hard for us to control the matching from the other side at the same time. Unmatching needs a match first.
-- **Uploading pitch slides:** the second participant didn't have the slide files during the session.
-- We still discussed each of these tasks with the participants, even though they couldn't complete them in the app.
+- **Messaging and unmatching in the first two sessions:** no mutual match happened. Neither participant had their own laptop, so both sessions ran on ours, and it was hard for us to control the matching from the other side at the same time. Unmatching needs a match first. We still discussed both tasks with each participant. **We ran the third session to cover this gap:** that participant used their own laptop over Zoom while a teammate played the match on a second account, and they matched, exchanged live messages, and unmatched (about 45:30–47:15 in the [recording](recordings.md#study-3--both)).
+- **Uploading pitch slides:** the slide files weren't on the laptop used in the second session, so the facilitator asked the participant to skip slides and keep the pitch short.
 - **The Zoom overlay** partly covered parts of the interface in the first two sessions, so some of the navigation trouble may come from the study setup rather than the app.

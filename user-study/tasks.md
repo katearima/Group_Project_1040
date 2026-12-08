@@ -188,6 +188,12 @@ Study 1's debrief, replacing questions 6 and 7 with:
 
 ---
 
+## Study 3: Both (follow-up)
+
+The first two sessions ran on our laptop, so no mutual match happened and Tasks 7 and 8 went untested. Study 3 ran over Zoom on the participant's own laptop, with the partner on a second account playing the match. It used Study 1's task list and cards; the participant chose *Both* at sign-up, so they also filled in a pitch, and Task 9 did not apply (they already had both roles).
+
+---
+
 ## Notes
 
 **Own details, not a scripted persona.** The key questions (are the fields relevant, is it too long, does it feel human, would you work with this person) only have real answers when participants describe themselves. The exception is the founder pitch: most students don't have a startup ready, and slides need image files, so Study 2 provides the startup as rough notes. Turning those notes into the pitch fields is part of what we observe.
