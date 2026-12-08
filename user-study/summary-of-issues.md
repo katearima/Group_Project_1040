@@ -12,7 +12,6 @@ Each issue is classified by **level** (physical, linguistic, or conceptual) and 
 | [Content moderation and reporting](#content-moderation-and-reporting) | Team         | Conceptual  | Moderate        |
 | [Matching algorithm refinement](#matching-algorithm-refinement)       | Team & Users | Conceptual  | Minor           |
 | [Unclear Button Text](#unclear-button-text)                           | Users        | Linguistic  | Minor           |
-| [Navigation](#navigation)                                             | Users        | Conceptual  | Moderate        |
 | [No settings page](#no-settings-page)                                 | Users        | Conceptual  | Moderate        |
 | [Typography](#typography)                                             | Users        | Linguistic  | Moderate        |
 | [Signup overload](#signup-overload)                                   | Team & Users | Physical    | Moderate        |
@@ -108,19 +107,6 @@ We would fix this in three ways:
 - **Show when the queue loops.** Tell people when they reach the end of the queue and are seeing skipped profiles again.
 
 Furthermore, another user noted that when the publish button is disabled after clicking, the symbol on hovering gives the impression that something has gone wrong, rather than that the action is still in progress. Replacing the "do not enter" symbol with a "loading" symbol would likely help.
-
-### Navigation
-
-**Level:** Conceptual · **Severity:** Moderate
-
-The second participant had difficulty finding the interface to complete a task twice. The first time, when asked to become a builder, they looked under the Basics section and not the Roles section. Secondly, while writing their startup pitch, they were not sure where to put more information about the startup and needed some guidance to find the remaining pitch sections. They said the existing fields were enough to communicate their idea, so the problem was finding the sections, not missing fields. In both cases the section names were not intuitive enough. The Zoom overlay also contributed to the confusion over the Role section.
-
-The third participant also found the Role tab very unintuitive.
-
-We would fix this in two ways:
-
-- **Fewer places to look.** Merge the Role section into Basics, so a person's role sits with the rest of their core details.
-- **Show the whole pitch at once.** Put every part of the pitch on one page, or list the parts of a complete pitch as a checklist, so founders can see what is left to fill in.
 
 ### No settings page
 
