@@ -4,7 +4,7 @@
 
 **Study 1 · Builder** · [Recording](https://mit.zoom.us/rec/share/WDpjHWXRbV5ZSEaPEbahxv3sX7j5KB_qSLBIjk6I2ll8XN2NrxbUBCppA5IHImww.oLqDAn1Xaey9eX7e)
 
-### Summary
+### Report
 
 The participant found MatchUP intuitive and was able to complete most of the tasks without much difficulty. She specifically mentioned that creating an account was one of the easiest parts of the experience. She also liked the matching approach, explaining that it made the experience feel more human because she was connecting with a person rather than applying for a job.
 
@@ -18,14 +18,22 @@ When asked whether she would use MatchUP in real life, she responded positively,
 
 Overall, the study showed that the core matching concept works well, but some interface elements need clearer wording and feedback. Messaging and unmatching could not be fully evaluated because no mutual match occurred during the session.
 
+### Tasks not completed
+
+- **Task 7 · Reach out:** no mutual match happened, so the participant never reached the chat. The participant didn't have their own laptop, so the session ran on ours, and it was hard for us to control the matching from the other side (showing interest back as the founder) at the same time.
+- **Task 8 · Not working out:** unmatching needs a match first, so it couldn't be tested.
+
+Although the participant couldn't complete these tasks in the app, we still discussed each one with her.
+
 ---
 
 ## P2
 
 **Study 2 · Founder** · [Recording_part1](https://mit.zoom.us/rec/share/hMYZXVqJ19FO_uZTZaPJioJizIDzJx4IKsS17lqaxiREwiWVKxRp9qIv6fEemmsT.HcrSwVIasNXNu-W3?startTime=1796624494000)
 [Recording_part2](https://mit.zoom.us/rec/share/hMYZXVqJ19FO_uZTZaPJioJizIDzJx4IKsS17lqaxiREwiWVKxRp9qIv6fEemmsT.HcrSwVIasNXNu-W3?startTime=1796625024000)
+(The video was cut off in the middle, so it is in two parts.)
 
-### Summary
+### Report
 
 Overall, the participant found MatchUP intuitive and liked the design of the app. They found it easy to fill out their personal information and browse potential teammates.
 
@@ -38,3 +46,11 @@ The participant also initially looked under Basics when trying to become a build
 One of the most positive things we learned was that the participant felt that MatchUP was more personal than traditional job platforms. They particularly liked seeing people's interests and profile pictures, as it helped them understand who they might be working with beyond their technical abilities.
 
 The participant also said they would use MatchUP over Slack or group chats to find teammates. Unfortunately, we were not able to fully test slide uploading, live messaging, and unmatching during this session.
+
+### Tasks not completed
+
+- **Task 2 · Pitch your startup:** the participant filled in the pitch but couldn't upload slides, because the slide files weren't available to them during the session.
+- **Task 7 · Reach out:** as with the first participant, they didn't have their own laptop, so the session ran on ours, and it was hard for us to control the matching from the other side (showing interest back as the builder) at the same time. No mutual match happened, so live messaging wasn't tested.
+- **Task 8 · Not working out:** unmatching needs a match first, so it couldn't be tested.
+
+Although the participant couldn't complete these tasks in the app, we still discussed each one with them.

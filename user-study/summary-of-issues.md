@@ -15,6 +15,10 @@ Each issue is classified by **level** (physical, linguistic, or conceptual) and 
 | [Navigation](#navigation)                                             | Users        | Conceptual  | Moderate        |
 | [No settings page](#no-settings-page)                                 | Users        | Conceptual  | Moderate        |
 | [Typography](#typography)                                             | Users        | Linguistic  | Moderate        |
+| [No confirmation before becoming a founder](#no-confirmation-before-becoming-a-founder) | Users | Conceptual | Moderate |
+| [Needs enough people using it](#needs-enough-people-using-it)         | Users        | Conceptual  | Moderate        |
+
+The end of this page also lists [what worked](#what-worked) in the sessions and [what we could not test](#what-we-could-not-test).
 
 ## Issues we identified ourselves
 
@@ -74,13 +78,15 @@ There is always room to improve on the matching accuracy, but we won't be able t
 
 ### Human-centric design
 
-Corroborates the same issue we identified. The first participant suggested more detailed profile descriptions to make interactions feel more personal.
+Corroborates the same issue we identified. The first participant suggested more detailed profile descriptions to make interactions feel more personal. The second participant showed the direction is worth it: they liked seeing people's interests and profile pictures, because it helped them understand who they might work with beyond technical ability.
 
 ### Unclear Button Text
 
 **Level:** Linguistic · **Severity:** Minor
 
-The first participant did not immediately understand the difference between Skip and Save on Discover. Also, when asked to return to a profile she had saved, she first looked under Matches.
+The first participant did not immediately understand the difference between Skip and Save on Discover, although she read Pass correctly as rejecting someone. Also, when asked to return to a profile she had saved, she first looked under Matches: she knew what she wanted to do but not where to do it (a gulf of execution). The Zoom overlay partly covered the Saved for later button, which may have added to this.
+
+The second participant, by contrast, understood Pass, Skip, Save and Show Interest without any explanation, so the labels work for some people but not everyone.
 
 We would fix this in two ways:
 
@@ -91,7 +97,7 @@ We would fix this in two ways:
 
 **Level:** Conceptual · **Severity:** Moderate
 
-The second participant had difficulty finding the interface to complete a task twice. The first time, when asked to become a builder, they looked under the Basics section and not the Roles section. Secondly, while writing their startup pitch, they were not sure where to put more information about the startup and needed some guidance to find the remaining pitch sections. They said the existing fields were enough to communicate their idea, so the problem was finding the sections, not missing fields. In both cases the section names were not intuitive enough.
+The second participant had difficulty finding the interface to complete a task twice. The first time, when asked to become a builder, they looked under the Basics section and not the Roles section. Secondly, while writing their startup pitch, they were not sure where to put more information about the startup and needed some guidance to find the remaining pitch sections. They said the existing fields were enough to communicate their idea, so the problem was finding the sections, not missing fields. In both cases the section names were not intuitive enough. The Zoom overlay also contributed to the confusion over the Role section.
 
 We would fix this in two ways:
 
@@ -102,7 +108,7 @@ We would fix this in two ways:
 
 **Level:** Conceptual · **Severity:** Moderate
 
-During the debrief, the first participant said she expected to find profile visibility (publishing and unpublishing) under privacy settings. This points to a larger gap: MatchUP has no settings page. Controls that are about the account rather than the profile, such as who can see you, sit among the profile sections, where people do not think to look for them.
+Publishing and unpublishing a profile confused the first participant. During the debrief, she said she expected to find profile visibility under privacy settings, which suggests the words "publish" and "unpublish" do not match how people think about who can see them. This also points to a larger gap: MatchUP has no settings page. Controls that are about the account rather than the profile, such as who can see you, sit among the profile sections, where people do not think to look for them.
 
 To fix this, we would add a separate Settings tab and move every control that is not about the profile itself there, starting with profile visibility.
 
@@ -111,3 +117,31 @@ To fix this, we would add a separate Settings tab and move every control that is
 **Level:** Linguistic · **Severity:** Moderate
 
 In a brief, informal conversation, one user commented that the panel headings might be too small and don't guide the eye well. There are a lot of things to look at on each page, and not enough of them are emphasized to show what matters most.
+
+### No confirmation before becoming a founder
+
+**Level:** Conceptual · **Severity:** Moderate
+
+The first participant found adding the founder role almost too easy. Becoming both a builder and a founder cannot be undone, so she expected the app to ask her to confirm before committing to the change.
+
+To fix this, we would add a confirmation step that says the change is permanent before it is saved.
+
+### Needs enough people using it
+
+**Level:** Conceptual · **Severity:** Moderate
+
+The first participant said she would use MatchUP in real life, but only if enough people were using it. Matching is only as good as the pool of people to match with, so the app's value depends on reaching enough students when it launches.
+
+## What worked
+
+- **Signing up was easy.** The first participant named creating an account as one of the easiest parts, and the second found it easy to fill in their personal information and browse teammates.
+- **It felt human.** Both participants said MatchUP felt more personal than applying for a job or using a job platform, because they were connecting with a person.
+- **Matching on more than skills.** The second participant weighed personal interests as well as technical skills, and saved someone without JavaScript experience who was interested in backend development and sustainability. This is the behavior we designed for.
+- **People would use it.** The first participant would use MatchUP if enough people did, and the second would use it over Slack or group chats to find teammates.
+
+## What we could not test
+
+- **Messaging and unmatching:** no mutual match happened in either session. Neither participant had their own laptop, so both sessions ran on ours, and it was hard for us to control the matching from the other side at the same time. Unmatching needs a match first.
+- **Uploading pitch slides:** the second participant didn't have the slide files during the session.
+- We still discussed each of these tasks with the participants, even though they couldn't complete them in the app.
+- **The Zoom overlay** partly covered parts of the interface in both sessions, so some of the navigation trouble may come from the study setup rather than the app.
