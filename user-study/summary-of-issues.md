@@ -16,7 +16,6 @@ Each issue is classified by **level** (physical, linguistic, or conceptual) and 
 | [Typography](#typography)                                             | Users        | Linguistic  | Moderate        |
 | [Signup overload](#signup-overload)                                   | Team & Users | Physical    | Moderate        |
 | [Save-for-later persistence](#save-for-later-persistence)             | Team & Users | Conceptual  | Moderate        |
-| [Undo](#undo)                                                         | Team & Users | Conceptual  | Minor           |
 | [No confirmation before becoming a founder](#no-confirmation-before-becoming-a-founder) | Users | Conceptual | Moderate |
 | [Needs enough people using it](#needs-enough-people-using-it)         | Users        | Conceptual  | Moderate        |
 | [The Both role at sign-up](#the-both-role-at-sign-up)                 | Users & Team | Conceptual  | Major           |
@@ -137,12 +136,6 @@ The "Both" account type has far too many options on signing up, many of which fe
 **Level:** Conceptual · **Severity:** Moderate
 
 It's quite unclear that "save for later" does not persist between sessions. It would be nice if it was more stateful and tied to one's account. In addition, it would be nice if it had more features for keeping track of potential matches, like a notes field and an ability to reorder saved profiles.
-
-### Undo
-
-**Level:** Conceptual · **Severity:** Minor
-
-It would be nice if there was a button to quickly undo skips, passes, saves, and matches. Misclicks are easy and common.
 
 ### No confirmation before becoming a founder
 
