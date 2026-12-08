@@ -25,6 +25,8 @@ Right now, a user's profile is focused quite heavily on their technical skills, 
 
 To make the app even more human-centric, and to let our users know they don't need to be "qualified" to explore the social connections we intend to foster, we discussed expanding upon the personalized, casual aspects of a user's profile. This could be more avatar work, or options to visually decorate how your profile appears to others.
 
+The interface itself adds to this. It is a lot less colorful than our [visual study](../documentation/design-notes.md), which risks it feeling like it lacks personality. We would like to experiment with more variety in accent and icon colors, so that MatchUP feels more like the dating app we advertised it as.
+
 ### Hour range
 
 **Level:** Conceptual · **Severity:** Moderate
@@ -102,3 +104,9 @@ We would fix this in two ways:
 During the debrief, the first participant said she expected to find profile visibility (publishing and unpublishing) under privacy settings. This points to a larger gap: MatchUP has no settings page. Controls that are about the account rather than the profile, such as who can see you, sit among the profile sections, where people do not think to look for them.
 
 To fix this, we would add a separate Settings tab and move every control that is not about the profile itself there, starting with profile visibility.
+
+### Typography
+
+**Level:** Linguistic · **Severity:** Moderate
+
+In a brief, informal conversation, one user commented that the panel headings might be too small and don't guide the eye well. There are a lot of things to look at on each page, and not enough of them are emphasized to show what matters most.
