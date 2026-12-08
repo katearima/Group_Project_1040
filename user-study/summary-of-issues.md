@@ -29,6 +29,8 @@ Right now, a user's profile is focused quite heavily on their technical skills, 
 
 To make the app even more human-centric, and to let our users know they don't need to be "qualified" to explore the social connections we intend to foster, we discussed expanding upon the personalized, casual aspects of a user's profile. This could be more avatar work, or options to visually decorate how your profile appears to others.
 
+The interface itself adds to this. It is a lot less colorful than our [visual study](../documentation/design-notes.md), which risks it feeling like it lacks personality. We would like to experiment with more variety in accent and icon colors, so that MatchUP feels more like the dating app we advertised it as.
+
 ### Hour range
 
 **Level:** Conceptual · **Severity:** Moderate
