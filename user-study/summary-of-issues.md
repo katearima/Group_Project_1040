@@ -2,18 +2,19 @@
 
 Each issue is classified by **level** (physical, linguistic, or conceptual) and **severity** (minor, moderate, major, or critical).
 
-| Issue                                                                 | Source | Level       | Severity        |
-| --------------------------------------------------------------------- | ------ | ----------- | --------------- |
-| [Human-centric design](#human-centric-design)                         | Team   | Conceptual  | Moderate        |
-| [Hour range](#hour-range)                                             | Team   | Conceptual  | Moderate        |
-| [Too computer science centric](#too-computer-science-centric)         | Team   | Conceptual  | Minor (for now) |
-| [Bug: scrolling](#bug-scrolling)                                      | Team   | Physical    | Major           |
-| [Username display](#username-display)                                 | Team   | Linguistic? | Minor           |
-| [Content moderation and reporting](#content-moderation-and-reporting) | Team   | Conceptual  | Moderate        |
-| [Matching algorithm refinement](#matching-algorithm-refinement)       | Team   | Conceptual  | Minor           |
-| [Unclear Skip and Save choices](#unclear-skip-and-save-choices)       | Users  | Linguistic  | Moderate        |
-| [Navigation](#navigation)                                             | Users  | Linguistic  | Moderate        |
-| [No settings page](#no-settings-page)                                 | Users  | Conceptual  | Moderate        |
+| Issue                                                                 | Cited by     | Level       | Severity        |
+| --------------------------------------------------------------------- | ------------ | ----------- | --------------- |
+| [Human-centric design](#human-centric-design)                         | Team & Users | Conceptual  | Moderate        |
+| [Hour range](#hour-range)                                             | Team         | Conceptual  | Moderate        |
+| [Too computer science centric](#too-computer-science-centric)         | Team         | Conceptual  | Minor (for now) |
+| [Bug: scrolling](#bug-scrolling)                                      | Team         | Physical    | Major           |
+| [Username display](#username-display)                                 | Team         | Linguistic? | Minor           |
+| [Content moderation and reporting](#content-moderation-and-reporting) | Team         | Conceptual  | Moderate        |
+| [Matching algorithm refinement](#matching-algorithm-refinement)       | Team         | Conceptual  | Minor           |
+| [Unclear Button Text](#unclear-button-text)                           | Users        | Linguistic  | Minor           |
+| [Navigation](#navigation)                                             | Users        | Conceptual  | Moderate        |
+| [No settings page](#no-settings-page)                                 | Users        | Conceptual  | Moderate        |
+| [Typography](#typography)                                             | Users        | Linguistic  | Moderate        |
 
 ## Issues we identified ourselves
 
