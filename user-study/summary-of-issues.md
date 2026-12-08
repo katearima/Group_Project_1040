@@ -10,11 +10,14 @@ Each issue is classified by **level** (physical, linguistic, or conceptual) and 
 | [Bug: scrolling](#bug-scrolling)                                      | Team         | Physical    | Major           |
 | [Username display](#username-display)                                 | Team         | Linguistic? | Minor           |
 | [Content moderation and reporting](#content-moderation-and-reporting) | Team         | Conceptual  | Moderate        |
-| [Matching algorithm refinement](#matching-algorithm-refinement)       | Team         | Conceptual  | Minor           |
+| [Matching algorithm refinement](#matching-algorithm-refinement)       | Team & Users | Conceptual  | Minor           |
 | [Unclear Button Text](#unclear-button-text)                           | Users        | Linguistic  | Minor           |
 | [Navigation](#navigation)                                             | Users        | Conceptual  | Moderate        |
 | [No settings page](#no-settings-page)                                 | Users        | Conceptual  | Moderate        |
 | [Typography](#typography)                                             | Users        | Linguistic  | Moderate        |
+| [Signup overload](#signup-overload)                                   | Team & Users | Physical    | Moderate        |
+| [Save-for-later persistence](#save-for-later-persistence)             | Team & Users | Conceptual  | Moderate        |
+| [Undo](#undo)                                                         | Team & Users | Conceptual  | Minor           |
 | [No confirmation before becoming a founder](#no-confirmation-before-becoming-a-founder) | Users | Conceptual | Moderate |
 | [Needs enough people using it](#needs-enough-people-using-it)         | Users        | Conceptual  | Moderate        |
 | [The Both role at sign-up](#the-both-role-at-sign-up)                 | Users & Team | Conceptual  | Major           |
@@ -80,7 +83,7 @@ The first change we would want to make to achieve this is a Reporting concept, a
 
 **Level:** Conceptual · **Severity:** Minor
 
-There is always room to improve on the matching accuracy, but we won't be able to nail down the specifics until we have a large enough user base.
+There is always room to improve on the matching accuracy, but we won't be able to nail down the specifics until we have a large enough user base. It would be nice if the algorithm could offer greater fidelity by allowing certain fields to be filled with "any", or allow multi-select for preferences.
 
 ## Issues identified by our users
 
@@ -103,6 +106,8 @@ We would fix this in three ways:
 - **Clearer button labels.** Reword Skip, Save, and Pass so each one says what happens to the person, and look at how dating apps with similar choices label theirs.
 - **Help in context.** Add tooltips or small info buttons that explain each choice at the moment someone is deciding whether to press it. This could also help with navigation.
 - **Show when the queue loops.** Tell people when they reach the end of the queue and are seeing skipped profiles again.
+
+Furthermore, another user noted that when the publish button is disabled after clicking, the symbol on hovering gives the impression that something has gone wrong, rather than that the action is still in progress. Replacing the "do not enter" symbol with a "loading" symbol would likely help.
 
 ### Navigation
 
@@ -134,6 +139,24 @@ To fix this, we would add a separate Settings tab and move every control that is
 In a brief, informal conversation, one user commented that the panel headings might be too small and don't guide the eye well. There are a lot of things to look at on each page, and not enough of them are emphasized to show what matters most.
 
 The facilitator of the third session came away with the same view: there is a lot of room to improve the visual design and layout.
+
+### Signup overload
+
+**Level:** Physical · **Severity:** Moderate
+
+The "Both" account type has far too many options on signing up, many of which feel contradictory or overlapping. It may be better to relegate it to an account type elevation/promotion after account creation, rather than allowing it during the account creation process.
+
+### Save-for-later persistence
+
+**Level:** Conceptual · **Severity:** Moderate
+
+It's quite unclear that "save for later" does not persist between sessions. It would be nice if it was more stateful and tied to one's account. In addition, it would be nice if it had more features for keeping track of potential matches, like a notes field and an ability to reorder saved profiles.
+
+### Undo
+
+**Level:** Conceptual · **Severity:** Minor
+
+It would be nice if there was a button to quickly undo skips, passes, saves, and matches. Misclicks are easy and common.
 
 ### No confirmation before becoming a founder
 
