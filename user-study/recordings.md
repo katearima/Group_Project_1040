@@ -54,3 +54,29 @@ The participant also said they would use MatchUP over Slack or group chats to fi
 - **Task 8 · Not working out:** unmatching needs a match first, so it couldn't be tested.
 
 Although the participant couldn't complete these tasks in the app, we still discussed each one with them.
+
+---
+
+## P3
+
+**Study 3 · Both** [Recording](https://www.dropbox.com/scl/fi/7tbetu4d9sm9m5cmjsnq3/output.mp4?rlkey=sqia98nvogr1kdlhs0l3f2z5l&st=ks8hpqge&dl=0)
+
+### Summary
+
+**Notes:**
+- On signup, the user intuitively put their email in the username field. They were momentarily confused by the error message, assuming their password was not complex enough.
+- On profile creation, the user put a location under the 'university' field.
+- User feedback: under "what you're looking for", it would be nice if "any" was available as an option. I personally think this could stand to be extended to allowing multi-select as well. Aside: user signed up as "both", and it was unclear to me whether "what you're looking for" referred to what prospective founders ask for or what prospective builders offer.
+- When choosing favorites under "about me", user did not click on the dropdowns to change the category of favorite thing. The 3 defaults (song, artist, movie) were used, and song was left blank, without checking to see the other options.
+- Aside: I was confused why "matching preferences" were separate from the initial profile creation. Also, I was confused by how exactly it interacts with users who have the "both" user type.
+- The "both" type is very confusing. After signing up as it, the user wanted to switch away from it, but couldn't. Perhaps it should be restricted to after account creation?
+- It's confusing that there's a "do not enter" symbol after pressing the publish button, before the operation completes. It makes the user think there might have been a failure, not that it's processing.
+- Positive feedback on the UI of the matching interface. The user likes that they're reviewing people one at a time, rather than getting information overload.
+- User was initially confused on the function of the "skip" button. It's not intuitive how it's different from passing, particular with regard to how it doesn't decrease the size of the queue, and there's nothing to signal that the queue looped.
+- The user expressed a desire to be able to "cold pitch" and send a message to prospective matches they really like, even if a reciprocal match has yet to happen.
+- The user expressed that the save-for-later feature would be more useful if it had an area for notes, and perhaps the ability to reorder or rank saved profiles. Implicitly, this means the user expects the feature to be non-transient and persist across sessions.
+- After accidentally skipping a profile, the user wished there was a way to go back. An 'unskip' button might be nice for going back, and more generally it might be nice to have an 'undo' button for the other 3 actions.
+- The 'role' tab was very unintuitive.
+- The 'unpublish profile' button was hard to find, due to only being in the overview and not in any other tabs. A user might stumble across it, but be unable to find it when looking for it.
+
+**Overall:** The user felt that the app was fairly intuitive, easily using the app without direct instruction/prompting, only rarely expressing confusion and misunderstanding minor details. Most confusion happened around misleading button names (e.g. "skip" vs "pass"), misleading iconography (e.g. the symbol under the disabled publish button), and complicated/confusing menu/UI design. In terms of visual design and layout, it seems clear to me that there is a lot of room for improvement based on this study. Furthermore, the "both" option seems quite overwhelming on signup with the amount of fields it presents compared to "builder" or "founder". I've gained the opinion that it might be best to not offer the option on signup at all, and restrict it to only an intentioned upgrade/elevation after signing up and creating a profile of a single type.
