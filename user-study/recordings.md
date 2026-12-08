@@ -43,7 +43,7 @@ The participant also said they would use MatchUP over Slack or group chats to fi
 
 ## P3
 
-**Study 3 · Both** [Recording](https://www.dropbox.com/scl/fi/7tbetu4d9sm9m5cmjsnq3/output.mp4?rlkey=sqia98nvogr1kdlhs0l3f2z5l&st=ks8hpqge&dl=0)
+**Study 3 · Both** · [Recording](https://www.dropbox.com/scl/fi/7tbetu4d9sm9m5cmjsnq3/output.mp4?rlkey=sqia98nvogr1kdlhs0l3f2z5l&st=ks8hpqge&dl=0)
 
 ### Summary
 
