@@ -66,6 +66,13 @@ export function profileSections(mine: Mine, missing: MissingItem[]): Section[] {
       icon: UserRound,
     },
     {
+      id: "role",
+      label: "Role",
+      description: "Founder, builder, or both. You can change it any time.",
+      summary: ROLE_LABEL[mine.role],
+      icon: Repeat,
+    },
+    {
       id: "skills",
       label: "Skills & experience",
       description: "What you can do and what you've built. Skills count most in matching.",
@@ -113,13 +120,6 @@ export function profileSections(mine: Mine, missing: MissingItem[]): Section[] {
       description: "Who you'd like to see first in Discover.",
       summary: "Skills, interests, universities, distance and hours you're looking for",
       icon: SlidersHorizontal,
-    },
-    {
-      id: "role",
-      label: "Role",
-      description: "Founder, builder, or both. You can change it any time.",
-      summary: ROLE_LABEL[mine.role],
-      icon: Repeat,
     },
     {
       id: "preview",

@@ -92,23 +92,23 @@ export function matchReasons(viewer: FitProfile, candidate: FitProfile, limit = 
   const sharedInterests = candidate.interests
     .filter((interest) => viewerInterests.has(INTERESTS.canonical(interest)))
     .map((interest) => label(INTERESTS, interest));
-  if (sharedInterests.length > 0) reasons.push(`Both into ${list(sharedInterests.slice(0, 2))}`);
+  if (sharedInterests.length > 0) reasons.push(`You're both into ${list(sharedInterests.slice(0, 2))}`);
   else {
     const viewerAreas = new Set(viewer.interests.map((interest) => INTERESTS.groupOf(interest)));
     const area = candidate.interests.map((interest) => INTERESTS.groupOf(interest)).find((group) => group && viewerAreas.has(group));
-    if (area) reasons.push(`Both care about ${area.toLowerCase()}`);
+    if (area) reasons.push(`You both care about ${area.toLowerCase()}`);
   }
 
   if (viewer.university.trim() && normalize(viewer.university) === normalize(candidate.university)) {
-    reasons.push(`Both at ${candidate.university.trim()}`);
+    reasons.push(`You're both at ${candidate.university.trim()}`);
   }
   if (candidate.location.trim() && normalize(viewer.location) === normalize(candidate.location)) {
-    reasons.push(`Both near ${candidate.location.trim()}`);
+    reasons.push(`You're both near ${candidate.location.trim()}`);
   }
 
   const range = hoursRange(candidate.availability);
   if (range === hoursRange(viewer.availability) && range !== HOURS[0]) {
-    reasons.push(`Both give ${range.label} hours a week`);
+    reasons.push(`You both give ${range.label} hours a week`);
   }
 
   return reasons.slice(0, limit);

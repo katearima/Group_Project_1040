@@ -49,8 +49,11 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   in visuals: each person's avatar, stickers (`Sticker.vue`), the sign-in ribbon and marquee.
   The one exception is the role buttons (`RolePicker.vue`): Founder in flame and Builder in cobalt
   (`--role-founder`, `--role-builder` and their tints), a user study change.
+  Show interest buttons (Discover, Matches' "Show interest back") are violet: `.btn.interest` with `--interest`.
+  Behind every page sits one fixed pale blue shape (`body::before` in `base.css`, `--backdrop` tokens); in-page
+  profiles (`.person.flow`, Discover's `.person-card`) are transparent so it shows through.
   The person page (`PersonProfile.vue`, plus Discover's action bar and `MatchMoment.vue`) uses the
-  "Sheet" look in Taupe and olive: Archivo at `font-stretch: 125%` (`--font-wide`) for the name and
+  "Sheet" look in Taupe and olive: Archivo at normal width and weight 500–600 (`--font-wide`) for the name and
   section titles, one light tone (`--sheet-tone`) with a deeper line color (`--sheet-line`), and the
   olive `--match-*` tokens only for what matches the viewer; no stickers there.
   The app is light only. Use tokens, never raw colors, for chrome: `--on-ink` for text on an ink fill,
@@ -73,8 +76,8 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   imported by both the concept and the frontend (allowed in `frontend/vite.config.ts`
   `server.fs.allow` and `tsconfig.app.json`).
   The Profile tab is a side menu of subpages at `#/profile/<id>` (`src/views/profile/sections.ts`
-  lists them: overview, visibility, basics, skills, interests, picture, about, gallery, pitch for founders,
-  preferences, role, preview); on phones the Overview list is the menu. Basics,
+  lists them: overview, visibility, basics, role, skills, interests, picture, about, gallery, pitch for founders,
+  preferences, preview); on phones the Overview list is the menu. Basics,
   Skills & experience and Interests are `ProfileForm.vue` with a `part` prop: it shows only that
   part but always sends the whole profile to `/profiles/update`, and is keyed by a load counter so
   unsaved edits never ride along. `missingForPublish` names each item's subpage (`page`).
@@ -106,12 +109,11 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile), shared pieces in
   `src/components/`, and state in `src/state/` (session in `localStorage`, hash navigation,
   polling, toasts, `profiles.ts` caching `/profiles/view` per visit, `chats.ts` finding a
-  match's conversation by username). `PersonProfile.vue` is the scrolling profile: the first
-  name as a wordmark sized to its box (the portrait appears only in its own column and, small, in the slim bar), a fit callout, three columns
-  (portrait, hello and studies, needs or skills and availability), a torn band with what they're
+  match's conversation by username). `PersonProfile.vue` is the scrolling profile: a fit callout, three columns
+  (portrait, the name ("Lena O.") heading the introduction and studies, needs or skills and availability), a torn band with what they're
   building, then the pitch, their words and the rest; a slim bar with name, fit and a progress line
   pins once the name scrolls away, and later sections slide in. It is a size container: the columns
-  and the wordmark follow the profile's own width (container queries), not the window's. With `flow` (Discover, the Profile "How others
+  follow the profile's own width (container queries), not the window's. With `flow` (Discover, the Profile "How others
   see you" subpage) it lies in the page and the window scrolls, its header pinned under the top
   bar (`--bar-height`, kept current by `AppShell.vue`); without it (`ProfileSheet.vue`, someone
   else's profile from Matches and Messages) it scrolls inside its own box. Pinned elements need

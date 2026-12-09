@@ -66,6 +66,11 @@ const savedList = computed(() => saved.value.filter((each) => !matched.value.has
 /** The person on show; the rest of the queue waits in the rail. */
 const top = computed(() => queue.value[0] ?? null);
 const upNext = computed(() => queue.value.slice(1, 5));
+/** The Queue tab's tooltip and screen reader text: how many are queued and who comes next. */
+const queueSummary = computed(() => {
+  const count = `${queue.value.length} ${queue.value.length === 1 ? "person" : "people"} in your queue`;
+  return upNext.value.length ? `${count}. Up next: ${upNext.value.map((each) => nameOf(each.user)).join(", ")}` : count;
+});
 
 // Load the profiles that are on screen, the next few in the deck, and any saved profiles.
 watch(
@@ -455,7 +460,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
       <div class="page-head-row">
         <div>
           <h1>Discover</h1>
-          <p>One person at a time, best fit first. Scroll to read their pitch or what they've built.</p>
+          <p>One person at a time, best fit first. Scroll to read their pitch or what they've built. Swipe left (<SkipForward :size="14" class="inline-icon" aria-label="Skip" />) to skip.</p>
         </div>
         <div v-if="loaded && !error && hasPublished" class="subtabs" role="tablist" aria-label="Discover views">
           <button
@@ -463,9 +468,14 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
             role="tab"
             class="subtab"
             :aria-selected="tab === 'queue'"
+            :title="queueSummary"
             @click="tab = 'queue'"
           >
             Queue <span class="count soft">{{ queue.length }}</span>
+            <span v-if="upNext.length" class="faces tab-faces" aria-hidden="true">
+              <Avatar v-for="person in upNext" :key="person.user" :username="person.user" :size="22" />
+            </span>
+            <span class="visually-hidden">{{ queueSummary }}</span>
           </button>
           <button
             type="button"
@@ -474,7 +484,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
             :aria-selected="tab === 'saved'"
             @click="tab = 'saved'"
           >
-            Saved for later <span class="count" :class="{ soft: savedList.length === 0 }">{{ savedList.length }}</span>
+            <Bookmark :size="15" aria-hidden="true" /> Saved for later <span class="count" :class="{ soft: savedList.length === 0 }">{{ savedList.length }}</span>
           </button>
         </div>
       </div>
@@ -532,7 +542,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
               <RotateCcw :size="14" aria-hidden="true" /> {{ busyOn("return", person.user) ? "Returning…" : "Return to queue" }}
             </button>
             <button
-              class="btn small"
+              class="btn small interest"
               type="button"
               :disabled="working"
               :aria-busy="busyOn('interested', person.user)"
@@ -577,26 +587,12 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
     </div>
 
     <div v-else class="main">
-      <div class="strip">
-        <span class="mono queue">{{ queue.length }} {{ queue.length === 1 ? "person" : "people" }} in your queue</span>
-        <span v-if="upNext.length" class="up-next">
-          <span class="mono">Up next</span>
-          <span class="faces">
-            <Avatar
-              v-for="person in upNext"
-              :key="person.user"
-              :username="person.user"
-              :size="28"
-              :title="`${nameOf(person.user)}, ${percent(person.score)}% fit`"
-            />
-          </span>
-        </span>
-        <button v-if="interestedInMe.size > 0" type="button" class="waiting" @click="go('matches')">
+      <div v-if="interestedInMe.size > 0" class="strip">
+        <button type="button" class="waiting" @click="go('matches')">
           <Heart :size="15" aria-hidden="true" />
           {{ interestedInMe.size }} {{ interestedInMe.size === 1 ? "person is" : "people are" }} waiting on you
           <span class="waiting-cta">Review</span>
         </button>
-        <span class="mono keys">Drag left or press ← to skip</span>
       </div>
 
       <section ref="stageEl" class="stage" aria-label="Recommended person">
@@ -693,7 +689,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
             <Bookmark :size="18" aria-hidden="true" /> <span class="compact-label">Save</span>
           </button>
           <button
-            class="btn large"
+            class="btn large interest"
             type="button"
             :disabled="working || (noting && noteLeft < 0)"
             :aria-busy="busyOn('interested', top?.user)"
@@ -716,7 +712,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
       <button class="btn quiet large" type="button" :disabled="working" @click="actFromSheet('pass', viewing!)">
         <Ban :size="17" aria-hidden="true" /> Pass
       </button>
-      <button class="btn large" type="button" :disabled="working" @click="actFromSheet('interested', viewing!)">
+      <button class="btn large interest" type="button" :disabled="working" @click="actFromSheet('interested', viewing!)">
         <Heart :size="17" aria-hidden="true" /> Show interest
       </button>
     </ProfileSheet>
@@ -735,6 +731,10 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 <style scoped>
 .discover {
   max-width: 1120px;
+}
+/* The profile card sits close under the heading. */
+.page-head {
+  margin-bottom: var(--space-4);
 }
 .page-head-row {
   display: flex;
@@ -844,14 +844,10 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-}
-.up-next {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 .faces {
   display: inline-flex;
@@ -862,6 +858,15 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 .faces > * {
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--canvas);
+}
+/* Who's up next, inside the Queue tab beside its count. */
+.tab-faces > * + * {
+  margin-left: -6px;
+}
+/* The Skip button's icon, set in the description's line of text. */
+.inline-icon {
+  display: inline-block;
+  vertical-align: -2px;
 }
 .waiting {
   display: inline-flex;
@@ -885,9 +890,6 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.keys {
-  margin-left: auto;
-}
 /* The profile is the page: no frame around it, and the window does the scrolling. */
 .stage {
   display: flex;
@@ -901,7 +903,8 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 }
 .person-card {
   position: relative;
-  background: var(--canvas);
+  /* Clear, so the page's backdrop shape shows through; a leaving card stays solid (below). */
+  background: transparent;
   touch-action: pan-y;
   user-select: none;
   transform-origin: 50% 100%;
@@ -932,7 +935,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 }
 /*
  * Skip, Pass, Save, and Show interest stay at the bottom of the window while you read: a bar in
- * the person page's light tone, with wide uppercase labels and one solid button for the main action.
+ * the top bar's near-white, with wide uppercase labels and one solid button for the main action.
  */
 .actions {
   position: sticky;
@@ -945,9 +948,12 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   width: min(700px, calc(100% - 2 * var(--space-6)));
   margin: 0 auto;
   padding: 6px;
-  border: 1px solid var(--sheet-line);
+  /* The top bar's see-through near-white, blurred like it, so it stands apart from the tinted card behind it. */
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
-  background: var(--sheet-tone);
+  background: var(--bar-glass);
+  backdrop-filter: saturate(1.3) blur(14px);
+  -webkit-backdrop-filter: saturate(1.3) blur(14px);
   box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.18);
 }
 /* "Add a note" sits on the bar's top edge like a tab, so the four buttons keep their room. */
@@ -960,10 +966,12 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   gap: 6px;
   height: 30px;
   padding: 0 12px;
-  border: 1px solid var(--sheet-line);
+  border: 1px solid var(--line-strong);
   border-bottom: 0;
   border-radius: 6px 6px 0 0;
-  background: var(--sheet-tone);
+  background: var(--bar-glass);
+  backdrop-filter: saturate(1.3) blur(14px);
+  -webkit-backdrop-filter: saturate(1.3) blur(14px);
   color: var(--ink);
   font: inherit;
   font-size: var(--text-xs);
@@ -979,11 +987,17 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   height: var(--hit);
 }
 .note-tab:hover:not(:disabled) {
-  background: var(--sheet-tone) linear-gradient(var(--state-hover), var(--state-hover));
+  background: var(--bar-glass) linear-gradient(var(--state-hover), var(--state-hover));
 }
 .note-tab:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+/* Wider screens: more room above and below the buttons. */
+@media (min-width: 721px) {
+  .actions {
+    padding: 12px 6px;
+  }
 }
 /* The note opens above the buttons, inside the same pinned bar. */
 .note-box {
@@ -1067,8 +1081,8 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 .actions .btn {
   border-radius: 3px;
   font-family: var(--font-wide);
-  font-weight: 700;
-  font-stretch: 110%;
+  font-weight: 500;
+  font-stretch: 100%;
   font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1109,6 +1123,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   position: absolute;
   inset: 0 0 auto;
   z-index: 4;
+  background: var(--canvas);
   pointer-events: none;
   /* Only the keyframes below time the exit, so the card is gone as soon as it has flown. */
   transition: none;

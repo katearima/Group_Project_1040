@@ -14,7 +14,7 @@ Under About you he adds a favorite local restaurant and a song, so people meet t
 
 **Keti is a builder at MIT.** She knows Swift and Node.js, loves traveling, and has about 10 to 15 hours a week. While she builds her profile, the Profile overview tells her exactly what is still missing before she can publish, and links to each page that needs it. In Preferences, she asks for people interested in travel and for students from any school near Cambridge (Recommending). She publishes, and MatchUP takes her straight to Discover.
 
-**Discover (Recommending).** Keti sees one person at a time, ranked by how well they fit. Skills count most, so a founder who *needs* Keti's skills rises to the top, and related skills earn half credit. Bumba appears near the top with a high match percentage, even though he is at another school. His profile explains *why you match*, with reasons such as "You have iOS development, which Bumba needs" and "Both into travel". Keti scrolls through his pitch slides and favorites. Before deciding, she tries each of the other choices:
+**Discover (Recommending).** Keti sees one person at a time, ranked by how well they fit. Skills count most, so a founder who *needs* Keti's skills rises to the top, and related skills earn half credit. Bumba appears near the top with a high match percentage, even though he is at another school. His profile explains *why you match*, with reasons such as "You have iOS development, which Bumba needs" and "You're both into travel". Keti scrolls through his pitch slides and favorites. Before deciding, she tries each of the other choices:
 
 - **Skip** moves one profile to the back of her queue for this visit.
 - **Save** puts another founder in her *Saved for later* list.

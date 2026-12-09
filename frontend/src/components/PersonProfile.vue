@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { ArrowDown, Check, ChevronLeft, ChevronRight, ExternalLink, Github, Globe, Linkedin, Users, X } from "lucide-vue-next";
+import { ArrowDown, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Github, Globe, Linkedin, Users, X } from "lucide-vue-next";
 import { COMMITMENTS, COMPENSATIONS, PROMPTS, STAGES, START_TIMES, WORK_MODES } from "../../../src/concepts/prompts.ts";
 import { INTERESTS, SKILLS, hoursRange } from "../../../src/concepts/skills.ts";
 import { PORTRAIT_PALETTE, defaultPortrait, tintOf } from "../../../src/concepts/portraits.ts";
@@ -10,17 +10,16 @@ import { useMe } from "../state/me.ts";
 import { favoriteIcon, favoriteLabel } from "../state/favorites.ts";
 import { useSession } from "../state/session.ts";
 import { galleryOf, introductionOf, loadGallery, loadIntroduction, loadSlides, slidesOf } from "../state/extras.ts";
-import { type ProfileState, ROLE_LABEL } from "../state/profiles.ts";
+import type { ProfileState } from "../state/profiles.ts";
 import { percent } from "../state/format.ts";
 import Avatar from "./Avatar.vue";
 
 /**
- * One person's profile as a portfolio sheet: their first name as a wide wordmark with the
- * portrait set inside it, the fit as a callout, then three columns (portrait, hello, what they
- * need and when they're free), a torn band with what they're building, the pitch, their words
+ * One person's profile as a portfolio sheet: three columns (portrait with the fit under it,
+ * their introduction under their name, what they need and when they're free), a torn band with what they're building, the pitch, their words
  * and the rest. Once the name scrolls away a slim bar with the name, fit and a progress line
- * pins to the top, and later sections slide in as they come into view. The columns and the
- * wordmark size follow the profile's own width (container queries), so a narrow sheet on a wide
+ * pins to the top, and later sections slide in as they come into view. The columns follow
+ * the profile's own width (container queries), so a narrow sheet on a wide
  * screen lays out like a phone.
  */
 const props = withDefaults(
@@ -47,7 +46,7 @@ const props = withDefaults(
 const root = ref<HTMLElement | null>(null);
 const scroller = ref<HTMLElement | null>(null);
 const details = ref<HTMLElement | null>(null);
-/** The wordmark: the slim bar appears once it has scrolled out of view. */
+/** The name heading: the slim bar appears once it has scrolled out of view. */
 const nameEl = ref<HTMLElement | null>(null);
 const progress = ref(0);
 const compact = ref(false);
@@ -65,8 +64,8 @@ const initial = computed(() => {
   const last = words[words.length - 1]!;
   return last.length <= 2 ? last : `${last[0]}.`;
 });
-/** Roughly how many letters wide the wordmark is, so it can be sized to fit its box. */
-const wordLength = computed(() => Math.max(3, firstName.value.length + (initial.value ? initial.value.length + 0.5 : 0)));
+/** "Lena O.": the name heading next to the portrait, and the slim bar. */
+const shortLabel = computed(() => (initial.value ? `${firstName.value} ${initial.value}` : firstName.value));
 const activeUser = computed(() => props.active && p.value ? props.user : "");
 watch(activeUser, (user) => void loadIntroduction(user), { immediate: true });
 // Slides lead a founder's pitch, so they load with the card rather than on approach.
@@ -128,7 +127,9 @@ const pitchAnswers = computed(() => {
     { label: "Traction", text: each.traction },
   ].filter((answer) => answer.text.trim());
 });
-const hasPitchFacts = computed(() => !!intro.value && (intro.value.teamSize > 0 || intro.value.rolesOpen.length > 0 || !!intro.value.deckLink));
+const hasPitchFacts = computed(() => !!intro.value?.deckLink);
+/** The roles a founder is hiring for, shown first under Looking for. */
+const rolesOpen = computed(() => (isFounder.value ? (intro.value?.rolesOpen ?? []) : []));
 
 // The slide carousel: a scroll-snapping strip, with buttons and a counter kept in step with scrolling.
 const track = ref<HTMLElement | null>(null);
@@ -167,6 +168,18 @@ function closeLightbox() {
 }
 watch(activeUser, closeLightbox);
 
+/** Problem, solution, traction and the rest of the pitch start folded under "Read more", per person. */
+const pitchOpen = ref(false);
+/** Whether Availability shows its extra rows (Starts, Commitment, Works, Pay, Stage). */
+const availabilityOpen = ref(false);
+watch(
+  () => props.user,
+  () => {
+    pitchOpen.value = false;
+    availabilityOpen.value = false;
+  },
+);
+
 // Needed skills, marked by how the viewer fits them (never on your own profile).
 const me = useMe();
 const { state: session } = useSession();
@@ -190,6 +203,30 @@ const reasons = computed(() => (viewerSkills.value && me.profile && p.value ? ma
 const needsYouHave = computed(() => needs.value.filter((need) => need.fit === "have").length);
 const needsRelated = computed(() => needs.value.filter((need) => need.fit === "related").length);
 const NEED_TAG = { have: "You have this", related: "Close to yours", "": "" } as const;
+
+/** A role's trailing person word: "Mobile developer" is about Mobile. */
+const ROLE_WORD = /\s+(engineer|developer|dev|designer|scientist|researcher|analyst|lead|manager|specialist|advisor|expert)$/i;
+/** The skills a role names, as catalogue keys: "Backend developer" covers Backend development. */
+function roleSkillKeys(role: string): Set<string> {
+  const stem = role.trim().replace(ROLE_WORD, "").trim();
+  if (!stem || stem === role.trim()) return new Set([SKILLS.canonical(role)]);
+  const forms = [stem, `${stem} development`, `${stem} engineering`, `${stem} design`, `${stem} science`, `${stem} research`, `${stem} systems`];
+  return new Set(forms.map((form) => SKILLS.canonical(form)));
+}
+/**
+ * Looking for: the roles a founder is hiring for, then the needed skills no role already names.
+ * A role that covers a needed skill keeps the person version and takes over its fit with you.
+ */
+const lookingFor = computed(() => {
+  const used = new Set<string>();
+  const roles = rolesOpen.value.map((role) => {
+    const keys = roleSkillKeys(role);
+    const need = needs.value.find((each) => !used.has(each.skill) && keys.has(SKILLS.canonical(each.skill)));
+    if (need) used.add(need.skill);
+    return { role, fit: need?.fit ?? ("" as const) };
+  });
+  return { roles, skills: needs.value.filter((need) => !used.has(need.skill)) };
+});
 
 /** A builder's skills, marked against what you (a founder) need. */
 const skillRows = computed(() => {
@@ -236,16 +273,22 @@ const interestPills = computed(() => {
   }));
 });
 
-/** The callout under the name: the strongest reason, or what the fit is made of. */
-const fitWhy = computed(() => {
-  const first = reasons.value[0];
-  return first ? first[0]!.toLowerCase() + first.slice(1) : "from skills, interests, hours and location";
-});
-
-/** The torn band: what a founder is building, or the areas a builder wants to work in. */
+/** "Team of N" sits between the title and the one-liner in a founder's pitch band. */
+const teamInBand = computed(() => isFounder.value && (intro.value?.teamSize ?? 0) > 0);
+/** Shown in place of a missing one-liner. Only the founder can see it: a profile can't be published without one. */
+const PITCH_PLACEHOLDER = "One-liner pitch for your startup, add this before publishing!";
+/**
+ * The torn band: a founder's one-liner (with "Read more" for the rest of the pitch), or the areas a
+ * builder wants to work in.
+ */
 const band = computed(() => {
   if (!p.value) return null;
-  if (isFounder.value && p.value.startupPitch?.trim()) return { label: `What ${firstName.value} is building`, text: p.value.startupPitch.trim(), long: p.value.startupPitch.trim().length > 70 };
+  if (isFounder.value) {
+    const pitch = p.value.startupPitch?.trim() ?? "";
+    const text = pitch || PITCH_PLACEHOLDER;
+    // The placeholder is set in the smaller sentence-case style, so it reads as a prompt.
+    return { label: `${firstName.value}'s pitch`, text, long: !pitch || text.length > 70, placeholder: !pitch };
+  }
   if (!isFounder.value && p.value.interests.length) {
     const text = p.value.interests.length <= 1 ? p.value.interests[0]! : `${p.value.interests.slice(0, -1).join(", ")} and ${p.value.interests.at(-1)}`;
     return { label: `What ${firstName.value} wants to work on`, text, long: text.length > 70 };
@@ -268,6 +311,10 @@ const availability = computed(() => {
   if (each?.languages.length) rows.push({ k: "Languages", v: each.languages.join(", ") });
   return rows;
 });
+/** Availability always shows these rows; the others open under "See more". */
+const AVAILABILITY_MAIN = new Set(["Based", "Languages", "Hours"]);
+const availabilityMain = computed(() => availability.value.filter((fact) => AVAILABILITY_MAIN.has(fact.k)));
+const availabilityMore = computed(() => availability.value.filter((fact) => !AVAILABILITY_MAIN.has(fact.k)));
 
 const experience = computed(() =>
   (p.value?.experience ?? "")
@@ -328,7 +375,7 @@ function revealSections() {
     if (!below.has(section)) section.classList.remove("pre");
   }
 }
-/** Whether the wordmark's lower half has moved above `top` (the top bar, or the sheet's own top). */
+/** Whether the name heading's lower half has moved above `top` (the top bar, or the sheet's own top). */
 function nameGone(top: number): boolean {
   const rect = nameEl.value?.getBoundingClientRect();
   return !!rect && rect.height > 0 && rect.top + rect.height / 2 < top;
@@ -410,12 +457,12 @@ defineExpose({ scroller, onScroll });
 
 <template>
   <div ref="root" class="person" :class="{ compact, scrolled, flow }" :style="colorVars">
-    <div ref="scroller" class="scroll" @scroll.passive="!flow && onScroll()">
-      <!-- Pins to the top once the wordmark has scrolled away; it takes no room of its own. -->
+    <div ref="scroller" class="scroll" :class="{ 'pitch-first': isFounder && band }" @scroll.passive="!flow && onScroll()">
+      <!-- Pins to the top once the name has scrolled away; it takes no room of its own. -->
       <div class="mini" aria-hidden="true">
         <div class="mini-bar">
           <Avatar :username="user" :size="32" />
-          <span class="mini-name">{{ initial ? `${firstName} ${initial}` : firstName }}</span>
+          <span class="mini-name">{{ shortLabel }}</span>
           <span v-if="score !== undefined" class="mini-fit">{{ shown }}% fit</span>
           <span class="progress" :style="{ transform: `scaleX(${progress})` }"></span>
         </div>
@@ -432,78 +479,79 @@ defineExpose({ scroller, onScroll });
       </div>
 
       <template v-else-if="p">
-        <section class="hero">
-          <div class="kicker wide-label">
-            <span>{{ ROLE_LABEL[p.role] }} / {{ p.university }}</span>
-            <span>Class of {{ p.graduationYear }}</span>
-          </div>
-          <h2 ref="nameEl" class="wordmark" :style="{ '--len': wordLength }">
-            <span class="visually-hidden">{{ p.name }}</span>
-            <span class="word-line" aria-hidden="true">
-              <span>{{ firstName }}</span>
-              <span v-if="initial">{{ initial }}</span>
-            </span>
-          </h2>
-          <div v-if="score !== undefined || interested" class="callout-row">
-            <div v-if="score !== undefined" class="callout">
-              <svg width="28" height="40" viewBox="0 0 28 40" aria-hidden="true" class="callout-arrow">
-                <path d="M14 39 V5 M9 10 L14 4 L19 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
-              </svg>
-              <p class="fit-tag">
-                <span class="fit-num">{{ shown }}%</span>
-                <span class="fit-text">
-                  <span class="fit-what">fit with you</span>
-                  <span class="fit-why">{{ fitWhy }}</span>
-                </span>
-              </p>
-            </div>
-            <p v-if="interested" class="interested wide-label">Interested in you</p>
-          </div>
-        </section>
-
         <section class="cols">
           <div class="col frame-col">
             <div class="frame">
-              <span class="frame-tag">{{ user }}.png</span>
               <Avatar :username="user" :size="240" class="frame-avatar" />
               <span class="handle tl"></span><span class="handle tr"></span><span class="handle bl"></span><span class="handle br"></span>
               <span class="handle tc"></span><span class="handle bc"></span>
             </div>
+            <div v-if="score !== undefined || interested" class="callout-row">
+              <div v-if="score !== undefined" class="callout">
+                <p class="fit-tag">
+                  <span class="fit-num">
+                    <span class="fit-value">{{ shown }}%<svg class="fit-arrow" viewBox="35 12 20 38" aria-hidden="true">
+                        <!-- The up arrow from the MatchUP logo (src/assets/brand-mark.svg). -->
+                        <path d="M45 47 V15 M38 22 L45 15 L52 22" />
+                      </svg></span>
+                    <span class="fit-word">fit</span>
+                  </span>
+                </p>
+              </div>
+              <p v-if="interested" class="interested wide-label">Interested in you</p>
+            </div>
           </div>
 
           <div class="col">
-            <h3 class="sheet-title big">Hello</h3>
-            <p class="hello">Hi, I'm {{ firstName }}<template v-if="intro?.pronouns"> ({{ intro.pronouns }})</template>.</p>
+            <h2 ref="nameEl" class="sheet-title big name">
+              {{ shortLabel }}<span v-if="intro?.pronouns" class="name-pronouns">{{ intro.pronouns }}</span>
+            </h2>
+            <div class="studies">
+              <p v-if="p.major" class="strong">{{ p.major }}</p>
+              <p class="soft">{{ p.university }}, class of {{ p.graduationYear }}</p>
+            </div>
             <ul v-if="experience.length > 1" class="built">
               <li v-for="(line, index) in experience" :key="index">{{ line }}</li>
             </ul>
             <p v-else-if="experience.length === 1" class="prose">{{ experience[0] }}</p>
             <p v-else class="muted">{{ firstName }} hasn't added {{ isFounder ? "their background" : "what they've built" }} yet.</p>
+            <!-- Role as colored chips, one per role: Founder in yellow-orange, Builder in violet. -->
+            <div class="pills role-pills">
+              <span v-if="p.role !== 'BUILDER'" class="pill tinted" :style="{ '--t': 'var(--chip-founder-tint)', '--c': 'var(--chip-founder)' }">
+                <span class="swatch" aria-hidden="true"></span>Founder
+              </span>
+              <span v-if="p.role !== 'FOUNDER'" class="pill tinted" :style="{ '--t': 'var(--chip-builder-tint)', '--c': 'var(--chip-builder)' }">
+                <span class="swatch" aria-hidden="true"></span>Builder
+              </span>
+            </div>
             <ul v-if="reasons.length" class="reasons" aria-label="Why you match">
               <li v-for="reason in reasons" :key="reason" class="reason">{{ reason }}</li>
             </ul>
-            <h3 class="sheet-title">Studies</h3>
-            <p v-if="p.major" class="strong">{{ p.major }}</p>
-            <p class="soft">{{ p.university }}, class of {{ p.graduationYear }}</p>
           </div>
 
-          <div class="col">
-            <template v-if="isFounder && needs.length">
-              <h3 class="sheet-title">Needs</h3>
-              <ul class="rows">
-                <li v-for="need in needs" :key="need.skill" class="row-item" :class="need.fit && ['match', need.fit]">
+          <div class="col col-side">
+            <template v-if="isFounder && (needs.length || rolesOpen.length)">
+              <h3 class="sheet-title">Looking for</h3>
+              <ul v-if="lookingFor.roles.length" class="rows roles-open" aria-label="Roles they're hiring for">
+                <li v-for="row in lookingFor.roles" :key="row.role" class="row-item" :class="row.fit && ['match', row.fit]">
+                  <Users :size="15" aria-hidden="true" class="role-icon" />
+                  <span class="row-text">{{ row.role }}</span>
+                  <span v-if="row.fit" class="row-tag">{{ NEED_TAG[row.fit] }}</span>
+                </li>
+              </ul>
+              <ul v-if="lookingFor.skills.length" class="rows">
+                <li v-for="need in lookingFor.skills" :key="need.skill" class="row-item" :class="need.fit && ['match', need.fit]">
                   <span class="dot" aria-hidden="true"><Check v-if="need.fit === 'have'" :size="11" /></span>
                   <span class="row-text">{{ need.skill }}</span>
                   <span v-if="need.fit" class="row-tag">{{ NEED_TAG[need.fit] }}</span>
                 </li>
               </ul>
-              <p v-if="viewerSkills" class="note">
+              <!-- Only when you have something to show for it: no note at all when none of these are yours. -->
+              <p v-if="viewerSkills && (needsYouHave || needsRelated)" class="note">
                 {{
                   needsYouHave
                     ? `You have ${needsYouHave} of the ${needs.length}.`
-                    : needsRelated
-                      ? `You have something related to ${needsRelated} of the ${needs.length}.`
-                      : "You don't list any of these yet."
+                    : `You have something related to ${needsRelated} of the ${needs.length}.`
                 }}
               </p>
             </template>
@@ -518,27 +566,65 @@ defineExpose({ scroller, onScroll });
               </ul>
             </template>
             <h3 class="sheet-title">Availability</h3>
-            <dl class="facts">
-              <template v-for="fact in availability" :key="fact.k">
+            <!-- One list, so the extra rows line up with the first three. -->
+            <dl :id="`availability-${user}`" class="facts">
+              <template v-for="fact in availabilityMain" :key="fact.k">
                 <dt>{{ fact.k }}</dt>
                 <dd>{{ fact.v }}</dd>
               </template>
+              <template v-for="fact in availabilityMore" :key="fact.k">
+                <dt v-show="availabilityOpen">{{ fact.k }}</dt>
+                <dd v-show="availabilityOpen">{{ fact.v }}</dd>
+              </template>
             </dl>
+            <template v-if="availabilityMore.length">
+              <button
+                type="button"
+                class="see-more"
+                :aria-expanded="availabilityOpen"
+                :aria-controls="`availability-${user}`"
+                @click="availabilityOpen = !availabilityOpen"
+              >
+                {{ availabilityOpen ? "See less" : "See more" }}
+                <ChevronDown :size="14" aria-hidden="true" class="read-more-chevron" :class="{ open: availabilityOpen }" />
+              </button>
+            </template>
           </div>
         </section>
 
         <section v-if="band" class="band" :class="{ long: band.long }">
           <div class="band-inner">
             <div class="band-text">
-              <p class="wide-label band-label">{{ band.label }}</p>
-              <p class="band-big">{{ band.text }}</p>
+              <p class="wide-label band-label" :class="{ pitch: isFounder }">{{ band.label }}</p>
+              <p v-if="teamInBand" class="band-team wide-label">
+                <Users :size="14" aria-hidden="true" /> Team of {{ intro!.teamSize }}
+              </p>
+              <p class="band-big" :class="{ placeholder: band.placeholder, pitch: isFounder }">{{ band.text }}</p>
+              <div v-if="isFounder && pitchAnswers.length" class="band-actions">
+                <button
+                  v-if="isFounder && pitchAnswers.length"
+                  type="button"
+                  class="read-more wide-label"
+                  :aria-expanded="pitchOpen"
+                  :aria-controls="`pitch-more-${user}`"
+                  @click="pitchOpen = !pitchOpen"
+                >
+                  {{ pitchOpen ? "Show less" : "Read more" }}
+                  <ChevronDown :size="15" aria-hidden="true" class="read-more-chevron" :class="{ open: pitchOpen }" />
+                </button>
+              </div>
+              <dl v-if="isFounder && pitchAnswers.length" v-show="pitchOpen" :id="`pitch-more-${user}`" class="answers">
+                <div v-for="answer in pitchAnswers" :key="answer.label">
+                  <dt class="wide-label">{{ answer.label }}</dt>
+                  <dd>{{ answer.text }}</dd>
+                </div>
+              </dl>
             </div>
           </div>
         </section>
 
         <div class="body">
-          <section v-if="isFounder && (slides.length || pitchAnswers.length || hasPitchFacts)" class="sec">
-            <h3 class="sheet-title big">The pitch</h3>
+          <section v-if="isFounder && (slides.length || hasPitchFacts)" class="sec">
 
             <div v-if="slides.length" class="carousel" role="group" aria-roledescription="carousel" :aria-label="`${firstName}'s pitch slides`">
               <div ref="track" class="track" @scroll.passive="onTrackScroll">
@@ -567,18 +653,8 @@ defineExpose({ scroller, onScroll });
               </div>
             </div>
 
-            <dl v-if="pitchAnswers.length" class="answers">
-              <div v-for="answer in pitchAnswers" :key="answer.label">
-                <dt class="wide-label">{{ answer.label }}</dt>
-                <dd>{{ answer.text }}</dd>
-              </div>
-            </dl>
 
             <div v-if="intro && hasPitchFacts" class="pitch-facts">
-              <span v-if="intro.teamSize > 0" class="pill">
-                <Users :size="13" aria-hidden="true" /> Team of {{ intro.teamSize }}
-              </span>
-              <span v-for="role in intro.rolesOpen" :key="role" class="pill">Hiring: {{ role }}</span>
               <a v-if="intro.deckLink" :href="intro.deckLink" target="_blank" rel="noopener noreferrer nofollow" class="pill solid">
                 <ExternalLink :size="14" aria-hidden="true" /> Open the deck
               </a>
@@ -659,7 +735,8 @@ defineExpose({ scroller, onScroll });
           </section>
 
           <!-- The gallery starts loading when this line approaches, so it is always rendered. -->
-          <p ref="details" class="end wide-label">End of {{ firstName }}'s profile</p>
+          <!-- Invisible: once it nears the view, the gallery photos load (see the watch on `details`). -->
+          <div ref="details" class="end-marker" aria-hidden="true"></div>
         </div>
       </template>
     </div>
@@ -697,6 +774,17 @@ defineExpose({ scroller, onScroll });
   height: 100%;
   background: var(--canvas);
 }
+/*
+ * In the page's flow (Discover, the preview) the profile is a card: a light, see-through white with
+ * the page's backdrop shape faintly behind it. `overflow: clip` keeps the round corners without
+ * becoming a scroll box, so the slim bar still pins.
+ */
+.person.flow {
+  border-radius: var(--radius-card);
+  background: var(--card-glass);
+  box-shadow: var(--shadow-card);
+  overflow: clip;
+}
 @container person (max-width: 720px) {
   .scroll {
     --pad: 16px;
@@ -720,15 +808,15 @@ defineExpose({ scroller, onScroll });
 
 .wide-label {
   font-family: var(--font-wide);
-  font-weight: 700;
-  font-stretch: 110%;
+  font-weight: 500;
+  font-stretch: 100%;
   font-size: 12px;
   line-height: 1.35;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-/* The slim bar: no room of its own, it fades in once the wordmark has scrolled away. */
+/* The slim bar: no room of its own, it fades in once the name has scrolled away. */
 .mini {
   position: sticky;
   top: 0;
@@ -767,8 +855,8 @@ defineExpose({ scroller, onScroll });
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-wide);
-  font-weight: 800;
-  font-stretch: 125%;
+  font-weight: 500;
+  font-stretch: 100%;
   font-size: 15px;
   text-transform: uppercase;
   color: var(--ink);
@@ -781,7 +869,7 @@ defineExpose({ scroller, onScroll });
   background: var(--sheet-tone);
   color: var(--ink);
   font-family: var(--font-wide);
-  font-weight: 700;
+  font-weight: 500;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -795,46 +883,19 @@ defineExpose({ scroller, onScroll });
   transform-origin: left;
 }
 
-/* The name, sized to fit its box whatever its length, with the portrait set inside it. */
+/* The loading and unavailable states. */
 .hero {
   padding: 28px var(--pad) 36px;
 }
-.kicker {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
-  color: var(--ink);
-}
-.wordmark {
-  margin: 12px 0 0;
-  font-family: var(--font-wide);
-  font-weight: 900;
-  font-stretch: 125%;
-  font-size: clamp(32px, calc((100cqi - 2 * var(--pad)) / (0.93 * var(--len))), 150px);
-  line-height: 0.9;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-  text-align: center;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.word-line {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0 0.3em;
-  max-width: 100%;
-  animation: mask-rise 0.7s var(--ease-out) both;
-}
+/* Under the portrait, as wide as its frame. */
 .callout-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 4px 20px;
-  margin-top: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 14px;
+  /* The fit number is sized from this width (cqi below). */
+  container-type: inline-size;
   animation: rise 0.6s var(--ease-out) 0.2s both;
 }
 .callout {
@@ -844,67 +905,91 @@ defineExpose({ scroller, onScroll });
   min-width: 0;
   color: var(--sheet-line);
 }
-.callout-arrow {
-  flex: none;
-}
 .fit-tag {
   display: flex;
+  flex: 1;
   align-items: stretch;
   min-width: 0;
-  margin: 18px 0 0;
+  margin: 0;
   border: 1.5px solid var(--sheet-line);
   background: var(--canvas);
   line-height: 1;
 }
+/* "75% fit": the number large with the word beside it. The reasons are listed beside the portrait. */
 .fit-num {
-  display: grid;
-  place-items: center;
-  padding: 8px 10px;
-  border-right: 1.5px solid var(--sheet-line);
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 8px 10px;
   background: var(--sheet-tone);
   color: var(--ink);
   font-family: var(--font-wide);
-  font-weight: 800;
-  font-stretch: 112%;
-  font-size: 20px;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-size: clamp(28px, 18cqi, 52px);
+  line-height: 0.9;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
 }
-.fit-text {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 8px 12px;
+.fit-word {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
-.fit-what {
-  font-family: var(--font-wide);
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--ink);
+.fit-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
 }
-.fit-why {
-  max-width: 36ch;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.35;
-  color: var(--sheet-line);
+/* The logo's orange up arrow, as tall as the number. */
+.fit-arrow {
+  flex: none;
+  width: auto;
+  height: 0.78em;
+  fill: none;
+  stroke: var(--spark-flame);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Wider profiles: the fit is a small 4:3 box, centered under the portrait, number over "fit". */
+@container person (min-width: 561px) {
+  .callout {
+    justify-content: center;
+  }
+  .fit-tag {
+    flex: none;
+    width: 38%;
+    aspect-ratio: 4 / 3;
+  }
+  .fit-num {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px;
+    font-size: clamp(18px, 9cqi, 26px);
+  }
 }
 .interested {
-  margin: 18px 0 0;
+  margin: 0;
+  text-align: center;
   padding: 7px 12px;
   border: 1px solid var(--match-line);
   background: var(--match-tint);
   color: var(--match-ink);
 }
 
-/* Three columns: the portrait, hello and studies, then needs and availability. */
+/* Three columns: the portrait, the name and introduction, then needs and availability. */
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr);
   gap: 40px;
   align-items: start;
-  padding: 8px var(--pad) 64px;
+  padding: 44px var(--pad) 64px;
 }
 .cols > .col {
   min-width: 0;
@@ -926,14 +1011,67 @@ defineExpose({ scroller, onScroll });
   }
 }
 @container person (max-width: 560px) {
+  /*
+   * Phones, founders: the pitch band comes right after the introduction, before Looking for and
+   * Availability. The columns dissolve into the scroll area's own column so the band can sit
+   * between them; each keeps the page padding itself.
+   */
+  .pitch-first {
+    display: flex;
+    flex-direction: column;
+  }
+  .pitch-first .cols {
+    display: contents;
+  }
+  .pitch-first .cols > .col {
+    padding: 0 var(--pad);
+  }
+  .pitch-first .frame-col {
+    order: 1;
+    padding-top: 44px;
+  }
+  .pitch-first .cols > .col:not(.frame-col, .col-side) {
+    order: 2;
+    margin: 32px 0 40px;
+  }
+  .pitch-first .band {
+    order: 3;
+  }
+  .pitch-first .col-side {
+    order: 4;
+    margin-top: 40px;
+  }
+  .pitch-first .body {
+    order: 5;
+  }
   .cols {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
     padding-bottom: 48px;
   }
+  /* Phones: the fit is a square beside the portrait, its bottom edge level with the frame's. */
   .frame-col {
     grid-row: auto;
-    width: min(200px, 60%);
+    display: grid;
+    grid-template-columns: min(200px, 60%) min(88px, 26%);
+    align-items: end;
+    gap: 14px;
+  }
+  .callout-row {
+    margin-top: 0;
+  }
+  .callout,
+  .fit-tag {
+    width: 100%;
+  }
+  .fit-tag {
+    aspect-ratio: 1;
+  }
+  .fit-num {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: clamp(22px, 30cqi, 30px);
   }
 }
 .frame {
@@ -951,23 +1089,6 @@ defineExpose({ scroller, onScroll });
 }
 .frame-avatar::after {
   display: none;
-}
-.frame-tag {
-  position: absolute;
-  left: -1.5px;
-  top: -24px;
-  max-width: calc(100% + 3px);
-  padding: 5px 7px;
-  overflow: hidden;
-  border: 1.5px solid var(--sheet-line);
-  border-bottom: 0;
-  background: var(--sheet-tone);
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .handle {
   position: absolute;
@@ -1007,8 +1128,8 @@ defineExpose({ scroller, onScroll });
 .sheet-title {
   margin: 32px 0 10px;
   font-family: var(--font-wide);
-  font-weight: 900;
-  font-stretch: 125%;
+  font-weight: 600;
+  font-stretch: 100%;
   font-size: 24px;
   line-height: 1;
   letter-spacing: -0.01em;
@@ -1020,13 +1141,34 @@ defineExpose({ scroller, onScroll });
   font-size: clamp(34px, 5cqi, 54px);
   line-height: 0.9;
 }
+/* The person's name, where the column's heading would be; long names wrap rather than overflow. */
+.sheet-title.name {
+  overflow-wrap: anywhere;
+}
+/* Pronouns beside the name: small, in the body type, as written. */
+.name-pronouns {
+  margin-left: 0.5em;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-stretch: normal;
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--muted);
+}
+/* Major, university and class, right under the name, before what they've built. */
+.studies {
+  margin: 14px 0 16px;
+}
+.role-pills {
+  margin-top: 14px;
+}
+.studies p {
+  margin: 0;
+}
 .col > .sheet-title:first-child {
   margin-top: 0;
-}
-.hello {
-  margin: 14px 0 8px;
-  font-weight: 600;
-  color: var(--ink);
 }
 .prose {
   margin: 0;
@@ -1100,6 +1242,14 @@ defineExpose({ scroller, onScroll });
   padding: 8px 12px;
   border: 1px solid var(--line-strong);
   background: var(--canvas);
+}
+/* Roles they're hiring for sit above the skills they need. */
+.roles-open {
+  margin-bottom: 6px;
+}
+.role-icon {
+  flex: none;
+  color: var(--sheet-line);
 }
 .row-item.match {
   border-color: var(--match-line);
@@ -1181,24 +1331,41 @@ defineExpose({ scroller, onScroll });
   flex: 1 1 420px;
   min-width: 0;
 }
+/* "Lena's pitch": a section title, the size of the other titles on the page. */
 .band-label {
-  margin: 0 0 12px;
-  color: var(--muted);
+  margin: 0 0 16px;
+  font-weight: 600;
+  font-size: clamp(24px, 3cqi, 32px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 .band-big {
   margin: 0;
   font-family: var(--font-wide);
-  font-weight: 900;
-  font-stretch: 125%;
-  font-size: clamp(34px, 7.4cqi, 104px);
+  font-weight: 400;
+  font-stretch: 100%;
+  font-size: clamp(26px, 4.6cqi, 60px);
   line-height: 0.92;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+/* A founder's title and one-liner are centered, the one-liner inset from the band's edges. */
+.band-label.pitch {
+  text-align: center;
+}
+.band-big.pitch {
+  padding: 0 clamp(12px, 6cqi, 64px);
+  text-align: center;
+}
+/* A missing one-liner (only its founder sees this): the prompt in place of the pitch, muted. */
+.band-big.placeholder {
+  color: var(--muted);
+}
 .band.long .band-big {
-  font-size: clamp(24px, 4cqi, 52px);
+  font-size: clamp(19px, 2.6cqi, 32px);
   font-stretch: 112%;
   line-height: 1.05;
   letter-spacing: -0.01em;
@@ -1294,6 +1461,66 @@ defineExpose({ scroller, onScroll });
 .step:disabled {
   opacity: 0.35;
   cursor: default;
+}
+/* Opens the rest of the pitch (problem, solution, traction…). */
+/* Only founders have this row (Read more); centered under the centered pitch. */
+.band-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+/* "Team of N": plain text in the label style, no box, between the title and the one-liner. */
+.band-team {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: -6px 0 16px;
+  color: var(--muted);
+}
+/* A quiet text link, not a boxed button: the extra rows are secondary. */
+.see-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--hit);
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.see-more:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.read-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--hit);
+  padding: 0 14px;
+  border: 1.5px solid var(--ink);
+  background: var(--canvas);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background var(--dur-fast) ease;
+}
+.read-more:hover {
+  background: var(--state-hover);
+}
+.read-more-chevron {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.read-more-chevron.open {
+  transform: rotate(180deg);
 }
 .answers {
   display: grid;
@@ -1402,7 +1629,7 @@ defineExpose({ scroller, onScroll });
   top: 6px;
   right: 18px;
   font-family: var(--font-wide);
-  font-weight: 900;
+  font-weight: 600;
   font-size: 88px;
   line-height: 1;
   color: var(--you);
@@ -1414,8 +1641,8 @@ defineExpose({ scroller, onScroll });
 .prompt p {
   margin: 10px 0 0;
   font-family: var(--font-wide);
-  font-weight: 800;
-  font-stretch: 112%;
+  font-weight: 500;
+  font-stretch: 100%;
   font-size: 19px;
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -1545,10 +1772,8 @@ defineExpose({ scroller, onScroll });
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.end {
-  margin: 8px 0 0;
-  text-align: center;
-  color: var(--muted);
+.end-marker {
+  height: 1px;
 }
 .unavailable {
   margin: 0;
@@ -1654,7 +1879,6 @@ defineExpose({ scroller, onScroll });
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .word-line,
   .callout-row,
   .cols > .col,
   .cue svg {

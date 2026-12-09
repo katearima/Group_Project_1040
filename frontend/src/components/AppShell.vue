@@ -97,10 +97,11 @@ watch(
     </nav>
     <span class="spacer"></span>
     <NotificationBell />
-    <span class="me">
+    <!-- Your picture and username open the Profile tab. -->
+    <button type="button" class="me" aria-label="Your profile" title="Your profile" @click="go('profile')">
       <Avatar :username="state.username ?? '?'" :size="30" />
       <span class="me-name">{{ state.username }}</span>
-    </span>
+    </button>
     <button type="button" class="icon-btn bare" aria-label="Sign out" title="Sign out" @click="signOut">
       <LogOut :size="18" aria-hidden="true" />
     </button>
@@ -211,10 +212,24 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: var(--hit);
   margin-left: var(--space-1);
+  padding: 0 10px 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
   font-weight: 500;
   font-size: var(--text-sm);
   color: var(--ink);
+  cursor: pointer;
+  transition: background var(--dur-fast) ease;
+}
+.me:hover {
+  background: var(--state-hover);
+}
+.me:active {
+  background: var(--state-press);
 }
 
 /* Page changes: the old page fades up and out, the new one rises in. */
