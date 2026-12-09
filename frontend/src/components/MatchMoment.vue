@@ -125,8 +125,8 @@ onUnmounted(() => {
 h2 {
   margin-bottom: var(--space-3);
   font-family: var(--font-wide);
-  font-weight: 900;
-  font-stretch: 125%;
+  font-weight: 600;
+  font-stretch: 100%;
   font-size: clamp(2rem, 9vw, 2.75rem);
   line-height: 0.95;
   letter-spacing: -0.02em;
@@ -135,8 +135,8 @@ h2 {
 .actions .btn {
   border-radius: 3px;
   font-family: var(--font-wide);
-  font-weight: 700;
-  font-stretch: 110%;
+  font-weight: 500;
+  font-stretch: 100%;
   font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;

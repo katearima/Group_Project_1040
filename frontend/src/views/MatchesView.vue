@@ -137,7 +137,7 @@ async function unmatch(user: string) {
               <button class="btn quiet small" type="button" :disabled="working === person.user" :aria-busy="working === person.user && acting === 'pass'" :aria-label="`Pass on ${nameOf(person.user)}`" @click="respond(person.user, false)">
                 <X :size="15" aria-hidden="true" /> {{ working === person.user && acting === "pass" ? "Passing…" : "Pass" }}
               </button>
-              <button class="btn small" type="button" :disabled="working === person.user" :aria-busy="working === person.user && acting === 'interested'" @click="respond(person.user, true)">
+              <button class="btn small interest" type="button" :disabled="working === person.user" :aria-busy="working === person.user && acting === 'interested'" @click="respond(person.user, true)">
                 <Heart :size="15" aria-hidden="true" /> {{ working === person.user && acting === "interested" ? "Sending…" : "Show interest back" }}
               </button>
             </span>
@@ -193,7 +193,7 @@ async function unmatch(user: string) {
     >
       <template v-if="incoming.some((each) => each.user === viewing)">
         <button class="btn quiet large" type="button" @click="respondFromSheet(viewing!, false)"><X :size="17" aria-hidden="true" /> Pass</button>
-        <button class="btn large" type="button" @click="respondFromSheet(viewing!, true)"><Heart :size="17" aria-hidden="true" /> Show interest back</button>
+        <button class="btn large interest" type="button" @click="respondFromSheet(viewing!, true)"><Heart :size="17" aria-hidden="true" /> Show interest back</button>
       </template>
       <template v-else-if="matches.some((each) => each.user === viewing)">
         <span></span>
@@ -223,7 +223,7 @@ async function unmatch(user: string) {
   margin: 0;
   padding: var(--space-6);
   border-radius: var(--radius-card);
-  background: var(--band);
+  background: var(--card-glass);
   color: var(--muted);
 }
 .rows {
@@ -233,7 +233,7 @@ async function unmatch(user: string) {
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--canvas);
+  background: var(--card-glass);
 }
 .rows li {
   display: flex;

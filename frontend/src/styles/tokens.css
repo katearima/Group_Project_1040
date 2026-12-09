@@ -23,6 +23,7 @@
 
   /* Glass and scrims */
   --bar-glass: rgba(253, 252, 252, 0.86); /* the blurred top and bottom bars */
+  --card-glass: rgba(252, 242, 240, 0.7); /* cards (in-page profiles, .card, empty states, Matches lists): a paler tint of the logo orange, like --sheet-tone, the backdrop showing through */
   --scrim: rgba(20, 18, 15, 0.32); /* behind sheets and dialogs */
   --tint-paper: #f3f0e6; /* empty photo slots */
   --tint-cobalt: #eef1fc; /* the selected choice in pickers */
@@ -50,6 +51,19 @@
   --role-founder-tint: #fdece6;
   --role-builder: var(--spark-cobalt);
   --role-builder-tint: var(--tint-cobalt);
+  /* Role chips on a profile: a yellow-orange (tertiary) Founder and a violet Builder, strong enough to stand out on the peach card. */
+  --chip-founder: #f0a21e;
+  --chip-founder-tint: #fde6b8;
+  --chip-builder: #7a5cdb;
+  --chip-builder-tint: #e6defb;
+
+  /* Show interest: a light blue-violet, the one filled button that isn't ink. White text is 4.8:1 (AA). */
+  --interest: #7a5cdb;
+  --interest-hover: #6346c4;
+
+  /* The pale blue shape fixed behind every page (base.css, body::before): a wash of the logo's sky blue. */
+  --backdrop: #eff5fa;
+  --backdrop-deep: #e2edf7;
 
   /* Meaning */
   --danger: #b42318;
@@ -64,7 +78,7 @@
    * the band, the action bar), a deeper shade of it for thin lines and small labels (AA on canvas,
    * band, plate and the tone), and an olive pair that only marks what matches you.
    */
-  --sheet-tone: #eee6e2;
+  --sheet-tone: #f7e3de; /* the logo orange (#e8552e) hue, pale */
   --sheet-line: #76625c;
   --match-tint: #ebeed8;
   --match-line: #c6cc9c;

@@ -43,8 +43,8 @@ describe("matchReasons", () => {
 
   test("interests: the same ones first, otherwise the same area", () => {
     const viewer = person({ interests: ["Climate tech", "Music"] });
-    expect(matchReasons(viewer, person({ interests: ["climate", "music", "Fintech"] }))).toEqual(["Both into Climate and Music"]);
-    expect(matchReasons(viewer, person({ interests: ["Agriculture"] }))).toEqual(["Both care about climate & energy"]);
+    expect(matchReasons(viewer, person({ interests: ["climate", "music", "Fintech"] }))).toEqual(["You're both into Climate and Music"]);
+    expect(matchReasons(viewer, person({ interests: ["Agriculture"] }))).toEqual(["You both care about climate & energy"]);
   });
 
   test("campus, place, and hours, strongest reasons first and at most four", () => {
@@ -52,10 +52,10 @@ describe("matchReasons", () => {
     const candidate = person({ university: " mit ", location: "MIT Campus", availability: 11, skills: ["Python"], interests: ["Music"] });
     expect(matchReasons(viewer, candidate, 10)).toEqual([
       "You both know Python",
-      "Both into Music",
-      "Both at mit",
-      "Both near MIT Campus",
-      "Both give 11–15 hours a week",
+      "You're both into Music",
+      "You're both at mit",
+      "You're both near MIT Campus",
+      "You both give 11–15 hours a week",
     ]);
     expect(matchReasons(viewer, candidate)).toHaveLength(4);
   });

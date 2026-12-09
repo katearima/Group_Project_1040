@@ -32,6 +32,16 @@
 .btn:active:not(:disabled) {
   transform: scale(0.97);
 }
+/* Show interest (and Show interest back) in violet rather than ink. */
+.btn.interest {
+  border-color: var(--interest);
+  background: var(--interest);
+  color: var(--on-ink);
+}
+.btn.interest:hover:not(:disabled) {
+  border-color: var(--interest-hover);
+  background: var(--interest-hover);
+}
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -191,12 +201,16 @@
   background: var(--band);
   border-radius: var(--radius-card);
 }
-/* A bordered container for lists and forms. */
+/* A bordered container for lists and forms, in the profile card's light tint. */
 .card {
-  background: var(--canvas);
+  background: var(--card-glass);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   padding: var(--space-6);
+}
+/* The Profile tab's own cards stay neutral (no hue), as they were before the tint. */
+.profile-page .card {
+  background: var(--canvas);
 }
 
 /* ---------- Page layout ---------- */
@@ -440,7 +454,7 @@ textarea[aria-invalid="true"] {
   align-items: center;
   text-align: center;
   padding: var(--space-12) var(--space-6);
-  background: var(--band);
+  background: var(--card-glass);
   border-radius: var(--radius-card);
   color: var(--muted);
   overflow: hidden;

@@ -99,5 +99,5 @@ export function nameOf(user: string): string {
 export const ROLE_LABEL: Record<PublicProfile["role"], string> = {
   FOUNDER: "Founder",
   BUILDER: "Builder",
-  BOTH: "Founder and builder",
+  BOTH: "Founder and Builder",
 };

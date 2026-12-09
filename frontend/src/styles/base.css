@@ -19,6 +19,24 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * One pale blue shape behind the whole app: a large rounded square tilted off the top-right
+ * corner. It is fixed, so it stays put while pages scroll, and sits under every surface.
+ */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: -34vmax;
+  right: -30vmax;
+  width: 80vmax;
+  height: 80vmax;
+  border-radius: 22%;
+  background: linear-gradient(200deg, var(--backdrop-deep), var(--backdrop) 70%);
+  transform: rotate(-28deg);
+  pointer-events: none;
+}
+
 /* Display type: light weight, tight tracking. Never bold. */
 h1,
 h2,
