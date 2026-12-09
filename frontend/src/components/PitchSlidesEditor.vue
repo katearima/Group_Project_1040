@@ -91,7 +91,7 @@ async function remove(slide: string) {
         </div>
         <div class="row">
           <button type="button" class="btn quiet small" :disabled="busy" @click="draft = null">Cancel</button>
-          <button type="button" class="btn small" :disabled="busy" @click="addDraft">
+          <button type="button" class="btn small" :disabled="busy" :aria-busy="busy" @click="addDraft">
             {{ busy ? "Adding…" : "Add slide" }}
           </button>
         </div>

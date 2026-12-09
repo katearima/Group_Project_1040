@@ -94,7 +94,7 @@ async function save() {
 
       <p v-if="error" class="alert" role="alert">{{ error }}</p>
       <div class="row">
-        <button class="btn" type="submit" :disabled="!changed">{{ saving ? "Saving…" : "Save pitch details" }}</button>
+        <button class="btn" type="submit" :disabled="!changed" :aria-busy="saving">{{ saving ? "Saving…" : "Save pitch details" }}</button>
       </div>
     </fieldset>
   </form>

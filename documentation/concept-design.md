@@ -66,8 +66,8 @@ state
     a visible Flag
 
   Rule: A user has at most one profile.
-  Rule: A user has exactly one role; BOTH means founder and builder at once. A FOUNDER or BUILDER may later become BOTH, but a role never narrows.
-  Rule: Only profiles with role FOUNDER or BOTH can have startup pitches.
+  Rule: A user has exactly one role; BOTH means founder and builder at once. The user may change it at any time, in any direction.
+  Rule: Only profiles with role FOUNDER or BOTH can set or show startup pitches; a builder's earlier pitch is kept, hidden.
   Rule: Availability cannot be negative.
   Rule: Graduation year is a positive whole number.
   Rule: Latitude is between -90 and 90 and longitude is between -180 and 180.
@@ -125,20 +125,22 @@ setStartupPitch(user: User, pitch: String)
     set startupPitch to pitch
 ```
 
-**becomeBoth**
+**setRole**
 
 ```text
-becomeBoth(user: User, pitch: String)
-  where user has a profile with role FOUNDER
+setRole(user: User, role: Role, pitch: String)
+  where user has a profile
+  and role is FOUNDER, BUILDER, or BOTH
+  and, if role is FOUNDER or BOTH and the profile is visible,
+      the profile has a startupPitch or pitch is nonempty
   then
-    set role to BOTH, keeping the existing startupPitch
-  where user has a profile with role BUILDER
-  and pitch is nonempty
-  then
-    set role to BOTH and startupPitch to pitch
+    set role to role
+    if role is FOUNDER or BOTH and pitch is nonempty,
+      set startupPitch to pitch
+    keep the startupPitch and neededSkills otherwise
 ```
 
-A builder must supply a startup pitch in the same step, so a published profile stays complete. Becoming BOTH widens who a former builder is compatible with (other builders), so their recommendations are refreshed.
+People can change their role in any direction, as often as they like (a user study change: a participant who chose Both at sign-up wanted to switch back and couldn't). A published profile that becomes a founder needs a pitch, so it stays complete; a kept pitch counts. Becoming a BUILDER keeps the pitch and needed skills, but they are hidden and not used for matching while the role is BUILDER, so choosing a founder role again brings them back. A role change refreshes recommendations for every pair the new role allows and deactivates the ones it no longer allows (two builders).
 
 **updateProfile**
 
@@ -155,7 +157,7 @@ updateProfile(user: User, information: ProfileData)
     keep the owner, role, startupPitch, and visibility unchanged
 ```
 
-Here, `ProfileData` is a value containing `name: String`, `university: String`, `major: String`, `graduationYear: Number`, `skills: set of String`, `experience: String`, `interests: set of String`, `location: String`, `latitude: Number`, and `longitude: Number`. All these fields are supplied when updating a profile. It does not include owner, role, startup pitch, preferences, or visibility. Startup pitches are changed only through `setStartupPitch` and `becomeBoth`.
+Here, `ProfileData` is a value containing `name: String`, `university: String`, `major: String`, `graduationYear: Number`, `skills: set of String`, `experience: String`, `interests: set of String`, `location: String`, `latitude: Number`, and `longitude: Number`. All these fields are supplied when updating a profile. It does not include owner, role, startup pitch, preferences, or visibility. Startup pitches are changed only through `setStartupPitch` and `setRole`.
 
 **publishProfile**
 
@@ -444,6 +446,7 @@ state
     a from User
     a to User
     a status DecisionStatus
+    a note String
     unique from and to
 
   a set of Matches with
@@ -454,6 +457,7 @@ state
   Rule: A match is an unordered pair of users.
   Rule: A pair can have at most one active match.
   Rule: A match exists exactly when both users have INTERESTED decisions about each other.
+  Rule: A note is at most 200 characters (trimmed) and is empty for PASSED decisions.
 ```
 
 ### Actions
@@ -461,12 +465,13 @@ state
 **showInterest**
 
 ```text
-showInterest(from: User, to: User)
+showInterest(from: User, to: User, note: String)
   where from and to are different users
+  and note, trimmed, is at most 200 characters
   and they are not already matched
   and from has not already made a decision about to
   then
-    record that from is INTERESTED in to
+    record that from is INTERESTED in to, with the trimmed note (possibly empty)
 
     if to has already expressed interest in from:
       create a match between from and to
@@ -978,7 +983,7 @@ The same decision applies whether the user passes from their discovery feed or t
 When Keti shows interest in Bumba, and they have not matched yet, Bumba receives a notification.
 
 ```text
-when MutualMatching.showInterest(from, to)
+when MutualMatching.showInterest(from, to, note)
 
 where MutualMatching:
   no match exists between from and to
@@ -988,11 +993,12 @@ then
     to,
     actor: from,
     "Someone is interested in you!",
+    preview: messagePreview(note),
     profileLink(from)
   )
 ```
 
-The notification records who caused it (`actor`), and the app shows it as "Keti P. is interested in you", using the short name Bumba could already see in his Interested in You list. Bumba can click the notification to see Keti's profile.
+The notification records who caused it (`actor`), and the app shows it as "Keti P. is interested in you", using the short name Bumba could already see in his Interested in You list. If Keti added a note (at most 200 characters), its first 120 characters are the preview, and the full note shows with her in Interested in You. Bumba can click the notification to see Keti's profile.
 
 Keti will also appear in his Interested in You section, which gets its information directly from `MutualMatching`.
 

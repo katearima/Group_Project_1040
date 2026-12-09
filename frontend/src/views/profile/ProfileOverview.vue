@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { watch } from "vue";
 import { ChevronRight, EyeOff } from "lucide-vue-next";
-import { api } from "../../api/client.ts";
-import { call, useSession } from "../../state/session.ts";
+import { useSession } from "../../state/session.ts";
 import { useNav } from "../../state/nav.ts";
-import { useToast } from "../../state/toast.ts";
 import { ROLE_LABEL } from "../../state/profiles.ts";
-import { type MissingItem, hasEverPublished, listInWords, markPublished, publishToastMessage } from "../../state/publishing.ts";
+import { type MissingItem, listInWords, markPublished } from "../../state/publishing.ts";
+import { useVisibility } from "../../state/visibility.ts";
 import Sticker from "../../components/Sticker.vue";
 import type { Mine, Section } from "./sections.ts";
 
@@ -14,10 +13,8 @@ const props = defineProps<{ mine: Mine; missing: MissingItem[]; sections: Sectio
 const emit = defineEmits<{ changed: []; fix: [item: MissingItem] }>();
 
 const { go } = useNav();
-const { show } = useToast();
 const { state } = useSession();
-const busy = ref(false);
-const publishError = ref<string | null>(null);
+const { working, error: publishError, publish, hide } = useVisibility(() => emit("changed"));
 
 watch(
   () => [state.username, props.mine.visible] as const,
@@ -26,33 +23,6 @@ watch(
   },
   { immediate: true },
 );
-
-async function publish() {
-  publishError.value = null;
-  const firstPublish = !hasEverPublished(state.username);
-  busy.value = true;
-  const result = await call("/profiles/publish", (session) => api.profiles.publish({ session }));
-  busy.value = false;
-  if (result.ok) {
-    markPublished(state.username);
-    show(publishToastMessage(firstPublish));
-    emit("changed");
-    if (firstPublish) go("discover");
-  } else publishError.value = result.message;
-}
-
-/** Takes the profile out of Discover; existing matches can still view it. */
-async function hide() {
-  publishError.value = null;
-  busy.value = true;
-  const result = await call("/profiles/hide", (session) => api.profiles.hide({ session }));
-  busy.value = false;
-  if (result.ok) {
-    markPublished(state.username);
-    show("Your profile is hidden from Discover. Existing matches can still view it.");
-    emit("changed");
-  } else show(result.message, "error");
-}
 
 const others = () => props.sections.filter((section) => section.id !== "overview");
 </script>
@@ -72,14 +42,23 @@ const others = () => props.sections.filter((section) => section.id !== "overview
       </template>
       <p v-else>Everything is in place. Publishing makes you visible in Discover; existing matches can always view your profile.</p>
       <p v-if="publishError" class="alert" role="alert">{{ publishError }}</p>
-      <button class="btn" type="button" :disabled="busy || missing.length > 0" @click="publish">Publish profile</button>
+      <button
+        class="btn"
+        type="button"
+        :disabled="working !== null || missing.length > 0"
+        :aria-busy="working === 'publish'"
+        @click="publish"
+      >
+        {{ working === "publish" ? "Publishing…" : "Publish profile" }}
+      </button>
     </section>
     <section v-else class="card live">
-      <span class="chip good dot">Published</span>
+      <span class="chip good dot">Visible in Discover</span>
       <p class="muted">{{ ROLE_LABEL[mine.role] }}. You appear in other people's Discover queues.</p>
-      <button class="btn quiet small" type="button" :disabled="busy" @click="hide">
-        <EyeOff :size="14" aria-hidden="true" /> Unpublish profile
+      <button class="btn quiet small" type="button" :disabled="working !== null" :aria-busy="working === 'hide'" @click="hide">
+        <EyeOff :size="14" aria-hidden="true" /> {{ working === "hide" ? "Hiding…" : "Hide my profile" }}
       </button>
+      <p v-if="publishError" class="alert" role="alert">{{ publishError }}</p>
     </section>
 
     <nav class="card parts" aria-label="Profile sections">

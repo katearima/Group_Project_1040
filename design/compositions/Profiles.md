@@ -13,14 +13,14 @@ publication rule. The composition forwards its refusals without separate checks.
 ## Recommendation refresh
 
 Publishing (Reaction 1), updating a profile, setting a startup pitch or needed skills (Reaction 2), and
-becoming both a founder and a builder each cause the same recommendation refresh, owned by
+changing role each cause the same recommendation refresh, owned by
 one internal reaction per trigger: a successful ProfileSetting `publishProfile` [refreshes the user's recommendations](reaction:Profiles.Refreshing.RefreshOnPublish),
 as do a successful `updateProfile` [after an update](reaction:Profiles.Refreshing.RefreshOnUpdate),
 a successful `setStartupPitch` [after a new pitch](reaction:Profiles.Refreshing.RefreshOnPitch),
 a successful `setNeededSkills` [after new needed skills](reaction:Profiles.Refreshing.RefreshOnNeeds),
-and a successful `becomeBoth` [after a role change](reaction:Profiles.Refreshing.RefreshOnBecomeBoth).
-Becoming BOTH only widens the compatible roles, so the refresh adds recommendations with
-people who were not candidates before and keeps every existing one.
+and a successful `setRole` [after a role change](reaction:Profiles.Refreshing.RefreshOnRoleChange).
+A role change can also narrow the compatible roles (to BUILDER), so it also deactivates the
+recommendations that are no longer allowed; see Change role.
 Recommendations triggers the same refresh after saved preferences. A refused action
 triggers nothing. After its trigger, the reaction reads ProfileSetting
 `_recommendationData` for that user fresh. Only when that profile is
@@ -48,11 +48,9 @@ queries to Recommending as returned.
 Refreshes for different pairs are separate Recommending actions and are not atomic with
 the profile change or with each other. If a refresh faults, the endpoint reports the fault;
 the profile change and any refreshes already made remain. Retrying the same request is safe
-for publish (publishing a visible profile succeeds again), updates and set pitch (the same
-values are written again), and set preferences (see Recommendations), and any later
-publish, update, pitch, or preference change recomputes every pair of that user. Retrying
-become both after the role already changed is refused with `ALREADY_BOTH`, so refreshes a
-fault interrupted are made by that user's next publish, update, pitch, or preference change.
+for publish (publishing a visible profile succeeds again), updates, set pitch, and change role
+(the same values are written again), and set preferences (see Recommendations), and any later
+publish, update, pitch, role, or preference change recomputes every pair of that user.
 
 Flows for different users are not serialized against each other. When two users' changes
 interleave, a pair's score can be computed from the other user's slightly older data and
@@ -111,19 +109,31 @@ success. Needed skills are optional, so publishing never requires them.
 Profiles.Requests.SetNeededSkills at /profiles/set-needed-skills
 ```
 
-## Become both a founder and a builder
+## Change role
 
-A signed-in founder or builder may [become both](reaction:Profiles.Requests.BecomeBoth),
-supplying a `pitch` (empty by default). ProfileSetting `becomeBoth` refuses a missing profile
-(`ROLE_PROFILE_NOT_FOUND`), a profile that is already BOTH (`ALREADY_BOTH`), and a builder
-with an empty pitch (`ROLE_PITCH_REQUIRED`), without changes. A builder's role and new pitch
-change together, so a visible builder profile stays complete and visible. A founder keeps
-their pitch and the supplied pitch is not used. On success the recommendation refresh runs
-and the endpoint returns success. There is no way back from BOTH, and a founder cannot
-become a builder only, or the reverse.
+A signed-in user may [change their role](reaction:Profiles.Requests.SetRole) to FOUNDER,
+BUILDER, or BOTH, in any direction and as often as they like, supplying a `pitch` (empty by
+default). ProfileSetting `setRole` refuses a missing profile (`ROLE_PROFILE_NOT_FOUND`), a role
+that is not one of the three (`INVALID_ROLE`), and a visible profile that would become a founder
+without any pitch, stored or supplied (`ROLE_PITCH_REQUIRED`), without changes. A nonempty pitch
+for a founder role is saved in the same step, so a visible profile stays complete and visible.
+Changing to BUILDER keeps the pitch and needed skills, hidden and unused, so choosing a founder
+role again brings them back. Choosing the role the profile already has succeeds and changes
+nothing. On success the endpoint answers with the new role after the flow settles.
+
+Two kinds of reactions follow a successful `setRole`. The recommendation refresh above adds or
+updates every pair the new role allows. A role that no longer allows some pairs (two BUILDERs)
+[deactivates the user's recommendations](reaction:Profiles.Refreshing.DeactivateForwardOnRoleChange)
+of each profile ProfileSetting `_incompatibleCandidates` names, and
+[theirs of the user](reaction:Profiles.Refreshing.DeactivateBackOnRoleChange), when still eligible,
+like hiding does. The refresh touches only compatible pairs and the deactivation only incompatible
+ones, so the two never act on the same pair and their order does not matter. A pair deactivated
+this way keeps its status and returns when a later role change makes it compatible again.
+Decisions already recorded in MutualMatching stay; existing matches and their conversations are
+not affected.
 
 ```endpoints
-Profiles.Requests.BecomeBoth at /profiles/become-both
+Profiles.Requests.SetRole at /profiles/set-role
 ```
 
 ## Publish profile

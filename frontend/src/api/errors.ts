@@ -59,7 +59,8 @@ const messages: Record<string, Record<string, string>> = {
   },
   "/matching/show-interest": {
     CONFLICT: "You already responded to this person.",
-    INVALID_REQUEST: "You can't show interest in yourself.",
+    // Self-interest is answered NOT_FOUND by the guard, so this is a note over 200 characters.
+    INVALID_REQUEST: "Your note is too long. Keep it to 200 characters.",
     NOT_FOUND: "That person is no longer available.",
   },
   "/matching/pass": {
@@ -76,9 +77,8 @@ const messages: Record<string, Record<string, string>> = {
     CONFLICT: "This conversation is closed, so you can't send messages any more.",
     NOT_FOUND: "This conversation no longer exists.",
   },
-  "/profiles/become-both": {
-    INVALID_REQUEST: "Add a startup pitch to become a founder as well.",
-    CONFLICT: "You're already both a founder and a builder.",
+  "/profiles/set-role": {
+    INVALID_REQUEST: "Add a startup pitch to become a founder.",
     NOT_FOUND: "Create your profile first.",
   },
   "/chats/messages": { NOT_FOUND: "This conversation no longer exists." },

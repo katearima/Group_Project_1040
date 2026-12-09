@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BookOpen, BrainCircuit, HeartPulse, PenTool, Server, Sprout } from "lucide-vue-next";
-import { nextTick, onMounted, onUnmounted, reactive, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from "vue";
 import { useSession } from "../state/session.ts";
 import BrandMark from "../components/BrandMark.vue";
 import Marquee from "../components/Marquee.vue";
@@ -12,23 +12,84 @@ const { state, register, signIn } = useSession();
 const mode = ref<"sign-in" | "register">("sign-in");
 const username = ref("");
 const password = ref("");
+/** A refusal that isn't about one field (wrong password, rate limit, server trouble). */
 const error = ref<string | null>(null);
+/** "That username is already taken": the server's answer, shown under the username. */
+const taken = ref<string | null>(null);
 const busy = ref(false);
+/** Fields left (or submitted) at least once, so problems show after typing, not during it. */
+const touched = reactive({ username: false, password: false });
+const usernameEl = ref<HTMLInputElement | null>(null);
+const passwordEl = ref<HTMLInputElement | null>(null);
+
+/*
+ * The server's rules (Authenticating): a username is 3 to 32 letters, numbers, underscores or
+ * hyphens; a password is 8 to 128 characters. Checking them here lets each message name its field.
+ * A user study participant typed their email as the username, and the one combined error made
+ * them think their password was the problem.
+ */
+function usernameProblem(name: string): string | null {
+  const value = name.trim();
+  // An empty field is handled by the disabled button; only spaces would slip past it.
+  if (value === "") return name.length > 0 ? "Enter a username. Spaces alone don't count." : null;
+  if (value.includes("@")) return "That looks like an email. Your username is a short name others see, like lena_o, without @ or dots.";
+  if (value.length > 0 && value.length < 3) return "Use at least 3 characters.";
+  if (value.length > 32) return "Use at most 32 characters.";
+  const bad = [...new Set(value.replace(/[A-Za-z0-9_-]/g, ""))];
+  if (bad.length > 0) {
+    const named = bad.map((char) => (char === " " ? "spaces" : `“${char}”`)).join(", ");
+    return `Use only letters, numbers, underscores (_) and hyphens (-). Remove ${named}.`;
+  }
+  return null;
+}
+function passwordProblem(secret: string): string | null {
+  if (secret.length > 0 && secret.length < 8) return "Use at least 8 characters.";
+  if (secret.length > 128) return "Use at most 128 characters.";
+  return null;
+}
+
+/** An @ is the mistake from the study, so it shows at once; other problems wait until you leave the field. */
+const usernameError = computed(() => {
+  const problem = usernameProblem(username.value);
+  if (mode.value === "sign-in") {
+    return problem && username.value.includes("@") ? "Sign in with your username, not your email. Usernames never contain @." : null;
+  }
+  if (problem && (touched.username || username.value.includes("@"))) return problem;
+  return taken.value;
+});
+const passwordError = computed(() => (mode.value === "register" && touched.password ? passwordProblem(password.value) : null));
 
 async function submit() {
-  busy.value = true;
   error.value = null;
+  taken.value = null;
+  touched.username = true;
+  touched.password = true;
+  if (usernameError.value) return usernameEl.value?.focus();
+  if (passwordError.value) return passwordEl.value?.focus();
+  busy.value = true;
   const refusal =
     mode.value === "register"
       ? await register(username.value.trim(), password.value)
       : await signIn(username.value.trim(), password.value);
   busy.value = false;
-  if (refusal) error.value = refusal;
+  if (!refusal) return;
+  if (mode.value === "register" && refusal.error === "CONFLICT") {
+    taken.value = refusal.message;
+    usernameEl.value?.focus();
+  } else error.value = refusal.message;
 }
 
 function setMode(next: "sign-in" | "register") {
   mode.value = next;
   error.value = null;
+  taken.value = null;
+  touched.username = false;
+  touched.password = false;
+}
+
+/** Editing the username clears "already taken"; the server only knows once you try again. */
+function onUsernameInput() {
+  taken.value = null;
 }
 
 /*
@@ -171,27 +232,47 @@ onUnmounted(() => {
         </div>
         <div>
           <h2>{{ mode === "sign-in" ? "Welcome back" : "Create your account" }}</h2>
-          <p class="sub">{{ mode === "sign-in" ? "Sign in to see who's in your queue." : "Pick a username. Others will see it." }}</p>
+          <p class="sub">{{ mode === "sign-in" ? "Sign in with your username to see who's in your queue." : "Pick a username and a password. No email needed." }}</p>
         </div>
         <p v-if="state.notice" class="alert info" role="status">{{ state.notice }}</p>
         <div class="field">
           <label for="username">Username</label>
-          <input id="username" v-model="username" type="text" autocomplete="username" required />
-          <span v-if="mode === 'register'" class="hint">3 to 32 letters, numbers, underscores or hyphens.</span>
+          <input
+            id="username"
+            ref="usernameEl"
+            v-model="username"
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            :placeholder="mode === 'register' ? 'e.g. lena_o' : ''"
+            :aria-invalid="usernameError ? 'true' : undefined"
+            :aria-describedby="[mode === 'register' ? 'username-hint' : '', usernameError ? 'username-error' : ''].filter(Boolean).join(' ') || undefined"
+            required
+            @input="onUsernameInput"
+            @blur="touched.username = true"
+          />
+          <span v-if="mode === 'register'" id="username-hint" class="hint">Not your email. A short name others will see: 3 to 32 letters, numbers, underscores or hyphens.</span>
+          <span v-if="usernameError" id="username-error" class="field-error" role="alert">{{ usernameError }}</span>
         </div>
         <div class="field">
           <label for="password">Password</label>
           <input
             id="password"
+            ref="passwordEl"
             v-model="password"
             type="password"
             :autocomplete="mode === 'register' ? 'new-password' : 'current-password'"
+            :aria-invalid="passwordError ? 'true' : undefined"
+            :aria-describedby="[mode === 'register' ? 'password-hint' : '', passwordError ? 'password-error' : ''].filter(Boolean).join(' ') || undefined"
             required
+            @blur="touched.password = true"
           />
-          <span v-if="mode === 'register'" class="hint">At least 8 characters.</span>
+          <span v-if="mode === 'register'" id="password-hint" class="hint">At least 8 characters. Any letters, numbers or symbols.</span>
+          <span v-if="passwordError" id="password-error" class="field-error" role="alert">{{ passwordError }}</span>
         </div>
         <p v-if="error" class="alert" role="alert">{{ error }}</p>
-        <button class="btn large block" type="submit" :disabled="busy || !username || !password">
+        <button class="btn large block" type="submit" :disabled="busy || !username || !password" :aria-busy="busy">
           {{ busy ? "One moment…" : mode === "sign-in" ? "Sign in" : "Create account" }}
         </button>
       </form>

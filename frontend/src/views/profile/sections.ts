@@ -1,4 +1,4 @@
-import { Eye, Hammer, Heart, Images, LayoutGrid, Lightbulb, MessageSquareText, Repeat, SlidersHorizontal, UserRound, CircleUserRound } from "lucide-vue-next";
+import { Eye, EyeOff, Hammer, Heart, Images, LayoutGrid, Lightbulb, MessageSquareText, Repeat, SlidersHorizontal, UserRound, CircleUserRound } from "lucide-vue-next";
 import type { ProfileData } from "../../components/ProfileForm.vue";
 import { ROLE_LABEL } from "../../state/profiles.ts";
 import type { MissingItem } from "../../state/publishing.ts";
@@ -9,6 +9,7 @@ export type Mine = ProfileData & { profile: string; startupPitch: string | null;
 
 export type SectionId =
   | "overview"
+  | "visibility"
   | "basics"
   | "skills"
   | "interests"
@@ -47,6 +48,13 @@ export function profileSections(mine: Mine, missing: MissingItem[]): Section[] {
       description: "Where your profile stands, and what's in each part.",
       summary: "",
       icon: LayoutGrid,
+    },
+    {
+      id: "visibility",
+      label: "Visibility",
+      description: "Who can see your profile. Publish it to appear in Discover, or hide it any time.",
+      summary: mine.visible ? "Visible in Discover" : missing.length ? "Draft, not visible yet" : "Hidden from Discover",
+      icon: mine.visible ? Eye : EyeOff,
     },
     {
       id: "basics",
@@ -106,10 +114,10 @@ export function profileSections(mine: Mine, missing: MissingItem[]): Section[] {
       summary: "Skills, interests, universities, distance and hours you're looking for",
       icon: SlidersHorizontal,
     },
-    mine.role !== "BOTH" && {
+    {
       id: "role",
       label: "Role",
-      description: "You can be both a founder and a builder.",
+      description: "Founder, builder, or both. You can change it any time.",
       summary: ROLE_LABEL[mine.role],
       icon: Repeat,
     },

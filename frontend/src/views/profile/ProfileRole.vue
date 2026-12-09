@@ -1,78 +1,91 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { api } from "../../api/client.ts";
+import RolePicker from "../../components/RolePicker.vue";
 import { call } from "../../state/session.ts";
 import { useToast } from "../../state/toast.ts";
 import { ROLE_LABEL } from "../../state/profiles.ts";
 import type { Mine } from "./sections.ts";
 
-/** Widening a founder or builder to both, the only role change there is. */
+/**
+ * Choosing founder, builder, or both. Any change can be undone by choosing again: becoming a builder
+ * keeps the pitch and needed skills, hidden, for when a founder role is chosen again.
+ */
 const props = defineProps<{ mine: Mine }>();
 const emit = defineEmits<{ changed: [] }>();
 
+type Role = Mine["role"];
+const isFounder = (role: Role) => role === "FOUNDER" || role === "BOTH";
+
 const { show } = useToast();
-const changingRole = ref(false);
-const rolePitch = ref("");
-const roleError = ref<string | null>(null);
+const choice = ref<Role>(props.mine.role);
+const pitch = ref("");
+/** The server asked for a pitch: a published builder without a kept one is becoming a founder. */
+const askPitch = ref(false);
+const error = ref<string | null>(null);
 const busy = ref(false);
 
-function startRoleChange() {
-  changingRole.value = true;
-  rolePitch.value = "";
-  roleError.value = null;
-}
+watch(
+  () => props.mine.role,
+  (role) => (choice.value = role),
+);
+watch(choice, () => {
+  askPitch.value = false;
+  error.value = null;
+});
 
-/** A builder's pitch is saved in the same step. */
-async function becomeBoth() {
-  roleError.value = null;
+const changed = computed(() => choice.value !== props.mine.role);
+
+/** What the chosen change means, in one or two sentences. */
+const effect = computed(() => {
+  const from = props.mine.role;
+  const to = choice.value;
+  if (to === "BUILDER")
+    return "You'll stop seeing other builders in Discover. Your startup pitch is kept, hidden, in case you switch back.";
+  // Founders and Both meet everyone; only two builders never meet (`compatible` in ProfileSetting).
+  if (from === "BUILDER") return "You'll also meet other builders, and everyone will see your startup pitch.";
+  if (to === "BOTH") return "Your profile will say you're also open to joining other startups. Who you meet stays the same.";
+  return "Your profile will no longer say you're open to joining other startups. Who you meet stays the same.";
+});
+
+async function save() {
+  error.value = null;
   busy.value = true;
-  const result = await call("/profiles/become-both", (session) =>
-    api.profiles["become-both"]({ session, pitch: props.mine.role === "BUILDER" ? rolePitch.value : "" }),
+  const role = choice.value;
+  const result = await call("/profiles/set-role", (session) =>
+    api.profiles["set-role"]({ session, role, pitch: askPitch.value ? pitch.value : "" }),
   );
   busy.value = false;
   if (result.ok) {
-    changingRole.value = false;
-    show("You're now both a founder and a builder. Your recommendations are updating.");
+    askPitch.value = false;
+    pitch.value = "";
+    show(`You're now ${role === "BOTH" ? "a founder and a builder" : `a ${ROLE_LABEL[role].toLowerCase()}`}. Your recommendations are updating.`);
     emit("changed");
-  } else roleError.value = result.message;
+  } else if (result.error === "INVALID_REQUEST" && isFounder(role) && !askPitch.value) {
+    askPitch.value = true;
+  } else error.value = result.message;
 }
 </script>
 
 <template>
   <div class="stack">
-    <template v-if="!changingRole">
-      <p class="now">You're a <strong>{{ ROLE_LABEL[mine.role].toLowerCase() }}</strong>.</p>
-      <div class="section-head">
-        <div>
-          <h3>{{ mine.role === "BUILDER" ? "Also a founder?" : "Also a builder?" }}</h3>
-          <p class="muted">
-            {{ mine.role === "BUILDER" ? "Have a startup idea of your own?" : "Open to joining other startups too?" }}
-          </p>
-        </div>
-        <button class="btn quiet small" type="button" @click="startRoleChange">
-          {{ mine.role === "BUILDER" ? "Also become a founder" : "Also become a builder" }}
-        </button>
-      </div>
-    </template>
-    <template v-else>
-      <div>
-        <h3>Become a founder and a builder</h3>
-        <p class="muted">
-          <template v-if="mine.role === 'BUILDER'">You'll now also be matched with other builders.</template>
-          <template v-else>Other founders will see you're open to joining their startups too.</template>
-          This change can't be undone.
-          <template v-if="mine.role === 'BUILDER'">As a founder you need a startup pitch, so add one to confirm.</template>
-        </p>
-      </div>
-      <div v-if="mine.role === 'BUILDER'" class="field">
+    <p class="now">
+      You're {{ mine.role === "BOTH" ? "a founder and a builder" : `a ${ROLE_LABEL[mine.role].toLowerCase()}` }}.
+      Change it whenever you like.
+    </p>
+    <RolePicker v-model="choice" name="role-change" :disabled="busy" :hint="!changed" />
+    <template v-if="changed">
+      <p class="muted effect">{{ effect }}</p>
+      <div v-if="askPitch" class="field">
         <label for="role-pitch">Startup pitch: what are you building, and who do you need?</label>
-        <textarea id="role-pitch" v-model="rolePitch" placeholder="One or two sentences are enough."></textarea>
+        <textarea id="role-pitch" v-model="pitch" placeholder="One or two sentences are enough."></textarea>
+        <span class="hint">Your profile is published, so founders need a pitch before others see it.</span>
       </div>
-      <p v-if="roleError" class="alert" role="alert">{{ roleError }}</p>
+      <p v-if="error" class="alert" role="alert">{{ error }}</p>
       <div class="row">
-        <button class="btn quiet" type="button" :disabled="busy" @click="changingRole = false">Cancel</button>
-        <button class="btn" type="button" :disabled="busy || (mine.role === 'BUILDER' && !rolePitch.trim())" @click="becomeBoth">
-          Confirm
+        <button class="btn quiet" type="button" :disabled="busy" @click="choice = mine.role">Cancel</button>
+        <button class="btn" type="button" :disabled="busy || (askPitch && !pitch.trim())" :aria-busy="busy" @click="save">
+          {{ busy ? "Saving…" : `Switch to ${choice === "BOTH" ? "both" : ROLE_LABEL[choice].toLowerCase()}` }}
         </button>
       </div>
     </template>
@@ -80,22 +93,8 @@ async function becomeBoth() {
 </template>
 
 <style scoped>
-.now {
-  margin: 0;
-}
-.section-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-h3 {
-  margin: 0 0 var(--space-1);
-  font-size: 1.0625rem;
-}
-.section-head p {
+.now,
+.effect {
   margin: 0;
 }
 </style>

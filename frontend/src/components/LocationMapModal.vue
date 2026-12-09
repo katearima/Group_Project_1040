@@ -508,14 +508,14 @@ onUnmounted(() => {
                   @input="clearSearchResults"
                 />
               </div>
-              <button class="btn quiet small" type="submit" :disabled="searching || !searchQuery.trim()">
+              <button class="btn quiet small" type="submit" :disabled="searching || !searchQuery.trim()" :aria-busy="searching">
                 {{ searching ? "Searching…" : "Search" }}
               </button>
             </form>
           </div>
 
           <div class="geo-row">
-            <button class="btn quiet small" type="button" :disabled="locating" @click="centerOnMe">
+            <button class="btn quiet small" type="button" :disabled="locating" :aria-busy="locating" @click="centerOnMe">
               <LocateFixed :size="15" aria-hidden="true" />
               {{ locating ? "Locating…" : "Center on my current location" }}
             </button>

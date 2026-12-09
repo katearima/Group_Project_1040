@@ -3,14 +3,14 @@ import { compute, each, former, is, no, now, where } from "@mit-sdg/sync-engine/
 import { applicationConceptSet, concepts } from "../concepts.ts";
 
 const { MutualMatching, Notifying, ProfileSetting, Recommending, Sessioning } = concepts;
-const { matchesLink, profileLink } = applicationConceptSet.computations;
+const { matchesLink, messagePreview, profileLink } = applicationConceptSet.computations;
 
 const MATCH_MESSAGE = "It's a match!";
 const INTEREST_MESSAGE = "Someone is interested in you!";
 
 const ShowInterest = endpoint(
   "/matching/show-interest",
-  ({ session, other, user, time, matched, userLink, otherLink, profile }) => {
+  ({ session, other, note, user, time, matched, userLink, otherLink, profile, preview }) => {
     // The guard: the other person is a published profile the session user could meet, or has
     // already shown interest in the session user (answering is allowed even after they unpublish).
     // It is read at the first stage, where the request itself binds `other`, so the candidate read
@@ -20,16 +20,18 @@ const ShowInterest = endpoint(
     const active = Sessioning._active({ session, now: time }).is({ subject: user });
     const candidate = ProfileSetting._visibleCandidates({ user }).is({ candidate: other });
     const incoming = MutualMatching._decision({ from: other, to: user }).is({ status: "INTERESTED" });
-    return receive({ session, other })
+    // A role change since that interest can make the pair two builders, who never meet.
+    const incompatible = ProfileSetting._incompatibleCandidates({ user }).is({ candidate: other });
+    return receive({ session, other, note })
       .then(
         where(now(time), active, candidate)
           .then(Sessioning.current({ session, now: time }).responds({ subject: user }))
           .named("visible-candidate"),
-        where(now(time), active, no(candidate), incoming)
+        where(now(time), active, no(candidate), incoming, no(incompatible))
           .then(Sessioning.current({ session, now: time }).responds({ subject: user }))
           .named("answering-interest"),
       )
-      .then(MutualMatching.showInterest({ from: user, to: other }).responds({ matched }))
+      .then(MutualMatching.showInterest({ from: user, to: other, note }).responds({ matched }))
       // Reaction 7 opens the conversation inside this flow; answer after it has run.
       .afterFlowSettles()
       .then(
@@ -46,18 +48,20 @@ const ShowInterest = endpoint(
             }).responds({}),
           )
           .named("match-notifies-session-user"),
-        // Reaction 6: interest without a match notifies the other person (naming the sender) unless they passed.
+        // Reaction 6: interest without a match notifies the other person (naming the sender) unless
+        // they passed. The sender's note, shortened like a chat preview, rides along as the preview.
         where(
           is.among(matched, [false]),
           no(MutualMatching._decision({ from: other, to: user }).is({ status: "PASSED" })),
           compute(profileLink, { user }, profile),
+          compute(messagePreview, { content: note }, preview),
         )
           .then(
             Notifying.notify({
               recipient: other,
               actor: user,
               message: INTEREST_MESSAGE,
-              preview: "",
+              preview,
               link: profile,
               createdAt: time,
             }).responds({}),
@@ -71,17 +75,18 @@ const ShowInterest = endpoint(
           .then(respond({ matched }))
           .named("interest-after-pass"),
       )
-      // Reaction 8, second notification: the other person learns of the match.
+      // Reaction 8, second notification: the other person learns of the match, with the note as preview.
       .then(
         where(
           is.among(matched, [true]),
           compute(matchesLink, { user: other }, otherLink),
+          compute(messagePreview, { content: note }, preview),
         ).then(
           Notifying.notify({
             recipient: other,
             actor: user,
             message: MATCH_MESSAGE,
-            preview: "",
+            preview,
             link: otherLink,
             createdAt: time,
           }).responds({}),
@@ -89,23 +94,28 @@ const ShowInterest = endpoint(
       )
       .then(respond({ matched }));
   },
-  { input: { required: ["other"], defaults: { session: "" } } },
+  { input: { required: ["other"], defaults: { session: "", note: "" } } },
 );
 
-/** Show Interest in someone who is neither a candidate nor waiting on the session user. */
+/**
+ * Show Interest in someone who is neither a candidate nor waiting on the session user, or who is
+ * waiting but whose role no longer fits (two builders).
+ */
 const ShowInterestUnavailable = endpoint(
   "/matching/show-interest",
-  ({ session, other, user, time }) =>
-    receive({ session, other })
+  ({ session, other, user, time }) => {
+    const candidate = ProfileSetting._visibleCandidates({ user }).is({ candidate: other });
+    const incoming = MutualMatching._decision({ from: other, to: user }).is({ status: "INTERESTED" });
+    const incompatible = ProfileSetting._incompatibleCandidates({ user }).is({ candidate: other });
+    return receive({ session, other })
       .then(where(now(time)).then(Sessioning.current({ session, now: time }).responds({ subject: user })))
       .then(
-        where(
-          no(ProfileSetting._visibleCandidates({ user }).is({ candidate: other })),
-          no(MutualMatching._decision({ from: other, to: user }).is({ status: "INTERESTED" })),
-        )
+        where(no(candidate), no(incoming)).then(respond({ error: "NO_PROFILE" })).named("not-available"),
+        where(no(candidate), incoming, incompatible)
           .then(respond({ error: "NO_PROFILE" }))
-          .named("not-available"),
-      ),
+          .named("incompatible-interest"),
+      );
+  },
 );
 
 const Pass = endpoint(
@@ -148,8 +158,11 @@ const Unmatch = endpoint(
   { input: { required: ["other"], defaults: { session: "" } } },
 );
 
-const InterestedInYouRows = former("the users interested in (user)", ({ user }, { from }) =>
-  each(MutualMatching._getInterestedInYou({ user }).is({ from })).form({ user: from }),
+/** People whose role no longer fits (two builders) are left out: they could not be answered. */
+const InterestedInYouRows = former("the users interested in (user)", ({ user }, { from, note }) =>
+  each(MutualMatching._getInterestedInYou({ user }).is({ from, note }))
+    .where(no(ProfileSetting._incompatibleCandidates({ user }).is({ candidate: from })))
+    .form({ user: from, note }),
 );
 
 const MatchRows = former("the matches of (user)", ({ user }, { other }) =>

@@ -41,6 +41,16 @@
   --spark-sky: #afcfe6;
   --spark-ribbon: #5a86f7;
 
+  /*
+   * Role colors, the one place the palette marks a choice: Founder in flame, Builder in cobalt
+   * (the role buttons at sign-up and on the Role page). Text stays ink; the color is the outline,
+   * the icon badge and the tick, each at least 3:1 against its tint.
+   */
+  --role-founder: var(--spark-flame);
+  --role-founder-tint: #fdece6;
+  --role-builder: var(--spark-cobalt);
+  --role-builder-tint: var(--tint-cobalt);
+
   /* Meaning */
   --danger: #b42318;
   --danger-tint: #fdecea;
@@ -49,7 +59,20 @@
   --notice: #7a5a00;
   --notice-tint: #fbf0cc;
 
+  /*
+   * The person page ("Sheet", Taupe and olive): one light neutral tone for its fills (the fit tag,
+   * the band, the action bar), a deeper shade of it for thin lines and small labels (AA on canvas,
+   * band, plate and the tone), and an olive pair that only marks what matches you.
+   */
+  --sheet-tone: #eee6e2;
+  --sheet-line: #76625c;
+  --match-tint: #ebeed8;
+  --match-line: #c6cc9c;
+  --match-ink: #4b561c;
+
   --font-display: "Geist", "Inter", system-ui, sans-serif;
+  /* Wide grotesk for the person page's name and section titles; set with font-stretch: 125%. */
+  --font-wide: "Archivo", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 

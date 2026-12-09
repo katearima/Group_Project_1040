@@ -7,7 +7,12 @@ export interface DecisionRow {
   from: User;
   to: User;
   status: DecisionStatus;
+  /** The short note sent with interest; empty when none and whenever the decision is PASSED. */
+  note: string;
 }
+
+/** The longest note Show interest may carry, after trimming. */
+export const MAX_NOTE_LENGTH = 200;
 
 export interface MatchRow {
   first: User;
@@ -17,6 +22,7 @@ export interface MatchRow {
 export const INTEREST_IN_SELF_DETAIL = "You cannot show interest in yourself.";
 export const INTEREST_ALREADY_MATCHED_DETAIL = "You are already matched with this person.";
 export const INTEREST_ALREADY_DECIDED_DETAIL = "You have already decided about this person.";
+export const INTEREST_NOTE_TOO_LONG_DETAIL = `A note can be at most ${MAX_NOTE_LENGTH} characters.`;
 export const PASS_ON_SELF_DETAIL = "You cannot pass on yourself.";
 export const PASS_ALREADY_MATCHED_DETAIL = "You are matched with this person; unmatch instead.";
 export const PASS_AFTER_INTEREST_DETAIL = "You have already shown interest in this person.";
@@ -28,6 +34,8 @@ export class InterestInSelf extends Error {}
 export class InterestAlreadyMatched extends Error {}
 /** Refusal INTEREST_ALREADY_DECIDED. */
 export class InterestAlreadyDecided extends Error {}
+/** Refusal INTEREST_NOTE_TOO_LONG. */
+export class InterestNoteTooLong extends Error {}
 /** Refusal PASS_ON_SELF. */
 export class PassOnSelf extends Error {}
 /** Refusal PASS_ALREADY_MATCHED. */
@@ -48,7 +56,8 @@ function unorderedKey(a: User, b: User): string {
 }
 
 export interface MutualMatchingInitialState {
-  decisions?: Iterable<DecisionRow>;
+  /** Decisions saved before notes existed have no `note`; they load with an empty one. */
+  decisions?: Iterable<Omit<DecisionRow, "note"> & { note?: string }>;
   matches?: Iterable<MatchRow>;
   /** Keeps decisions and matches across restarts; its saved state replaces the two lists above. */
   persistence?: Persistence<{ decisions: DecisionRow[]; matches: MatchRow[] }>;
@@ -68,8 +77,8 @@ export class MutualMatchingConcept {
     this.#persistence = persistence;
     decisions = persistence?.initial?.decisions ?? decisions;
     matches = persistence?.initial?.matches ?? matches;
-    for (const { from, to, status } of decisions) {
-      const decision: DecisionRow = { from, to, status };
+    for (const { from, to, status, note } of decisions) {
+      const decision: DecisionRow = { from, to, status, note: status === "INTERESTED" ? (note ?? "") : "" };
       this.#decisions.push(decision);
       this.#decisionsByPair.set(orderedKey(from, to), decision);
     }
@@ -80,8 +89,10 @@ export class MutualMatchingConcept {
     }
   }
 
-  showInterest({ from, to }: { from: User; to: User }): { matched: boolean } {
+  showInterest({ from, to, note }: { from: User; to: User; note: string }): { matched: boolean } {
     if (from === to) throw new InterestInSelf(INTEREST_IN_SELF_DETAIL);
+    const kept = typeof note === "string" ? note.trim() : "";
+    if (kept.length > MAX_NOTE_LENGTH) throw new InterestNoteTooLong(INTEREST_NOTE_TOO_LONG_DETAIL);
     if (this.#matchesByPair.has(unorderedKey(from, to))) {
       throw new InterestAlreadyMatched(INTEREST_ALREADY_MATCHED_DETAIL);
     }
@@ -89,7 +100,7 @@ export class MutualMatchingConcept {
       throw new InterestAlreadyDecided(INTEREST_ALREADY_DECIDED_DETAIL);
     }
     const reverse = this.#decisionsByPair.get(orderedKey(to, from));
-    this.#appendDecision(from, to, "INTERESTED");
+    this.#appendDecision(from, to, "INTERESTED", kept);
     if (reverse?.status === "INTERESTED") {
       const match: MatchRow = { first: from, second: to };
       this.#matches.push(match);
@@ -110,7 +121,7 @@ export class MutualMatchingConcept {
     if (existing?.status === "INTERESTED") {
       throw new PassAfterInterest(PASS_AFTER_INTEREST_DETAIL);
     }
-    if (existing === undefined) this.#appendDecision(from, to, "PASSED");
+    if (existing === undefined) this.#appendDecision(from, to, "PASSED", "");
     this.#changed();
     return {};
   }
@@ -127,14 +138,14 @@ export class MutualMatchingConcept {
     return {};
   }
 
-  _getInterestedInYou({ user }: { user: User }): Array<{ from: User }> {
-    const rows: Array<{ from: User }> = [];
+  _getInterestedInYou({ user }: { user: User }): Array<{ from: User; note: string }> {
+    const rows: Array<{ from: User; note: string }> = [];
     for (const decision of this.#decisions) {
       if (decision.to !== user || decision.status !== "INTERESTED") continue;
       const from = decision.from;
       if (this.#decisionsByPair.get(orderedKey(user, from))?.status === "PASSED") continue;
       if (this.#matchesByPair.has(unorderedKey(user, from))) continue;
-      rows.push({ from });
+      rows.push({ from, note: decision.note });
     }
     return rows;
   }
@@ -157,14 +168,16 @@ export class MutualMatchingConcept {
     this.#persistence?.save({ decisions: plain(this.#decisions), matches: plain(this.#matches) });
   }
 
-  #appendDecision(from: User, to: User, status: DecisionStatus): void {
-    const decision: DecisionRow = { from, to, status };
+  #appendDecision(from: User, to: User, status: DecisionStatus, note: string): void {
+    const decision: DecisionRow = { from, to, status, note };
     this.#decisions.push(decision);
     this.#decisionsByPair.set(orderedKey(from, to), decision);
   }
 
   #setPassed(from: User, to: User): void {
     const decision = this.#decisionsByPair.get(orderedKey(from, to));
-    if (decision !== undefined) decision.status = "PASSED";
+    if (decision === undefined) return;
+    decision.status = "PASSED";
+    decision.note = "";
   }
 }

@@ -37,6 +37,7 @@ import { GalleryFull, InvalidImage, NoProfilePhoto, PhotoNotFound, PicturingConc
 import { InvalidPortrait, PortrayingConcept } from "./concepts/Portraying.ts";
 import {
   InterestAlreadyDecided,
+  InterestNoteTooLong,
   InterestAlreadyMatched,
   InterestInSelf,
   MutualMatchingConcept,
@@ -54,7 +55,7 @@ import {
 } from "./concepts/Notifying.ts";
 import {
   EmptyPitch,
-  AlreadyBoth,
+  InvalidRole,
   InvalidProfile,
   InvalidNeededSkills,
   InvalidProfileUpdate,
@@ -112,6 +113,7 @@ const mutualMatching = registerConcept({
     INTEREST_IN_SELF: InterestInSelf,
     INTEREST_ALREADY_MATCHED: InterestAlreadyMatched,
     INTEREST_ALREADY_DECIDED: InterestAlreadyDecided,
+    INTEREST_NOTE_TOO_LONG: InterestNoteTooLong,
     PASS_ON_SELF: PassOnSelf,
     PASS_ALREADY_MATCHED: PassAlreadyMatched,
     PASS_AFTER_INTEREST: PassAfterInterest,
@@ -140,7 +142,7 @@ const profileSetting = registerConcept({
     PITCH_NOT_FOUNDER: PitchNotFounder,
     EMPTY_PITCH: EmptyPitch,
     ROLE_PROFILE_NOT_FOUND: RoleProfileNotFound,
-    ALREADY_BOTH: AlreadyBoth,
+    INVALID_ROLE: InvalidRole,
     ROLE_PITCH_REQUIRED: RolePitchRequired,
     NEEDS_PROFILE_NOT_FOUND: NeedsProfileNotFound,
     NEEDS_NOT_FOUNDER: NeedsNotFounder,
@@ -219,8 +221,9 @@ const computations = {
   matchesLink: (_input: { user: string }): string => "/matches",
   conversationLink: ({ conversation }: { conversation: string }): string =>
     `/chats/${conversation}`,
-  messagePreview: ({ content }: { content: string }): string => {
-    const text = content.replace(/\s+/g, " ").trim();
+  messagePreview: ({ content }: { content: unknown }): string => {
+    // A client can send a note that isn't text (null, a number); MutualMatching keeps it empty too.
+    const text = typeof content === "string" ? content.replace(/\s+/g, " ").trim() : "";
     const chars = Array.from(text);
     return chars.length > 120 ? `${chars.slice(0, 120).join("").trimEnd()}…` : text;
   },

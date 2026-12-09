@@ -90,8 +90,9 @@ Defined in [MutualMatching](../design/concepts/MutualMatching.md), line 1.
 
 #### Actions
 
-- `showInterest(from: User, to: User) : returns (matched: Flag)`
+- `showInterest(from: User, to: User, note: String) : returns (matched: Flag)`
   - Refuses `INTEREST_IN_SELF`: You cannot show interest in yourself.
+  - Refuses `INTEREST_NOTE_TOO_LONG`: A note can be at most 200 characters.
   - Refuses `INTEREST_ALREADY_MATCHED`: You are already matched with this person.
   - Refuses `INTEREST_ALREADY_DECIDED`: You have already decided about this person.
 - `pass(from: User, to: User) : returns ()`
@@ -103,7 +104,7 @@ Defined in [MutualMatching](../design/concepts/MutualMatching.md), line 1.
 
 #### Queries
 
-- `_getInterestedInYou(user: User) : many (from: User)`
+- `_getInterestedInYou(user: User) : many (from: User, note: String)`
 - `_getMatches(user: User) : many (other: User)`
 - `_decision(from: User, to: User) : optional (status: DecisionStatus)`
 
@@ -210,9 +211,9 @@ Defined in [ProfileSetting](../design/concepts/ProfileSetting.md), line 1.
 - `publishProfile(user: User) : returns ()`
   - Refuses `PUBLISH_PROFILE_NOT_FOUND`: Create a profile first.
   - Refuses `PROFILE_INCOMPLETE`: Add a name, location, at least one skill and interest, and, for founders, a startup pitch before publishing.
-- `becomeBoth(user: User, pitch: String) : returns ()`
+- `setRole(user: User, role: Role, pitch: String) : returns ()`
   - Refuses `ROLE_PROFILE_NOT_FOUND`: Create a profile first.
-  - Refuses `ALREADY_BOTH`: You are already both a founder and a builder.
+  - Refuses `INVALID_ROLE`: Choose founder, builder, or both.
   - Refuses `ROLE_PITCH_REQUIRED`: Add a startup pitch to become a founder as well.
 - `hideProfile(user: User) : returns ()`
   - Refuses `PROFILE_NOT_VISIBLE`: You do not have a visible profile.
@@ -223,6 +224,7 @@ Defined in [ProfileSetting](../design/concepts/ProfileSetting.md), line 1.
 - `_getVisibleProfiles() : many (profile: Profile, owner: User)`
 - `_recommendationData(user: User) : optional (role: Role, visible: Flag, skills: Entries, neededSkills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)`
 - `_visibleCandidates(user: User) : many (candidate: User, skills: Entries, neededSkills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)`
+- `_incompatibleCandidates(user: User) : many (candidate: User)`
 
 #### Instances
 
@@ -291,10 +293,10 @@ Defined in [Sessioning](../design/concepts/Sessioning.md), line 1.
 
 - `conversationLink(conversation: Chatting.Conversation) : String` — [Chatting](../design/compositions/Chatting.md), line 52.
 - `currentInstant() : DateTime` — [Application types and instances](../design/types.md), line 47.
-- `matchesLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 77.
+- `matchesLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 87.
 - `messagePreview(content: String) : String` — [Chatting](../design/compositions/Chatting.md), line 54.
 - `numberSupplied(value?: Number) : Flag` — [Recommendations](../design/compositions/Recommendations.md), line 47.
-- `profileLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 75.
+- `profileLink(user: Authenticating.Account) : String` — [Matching](../design/compositions/Matching.md), line 85.
 - `sessionLifetime() : Number` — [Accounts](../design/compositions/Accounts.md), line 12.
 
 ## Formers
@@ -408,9 +410,11 @@ Former "the unread notifications of (user)" — inputs (user); bindings (notific
 ### the users interested in (user)
 
 ```former
-Former "the users interested in (user)" — inputs (user); bindings (from); promises exactly one record — forms:
-  each MutualMatching._getInterestedInYou (user) has (from)
+Former "the users interested in (user)" — inputs (user); bindings (from, note); promises exactly one record — forms:
+  each MutualMatching._getInterestedInYou (user) has (from, note)
+    where no ProfileSetting._incompatibleCandidates (user) has (candidate: from)
     form a record of
+      note
       user: from
 ```
 
@@ -977,8 +981,8 @@ then
 ### Matching.Reads.InterestedInYou
 
 Authored path: `Matching.Reads.InterestedInYou`.
-- Covered by [Matching](../design/compositions/Matching.md), line 119.
-- Covered by [Matching](../design/compositions/Matching.md), line 126.
+- Covered by [Matching](../design/compositions/Matching.md), line 129.
+- Covered by [Matching](../design/compositions/Matching.md), line 139.
 
 ```reaction
 when RequestBoundary.request (path: "/matching/interested-in-you", requestId, session)
@@ -991,8 +995,8 @@ then
 ### Matching.Reads.InterestedInYou#2
 
 Authored path: `Matching.Reads.InterestedInYou`.
-- Covered by [Matching](../design/compositions/Matching.md), line 119.
-- Covered by [Matching](../design/compositions/Matching.md), line 126.
+- Covered by [Matching](../design/compositions/Matching.md), line 129.
+- Covered by [Matching](../design/compositions/Matching.md), line 139.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Reads.InterestedInYou
@@ -1005,8 +1009,8 @@ then
 ### Matching.Reads.Matches
 
 Authored path: `Matching.Reads.Matches`.
-- Covered by [Matching](../design/compositions/Matching.md), line 131.
-- Covered by [Matching](../design/compositions/Matching.md), line 137.
+- Covered by [Matching](../design/compositions/Matching.md), line 144.
+- Covered by [Matching](../design/compositions/Matching.md), line 150.
 
 ```reaction
 when RequestBoundary.request (path: "/matching/matches", requestId, session)
@@ -1019,8 +1023,8 @@ then
 ### Matching.Reads.Matches#2
 
 Authored path: `Matching.Reads.Matches`.
-- Covered by [Matching](../design/compositions/Matching.md), line 131.
-- Covered by [Matching](../design/compositions/Matching.md), line 137.
+- Covered by [Matching](../design/compositions/Matching.md), line 144.
+- Covered by [Matching](../design/compositions/Matching.md), line 150.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Reads.Matches
@@ -1033,8 +1037,8 @@ then
 ### Matching.Requests.Pass
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 83.
-- Covered by [Matching](../design/compositions/Matching.md), line 97.
+- Covered by [Matching](../design/compositions/Matching.md), line 93.
+- Covered by [Matching](../design/compositions/Matching.md), line 107.
 
 ```reaction
 when RequestBoundary.request (other, path: "/matching/pass", requestId, session)
@@ -1047,8 +1051,8 @@ then
 ### Matching.Requests.Pass:from-recommendation#2
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 83.
-- Covered by [Matching](../design/compositions/Matching.md), line 97.
+- Covered by [Matching](../design/compositions/Matching.md), line 93.
+- Covered by [Matching](../design/compositions/Matching.md), line 107.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.Pass
@@ -1063,8 +1067,8 @@ then
 ### Matching.Requests.Pass:from-recommendation:passed-incoming#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 83.
-- Covered by [Matching](../design/compositions/Matching.md), line 97.
+- Covered by [Matching](../design/compositions/Matching.md), line 93.
+- Covered by [Matching](../design/compositions/Matching.md), line 107.
 
 ```reaction
 when MutualMatching.pass (from: user, to: other), asked by Matching.Requests.Pass:from-recommendation#2
@@ -1079,8 +1083,8 @@ then
 ### Matching.Requests.Pass:from-recommendation:passed-recommended#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 83.
-- Covered by [Matching](../design/compositions/Matching.md), line 97.
+- Covered by [Matching](../design/compositions/Matching.md), line 93.
+- Covered by [Matching](../design/compositions/Matching.md), line 107.
 
 ```reaction
 when MutualMatching.pass (from: user, to: other), asked by Matching.Requests.Pass:from-recommendation#2
@@ -1096,8 +1100,8 @@ then
 ### Matching.Requests.Pass:incoming-interest#2
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 83.
-- Covered by [Matching](../design/compositions/Matching.md), line 97.
+- Covered by [Matching](../design/compositions/Matching.md), line 93.
+- Covered by [Matching](../design/compositions/Matching.md), line 107.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.Pass
@@ -1111,8 +1115,8 @@ then
 ### Matching.Requests.Pass:incoming-interest:passed-incoming#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 83.
-- Covered by [Matching](../design/compositions/Matching.md), line 97.
+- Covered by [Matching](../design/compositions/Matching.md), line 93.
+- Covered by [Matching](../design/compositions/Matching.md), line 107.
 
 ```reaction
 when MutualMatching.pass (from: user, to: other), asked by Matching.Requests.Pass:incoming-interest#2
@@ -1127,8 +1131,8 @@ then
 ### Matching.Requests.Pass:incoming-interest:passed-recommended#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 83.
-- Covered by [Matching](../design/compositions/Matching.md), line 97.
+- Covered by [Matching](../design/compositions/Matching.md), line 93.
+- Covered by [Matching](../design/compositions/Matching.md), line 107.
 
 ```reaction
 when MutualMatching.pass (from: user, to: other), asked by Matching.Requests.Pass:incoming-interest#2
@@ -1144,8 +1148,8 @@ then
 ### Matching.Requests.Pass:no-incoming-interest#2
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 83.
-- Covered by [Matching](../design/compositions/Matching.md), line 97.
+- Covered by [Matching](../design/compositions/Matching.md), line 93.
+- Covered by [Matching](../design/compositions/Matching.md), line 107.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.Pass
@@ -1160,8 +1164,8 @@ then
 ### Matching.Requests.Pass:no-incoming-interest:passed-incoming#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 83.
-- Covered by [Matching](../design/compositions/Matching.md), line 97.
+- Covered by [Matching](../design/compositions/Matching.md), line 93.
+- Covered by [Matching](../design/compositions/Matching.md), line 107.
 
 ```reaction
 when RequestBoundary.respond (error: "NO_INCOMING_INTEREST", requestId), asked by Matching.Requests.Pass:no-incoming-interest#2
@@ -1177,8 +1181,8 @@ then
 ### Matching.Requests.Pass:no-incoming-interest:passed-recommended#3
 
 Authored path: `Matching.Requests.Pass`.
-- Covered by [Matching](../design/compositions/Matching.md), line 83.
-- Covered by [Matching](../design/compositions/Matching.md), line 97.
+- Covered by [Matching](../design/compositions/Matching.md), line 93.
+- Covered by [Matching](../design/compositions/Matching.md), line 107.
 
 ```reaction
 when RequestBoundary.respond (error: "NO_INCOMING_INTEREST", requestId), asked by Matching.Requests.Pass:no-incoming-interest#2
@@ -1196,15 +1200,16 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+when RequestBoundary.request (note, other, path: "/matching/show-interest", requestId, session)
 where
   time is the current flow's instant
   Sessioning._active (now: time, session) has (subject: user)
   no ProfileSetting._visibleCandidates (user) has (candidate: other)
   MutualMatching._decision (from: other, to: user) has (status: "INTERESTED")
+  no ProfileSetting._incompatibleCandidates (user) has (candidate: other)
 then
   Sessioning.current (now: time, session)
 ```
@@ -1213,29 +1218,29 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:answering-interest
 where
-  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+  earlier, RequestBoundary.request (note, other, path: "/matching/show-interest", requestId, session)
 then
-  MutualMatching.showInterest (from: user, to: other)
+  MutualMatching.showInterest (from: user, note, to: other)
 ```
 
 ### Matching.Requests.ShowInterest:answering-interest:interest-after-pass#3
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+when MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
 at the flow's settlement frontier
 where
   matched is among [false]
   MutualMatching._decision (from: other, to: user) has (status: "PASSED")
-  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+  earlier, RequestBoundary.request (note, other, path: "/matching/show-interest", requestId, session)
 then
   RequestBoundary.respond (matched, requestId)
 ```
@@ -1244,29 +1249,30 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
 when RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:answering-interest:interest-after-pass#3
 where
   matched is among [true]
   earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:answering-interest
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
   otherLink is matchesLink (user: other)
+  preview is messagePreview (content: note)
 then
-  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
+  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other)
 ```
 
 ### Matching.Requests.ShowInterest:answering-interest:interest-after-pass#5
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:interest-after-pass#4
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:interest-after-pass#4
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
   earlier, RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:answering-interest:interest-after-pass#3
 then
   RequestBoundary.respond (matched, requestId)
@@ -1276,31 +1282,32 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+when MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
 at the flow's settlement frontier
 where
   matched is among [false]
   no MutualMatching._decision (from: other, to: user) has (status: "PASSED")
   profile is profileLink (user)
+  preview is messagePreview (content: note)
   earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:answering-interest
 then
-  Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview: "", recipient: other)
+  Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview, recipient: other)
 ```
 
 ### Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#4
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#3
+when Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview, recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#3
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
-  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+  earlier, RequestBoundary.request (note, other, path: "/matching/show-interest", requestId, session)
 then
   RequestBoundary.respond (matched, requestId)
 ```
@@ -1309,29 +1316,30 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
 when RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#4
 where
   matched is among [true]
   earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:answering-interest
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
   otherLink is matchesLink (user: other)
+  preview is messagePreview (content: note)
 then
-  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
+  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other)
 ```
 
 ### Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#6
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#5
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#5
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
   earlier, RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:answering-interest:interest-notifies-other#4
 then
   RequestBoundary.respond (matched, requestId)
@@ -1341,10 +1349,10 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+when MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
 at the flow's settlement frontier
 where
   matched is among [true]
@@ -1358,29 +1366,30 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
 when Notifying.notify (actor: other, createdAt: time, link: userLink, message: "It's a match!", preview: "", recipient: user), asked by Matching.Requests.ShowInterest:answering-interest:match-notifies-session-user#3
 where
   otherLink is matchesLink (user: other)
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
   matched is among [true]
+  preview is messagePreview (content: note)
 then
-  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
+  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other)
 ```
 
 ### Matching.Requests.ShowInterest:answering-interest:match-notifies-session-user#5
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:match-notifies-session-user#4
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other), asked by Matching.Requests.ShowInterest:answering-interest:match-notifies-session-user#4
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
-  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:answering-interest#2
+  earlier, RequestBoundary.request (note, other, path: "/matching/show-interest", requestId, session)
 then
   RequestBoundary.respond (matched, requestId)
 ```
@@ -1389,10 +1398,10 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+when RequestBoundary.request (note, other, path: "/matching/show-interest", requestId, session)
 where
   time is the current flow's instant
   Sessioning._active (now: time, session) has (subject: user)
@@ -1405,29 +1414,29 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:visible-candidate
 where
-  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+  earlier, RequestBoundary.request (note, other, path: "/matching/show-interest", requestId, session)
 then
-  MutualMatching.showInterest (from: user, to: other)
+  MutualMatching.showInterest (from: user, note, to: other)
 ```
 
 ### Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#3
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+when MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
 at the flow's settlement frontier
 where
   matched is among [false]
   MutualMatching._decision (from: other, to: user) has (status: "PASSED")
-  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+  earlier, RequestBoundary.request (note, other, path: "/matching/show-interest", requestId, session)
 then
   RequestBoundary.respond (matched, requestId)
 ```
@@ -1436,29 +1445,30 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
 when RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#3
 where
   matched is among [true]
   earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:visible-candidate
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
   otherLink is matchesLink (user: other)
+  preview is messagePreview (content: note)
 then
-  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
+  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other)
 ```
 
 ### Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#5
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#4
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#4
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
   earlier, RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:visible-candidate:interest-after-pass#3
 then
   RequestBoundary.respond (matched, requestId)
@@ -1468,31 +1478,32 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+when MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
 at the flow's settlement frontier
 where
   matched is among [false]
   no MutualMatching._decision (from: other, to: user) has (status: "PASSED")
   profile is profileLink (user)
+  preview is messagePreview (content: note)
   earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:visible-candidate
 then
-  Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview: "", recipient: other)
+  Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview, recipient: other)
 ```
 
 ### Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#4
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#3
+when Notifying.notify (actor: user, createdAt: time, link: profile, message: "Someone is interested in you!", preview, recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#3
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
-  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, RequestBoundary.request (note, other, path: "/matching/show-interest", requestId, session)
 then
   RequestBoundary.respond (matched, requestId)
 ```
@@ -1501,29 +1512,30 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
 when RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#4
 where
   matched is among [true]
   earlier, Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterest:visible-candidate
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
   otherLink is matchesLink (user: other)
+  preview is messagePreview (content: note)
 then
-  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
+  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other)
 ```
 
 ### Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#6
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#5
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#5
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
   earlier, RequestBoundary.respond (matched, requestId), asked by Matching.Requests.ShowInterest:visible-candidate:interest-notifies-other#4
 then
   RequestBoundary.respond (matched, requestId)
@@ -1533,10 +1545,10 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+when MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
 at the flow's settlement frontier
 where
   matched is among [true]
@@ -1550,29 +1562,30 @@ then
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
 when Notifying.notify (actor: other, createdAt: time, link: userLink, message: "It's a match!", preview: "", recipient: user), asked by Matching.Requests.ShowInterest:visible-candidate:match-notifies-session-user#3
 where
   otherLink is matchesLink (user: other)
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
   matched is among [true]
+  preview is messagePreview (content: note)
 then
-  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other)
+  Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other)
 ```
 
 ### Matching.Requests.ShowInterest:visible-candidate:match-notifies-session-user#5
 
 Authored path: `Matching.Requests.ShowInterest`.
 - Covered by [Matching](../design/compositions/Matching.md), line 21.
-- Covered by [Matching](../design/compositions/Matching.md), line 70.
+- Covered by [Matching](../design/compositions/Matching.md), line 80.
 
 ```reaction
-when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview: "", recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:match-notifies-session-user#4
+when Notifying.notify (actor: user, createdAt: time, link: otherLink, message: "It's a match!", preview, recipient: other), asked by Matching.Requests.ShowInterest:visible-candidate:match-notifies-session-user#4
 where
-  earlier, MutualMatching.showInterest (from: user, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
-  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+  earlier, MutualMatching.showInterest (from: user, note, to: other, matched), asked by Matching.Requests.ShowInterest:visible-candidate#2
+  earlier, RequestBoundary.request (note, other, path: "/matching/show-interest", requestId, session)
 then
   RequestBoundary.respond (matched, requestId)
 ```
@@ -1580,8 +1593,8 @@ then
 ### Matching.Requests.ShowInterestUnavailable
 
 Authored path: `Matching.Requests.ShowInterestUnavailable`.
-- Covered by [Matching](../design/compositions/Matching.md), line 30.
-- Covered by [Matching](../design/compositions/Matching.md), line 71.
+- Covered by [Matching](../design/compositions/Matching.md), line 32.
+- Covered by [Matching](../design/compositions/Matching.md), line 81.
 
 ```reaction
 when RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
@@ -1591,11 +1604,28 @@ then
   Sessioning.current (now: time, session)
 ```
 
-### Matching.Requests.ShowInterestUnavailable#2
+### Matching.Requests.ShowInterestUnavailable:incompatible-interest#2
 
 Authored path: `Matching.Requests.ShowInterestUnavailable`.
-- Covered by [Matching](../design/compositions/Matching.md), line 30.
-- Covered by [Matching](../design/compositions/Matching.md), line 71.
+- Covered by [Matching](../design/compositions/Matching.md), line 32.
+- Covered by [Matching](../design/compositions/Matching.md), line 81.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterestUnavailable
+where
+  ProfileSetting._incompatibleCandidates (user) has (candidate: other)
+  no ProfileSetting._visibleCandidates (user) has (candidate: other)
+  MutualMatching._decision (from: other, to: user) has (status: "INTERESTED")
+  earlier, RequestBoundary.request (other, path: "/matching/show-interest", requestId, session)
+then
+  RequestBoundary.respond (error: "NO_PROFILE", requestId)
+```
+
+### Matching.Requests.ShowInterestUnavailable:not-available#2
+
+Authored path: `Matching.Requests.ShowInterestUnavailable`.
+- Covered by [Matching](../design/compositions/Matching.md), line 32.
+- Covered by [Matching](../design/compositions/Matching.md), line 81.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.ShowInterestUnavailable
@@ -1610,8 +1640,8 @@ then
 ### Matching.Requests.Unmatch
 
 Authored path: `Matching.Requests.Unmatch`.
-- Covered by [Matching](../design/compositions/Matching.md), line 102.
-- Covered by [Matching](../design/compositions/Matching.md), line 114.
+- Covered by [Matching](../design/compositions/Matching.md), line 112.
+- Covered by [Matching](../design/compositions/Matching.md), line 124.
 
 ```reaction
 when RequestBoundary.request (other, path: "/matching/unmatch", requestId, session)
@@ -1624,8 +1654,8 @@ then
 ### Matching.Requests.Unmatch#2
 
 Authored path: `Matching.Requests.Unmatch`.
-- Covered by [Matching](../design/compositions/Matching.md), line 102.
-- Covered by [Matching](../design/compositions/Matching.md), line 114.
+- Covered by [Matching](../design/compositions/Matching.md), line 112.
+- Covered by [Matching](../design/compositions/Matching.md), line 124.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Matching.Requests.Unmatch
@@ -1638,8 +1668,8 @@ then
 ### Matching.Requests.Unmatch#3
 
 Authored path: `Matching.Requests.Unmatch`.
-- Covered by [Matching](../design/compositions/Matching.md), line 102.
-- Covered by [Matching](../design/compositions/Matching.md), line 114.
+- Covered by [Matching](../design/compositions/Matching.md), line 112.
+- Covered by [Matching](../design/compositions/Matching.md), line 124.
 
 ```reaction
 when MutualMatching.unmatch (other, user), asked by Matching.Requests.Unmatch#2
@@ -2431,8 +2461,8 @@ then
 ### Profiles.Reads.Mine
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 163.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 170.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 173.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 180.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/mine", requestId, session)
@@ -2445,8 +2475,8 @@ then
 ### Profiles.Reads.Mine:has-profile#2
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 163.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 170.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 173.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 180.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.Mine
@@ -2461,8 +2491,8 @@ then
 ### Profiles.Reads.Mine:no-profile#2
 
 Authored path: `Profiles.Reads.Mine`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 163.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 170.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 173.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 180.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.Mine
@@ -2476,8 +2506,8 @@ then
 ### Profiles.Reads.View
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 175.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 192.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 185.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 202.
 
 ```reaction
 when RequestBoundary.request (other, path: "/profiles/view", requestId, session)
@@ -2490,8 +2520,8 @@ then
 ### Profiles.Reads.View:hidden-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 175.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 192.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 185.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 202.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
@@ -2506,8 +2536,8 @@ then
 ### Profiles.Reads.View:matched-hidden-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 175.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 192.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 185.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 202.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
@@ -2523,8 +2553,8 @@ then
 ### Profiles.Reads.View:no-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 175.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 192.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 185.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 202.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
@@ -2538,8 +2568,8 @@ then
 ### Profiles.Reads.View:visible-profile#2
 
 Authored path: `Profiles.Reads.View`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 175.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 192.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 185.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 202.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Reads.View
@@ -2554,7 +2584,7 @@ then
 ### Profiles.Refreshing.DeactivateBackOnHide
 
 Authored path: `Profiles.Refreshing.DeactivateBackOnHide`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 152.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 162.
 
 ```reaction
 when ProfileSetting.hideProfile (user)
@@ -2565,10 +2595,24 @@ then
   Recommending.deactivateRecommendation (candidate: user, viewer: candidate)
 ```
 
+### Profiles.Refreshing.DeactivateBackOnRoleChange
+
+Authored path: `Profiles.Refreshing.DeactivateBackOnRoleChange`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 128.
+
+```reaction
+when ProfileSetting.setRole (user)
+where
+  ProfileSetting._incompatibleCandidates (user) has (candidate)
+  Recommending._recommendation (candidate: user, viewer: candidate) has (eligible: true)
+then
+  Recommending.deactivateRecommendation (candidate: user, viewer: candidate)
+```
+
 ### Profiles.Refreshing.DeactivateForwardOnHide
 
 Authored path: `Profiles.Refreshing.DeactivateForwardOnHide`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 151.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 161.
 
 ```reaction
 when ProfileSetting.hideProfile (user)
@@ -2579,32 +2623,18 @@ then
   Recommending.deactivateRecommendation (candidate, viewer: user)
 ```
 
-### Profiles.Refreshing.RefreshOnBecomeBoth
+### Profiles.Refreshing.DeactivateForwardOnRoleChange
 
-Authored path: `Profiles.Refreshing.RefreshOnBecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 21.
-
-```reaction
-when ProfileSetting.becomeBoth (user)
-where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, neededSkills: userNeededSkillsForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, neededSkills: candidateNeededSkillsForward, skills: candidateSkillsForward, university: candidateUniversityForward)
-then
-  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
-```
-
-### Profiles.Refreshing.RefreshOnBecomeBoth#2
-
-Authored path: `Profiles.Refreshing.RefreshOnBecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 21.
+Authored path: `Profiles.Refreshing.DeactivateForwardOnRoleChange`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 126.
 
 ```reaction
-when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnBecomeBoth
+when ProfileSetting.setRole (user)
 where
-  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, neededSkills: userNeededSkillsBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
-  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, neededSkills: candidateNeededSkillsBack, skills: candidateSkillsBack, university: candidateUniversityBack)
+  ProfileSetting._incompatibleCandidates (user) has (candidate)
+  Recommending._recommendation (candidate, viewer: user) has (eligible: true)
 then
-  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
+  Recommending.deactivateRecommendation (candidate, viewer: user)
 ```
 
 ### Profiles.Refreshing.RefreshOnNeeds
@@ -2691,6 +2721,34 @@ then
   Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
 ```
 
+### Profiles.Refreshing.RefreshOnRoleChange
+
+Authored path: `Profiles.Refreshing.RefreshOnRoleChange`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 21.
+
+```reaction
+when ProfileSetting.setRole (user)
+where
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityForward, interests: userInterestsForward, latitude: userLatitudeForward, longitude: userLongitudeForward, neededSkills: userNeededSkillsForward, skills: userSkillsForward, university: userUniversityForward, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityForward, candidate: candidateForward, interests: candidateInterestsForward, latitude: candidateLatitudeForward, longitude: candidateLongitudeForward, neededSkills: candidateNeededSkillsForward, skills: candidateSkillsForward, university: candidateUniversityForward)
+then
+  Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward)
+```
+
+### Profiles.Refreshing.RefreshOnRoleChange#2
+
+Authored path: `Profiles.Refreshing.RefreshOnRoleChange`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 21.
+
+```reaction
+when Recommending.refreshRecommendation (candidate: candidateForward, candidateAvailability: candidateAvailabilityForward, candidateInterests: candidateInterestsForward, candidateLatitude: candidateLatitudeForward, candidateLongitude: candidateLongitudeForward, candidateNeededSkills: candidateNeededSkillsForward, candidateSkills: candidateSkillsForward, candidateUniversity: candidateUniversityForward, viewer: user, viewerAvailability: userAvailabilityForward, viewerInterests: userInterestsForward, viewerLatitude: userLatitudeForward, viewerLongitude: userLongitudeForward, viewerNeededSkills: userNeededSkillsForward, viewerSkills: userSkillsForward, viewerUniversity: userUniversityForward), asked by Profiles.Refreshing.RefreshOnRoleChange
+where
+  ProfileSetting._recommendationData (user) has (availability: userAvailabilityBack, interests: userInterestsBack, latitude: userLatitudeBack, longitude: userLongitudeBack, neededSkills: userNeededSkillsBack, skills: userSkillsBack, university: userUniversityBack, visible: true)
+  ProfileSetting._visibleCandidates (user) has (availability: candidateAvailabilityBack, candidate: candidateBack, interests: candidateInterestsBack, latitude: candidateLatitudeBack, longitude: candidateLongitudeBack, neededSkills: candidateNeededSkillsBack, skills: candidateSkillsBack, university: candidateUniversityBack)
+then
+  Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
+```
+
 ### Profiles.Refreshing.RefreshOnUpdate
 
 Authored path: `Profiles.Refreshing.RefreshOnUpdate`.
@@ -2719,54 +2777,11 @@ then
   Recommending.refreshRecommendation (candidate: user, candidateAvailability: userAvailabilityBack, candidateInterests: userInterestsBack, candidateLatitude: userLatitudeBack, candidateLongitude: userLongitudeBack, candidateNeededSkills: userNeededSkillsBack, candidateSkills: userSkillsBack, candidateUniversity: userUniversityBack, viewer: candidateBack, viewerAvailability: candidateAvailabilityBack, viewerInterests: candidateInterestsBack, viewerLatitude: candidateLatitudeBack, viewerLongitude: candidateLongitudeBack, viewerNeededSkills: candidateNeededSkillsBack, viewerSkills: candidateSkillsBack, viewerUniversity: candidateUniversityBack)
 ```
 
-### Profiles.Requests.BecomeBoth
-
-Authored path: `Profiles.Requests.BecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 116.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 126.
-
-```reaction
-when RequestBoundary.request (path: "/profiles/become-both", pitch, requestId, session)
-where
-  time is the current flow's instant
-then
-  Sessioning.current (now: time, session)
-```
-
-### Profiles.Requests.BecomeBoth#2
-
-Authored path: `Profiles.Requests.BecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 116.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 126.
-
-```reaction
-when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.BecomeBoth
-where
-  earlier, RequestBoundary.request (path: "/profiles/become-both", pitch, requestId, session)
-then
-  ProfileSetting.becomeBoth (pitch, user)
-```
-
-### Profiles.Requests.BecomeBoth#3
-
-Authored path: `Profiles.Requests.BecomeBoth`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 116.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 126.
-
-```reaction
-when ProfileSetting.becomeBoth (pitch, user), asked by Profiles.Requests.BecomeBoth#2
-at the flow's settlement frontier
-where
-  earlier, RequestBoundary.request (path: "/profiles/become-both", pitch, requestId, session)
-then
-  RequestBoundary.respond (requestId, role: "BOTH")
-```
-
 ### Profiles.Requests.Create
 
 Authored path: `Profiles.Requests.Create`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 65.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 73.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 63.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 71.
 
 ```reaction
 when RequestBoundary.request (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, path: "/profiles/create", requestId, role, session, skills, university)
@@ -2779,8 +2794,8 @@ then
 ### Profiles.Requests.Create#2
 
 Authored path: `Profiles.Requests.Create`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 65.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 73.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 63.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 71.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Create
@@ -2793,8 +2808,8 @@ then
 ### Profiles.Requests.Create#3
 
 Authored path: `Profiles.Requests.Create`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 65.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 73.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 63.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 71.
 
 ```reaction
 when ProfileSetting.createProfile (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, role, skills, university, user, profile), asked by Profiles.Requests.Create#2
@@ -2807,8 +2822,8 @@ then
 ### Profiles.Requests.Hide
 
 Authored path: `Profiles.Requests.Hide`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 158.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 168.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/hide", requestId, session)
@@ -2821,8 +2836,8 @@ then
 ### Profiles.Requests.Hide#2
 
 Authored path: `Profiles.Requests.Hide`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 158.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 168.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Hide
@@ -2833,8 +2848,8 @@ then
 ### Profiles.Requests.Hide#3
 
 Authored path: `Profiles.Requests.Hide`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 144.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 158.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 154.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 168.
 
 ```reaction
 when ProfileSetting.hideProfile (user), asked by Profiles.Requests.Hide#2
@@ -2848,8 +2863,8 @@ then
 ### Profiles.Requests.Publish
 
 Authored path: `Profiles.Requests.Publish`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 131.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 139.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 149.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/publish", requestId, session)
@@ -2862,8 +2877,8 @@ then
 ### Profiles.Requests.Publish#2
 
 Authored path: `Profiles.Requests.Publish`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 131.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 139.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 149.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Publish
@@ -2874,8 +2889,8 @@ then
 ### Profiles.Requests.Publish#3
 
 Authored path: `Profiles.Requests.Publish`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 131.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 139.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 141.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 149.
 
 ```reaction
 when ProfileSetting.publishProfile (user), asked by Profiles.Requests.Publish#2
@@ -2889,8 +2904,8 @@ then
 ### Profiles.Requests.SetNeededSkills
 
 Authored path: `Profiles.Requests.SetNeededSkills`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 103.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 111.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 101.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 109.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/set-needed-skills", requestId, session, skills)
@@ -2903,8 +2918,8 @@ then
 ### Profiles.Requests.SetNeededSkills#2
 
 Authored path: `Profiles.Requests.SetNeededSkills`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 103.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 111.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 101.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 109.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.SetNeededSkills
@@ -2917,8 +2932,8 @@ then
 ### Profiles.Requests.SetNeededSkills#3
 
 Authored path: `Profiles.Requests.SetNeededSkills`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 103.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 111.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 101.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 109.
 
 ```reaction
 when ProfileSetting.setNeededSkills (skills, user), asked by Profiles.Requests.SetNeededSkills#2
@@ -2932,8 +2947,8 @@ then
 ### Profiles.Requests.SetPitch
 
 Authored path: `Profiles.Requests.SetPitch`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 91.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 98.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 89.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 96.
 
 ```reaction
 when RequestBoundary.request (path: "/profiles/set-pitch", pitch, requestId, session)
@@ -2946,8 +2961,8 @@ then
 ### Profiles.Requests.SetPitch#2
 
 Authored path: `Profiles.Requests.SetPitch`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 91.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 98.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 89.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 96.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.SetPitch
@@ -2960,8 +2975,8 @@ then
 ### Profiles.Requests.SetPitch#3
 
 Authored path: `Profiles.Requests.SetPitch`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 91.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 98.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 89.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 96.
 
 ```reaction
 when ProfileSetting.setStartupPitch (pitch, user), asked by Profiles.Requests.SetPitch#2
@@ -2972,11 +2987,54 @@ then
   RequestBoundary.respond (pitchSet: true, requestId)
 ```
 
+### Profiles.Requests.SetRole
+
+Authored path: `Profiles.Requests.SetRole`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 114.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 136.
+
+```reaction
+when RequestBoundary.request (path: "/profiles/set-role", pitch, requestId, role, session)
+where
+  time is the current flow's instant
+then
+  Sessioning.current (now: time, session)
+```
+
+### Profiles.Requests.SetRole#2
+
+Authored path: `Profiles.Requests.SetRole`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 114.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 136.
+
+```reaction
+when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.SetRole
+where
+  earlier, RequestBoundary.request (path: "/profiles/set-role", pitch, requestId, role, session)
+then
+  ProfileSetting.setRole (pitch, role, user)
+```
+
+### Profiles.Requests.SetRole#3
+
+Authored path: `Profiles.Requests.SetRole`.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 114.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 136.
+
+```reaction
+when ProfileSetting.setRole (pitch, role, user), asked by Profiles.Requests.SetRole#2
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (path: "/profiles/set-role", pitch, requestId, role, session)
+then
+  RequestBoundary.respond (requestId, role)
+```
+
 ### Profiles.Requests.Update
 
 Authored path: `Profiles.Requests.Update`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 78.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 86.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 76.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 84.
 
 ```reaction
 when RequestBoundary.request (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, path: "/profiles/update", requestId, session, skills, university)
@@ -2989,8 +3047,8 @@ then
 ### Profiles.Requests.Update#2
 
 Authored path: `Profiles.Requests.Update`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 78.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 86.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 76.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 84.
 
 ```reaction
 when Sessioning.current (now: time, session, subject: user), asked by Profiles.Requests.Update
@@ -3003,8 +3061,8 @@ then
 ### Profiles.Requests.Update#3
 
 Authored path: `Profiles.Requests.Update`.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 78.
-- Covered by [Profiles](../design/compositions/Profiles.md), line 86.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 76.
+- Covered by [Profiles](../design/compositions/Profiles.md), line 84.
 
 ```reaction
 when ProfileSetting.updateProfile (availability, experience, graduationYear, interests, latitude, location, longitude, major, name, skills, university, user), asked by Profiles.Requests.Update#2
@@ -3492,7 +3550,7 @@ not listed here have no explicit input contract.
 - `/matching/interested-in-you` — fills `session` with "" when absent
 - `/matching/matches` — fills `session` with "" when absent
 - `/matching/pass` — requires `other`; fills `session` with "" when absent
-- `/matching/show-interest` — requires `other`; fills `session` with "" when absent
+- `/matching/show-interest` — requires `other`; fills `note` with "" when absent; fills `session` with "" when absent
 - `/matching/unmatch` — requires `other`; fills `session` with "" when absent
 - `/notifications/dismiss` — requires `notification`; fills `session` with "" when absent
 - `/notifications/list` — fills `session` with "" when absent
@@ -3509,13 +3567,13 @@ not listed here have no explicit input contract.
 - `/photos/remove-slide` — requires `slide`; fills `session` with "" when absent
 - `/photos/set-profile` — requires `image`; fills `session` with "" when absent
 - `/photos/slides` — requires `other`; fills `session` with "" when absent
-- `/profiles/become-both` — fills `pitch` with "" when absent; fills `session` with "" when absent
 - `/profiles/create` — requires `role`, `name`, `university`, `major`, `graduationYear`, `skills`, `experience`, `interests`, `location`, `latitude`, `longitude`, `availability`; fills `session` with "" when absent
 - `/profiles/hide` — fills `session` with "" when absent
 - `/profiles/mine` — fills `session` with "" when absent
 - `/profiles/publish` — fills `session` with "" when absent
 - `/profiles/set-needed-skills` — requires `skills`; fills `session` with "" when absent
 - `/profiles/set-pitch` — requires `pitch`; fills `session` with "" when absent
+- `/profiles/set-role` — requires `role`; fills `pitch` with "" when absent; fills `session` with "" when absent
 - `/profiles/update` — requires `name`, `university`, `major`, `graduationYear`, `skills`, `experience`, `interests`, `location`, `latitude`, `longitude`, `availability`; fills `session` with "" when absent
 - `/profiles/view` — fills `other` with "" when absent; fills `session` with "" when absent
 - `/recommendations/feed` — fills `session` with "" when absent

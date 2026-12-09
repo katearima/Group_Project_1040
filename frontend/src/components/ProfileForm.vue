@@ -2,11 +2,11 @@
 import { computed, reactive, ref, watch } from "vue";
 import { api } from "../api/client.ts";
 import { call } from "../state/session.ts";
-import { Hammer, Layers, Lightbulb } from "lucide-vue-next";
 import { HOURS, MAX_INTERESTS, MAX_SKILLS, hoursRange } from "../../../src/concepts/skills.ts";
-import { campusFor } from "../state/places.ts";
+import { UNIVERSITIES, campusFor, looksLikePlace } from "../state/places.ts";
 import PlacePicker, { type Located } from "./PlacePicker.vue";
 import SkillPicker from "./SkillPicker.vue";
+import RolePicker from "./RolePicker.vue";
 
 export interface ProfileData {
   role: "FOUNDER" | "BUILDER" | "BOTH";
@@ -35,11 +35,6 @@ const emit = defineEmits<{ saved: [] }>();
 const creating = props.initial === null;
 const shows = (part: Exclude<ProfilePart, "all">) => props.part === "all" || props.part === part;
 
-const ROLES = [
-  { value: "BUILDER", label: "Builder", note: "Looking for a startup to join", icon: Hammer },
-  { value: "FOUNDER", label: "Founder", note: "Looking for teammates", icon: Lightbulb },
-  { value: "BOTH", label: "Both", note: "Building something and open to joining", icon: Layers },
-] as const;
 const form = reactive<ProfileData>(
   props.initial
     ? { ...props.initial, skills: [...props.initial.skills], interests: [...props.initial.interests] }
@@ -84,6 +79,8 @@ watch(
 
 const error = ref<string | null>(null);
 const busy = ref(false);
+/** A gentle note, not a block: the University field holds a town or neighborhood. */
+const universityIsPlace = computed(() => looksLikePlace(form.university));
 
 async function save() {
   busy.value = true;
@@ -108,16 +105,9 @@ async function save() {
 <template>
   <form class="stack" @submit.prevent="save">
     <fieldset v-if="creating" class="role">
-      <legend>I am a…</legend>
-      <div class="roles">
-        <label v-for="option in ROLES" :key="option.value" class="role-card" :class="{ on: form.role === option.value }">
-          <input v-model="form.role" class="visually-hidden" type="radio" name="role" :value="option.value" />
-          <component :is="option.icon" :size="22" aria-hidden="true" />
-          <span class="role-name">{{ option.label }}</span>
-          <small>{{ option.note }}</small>
-        </label>
-      </div>
-      <span class="hint">Later you can add the other role (become both), but not switch back.</span>
+      <legend>I am a… (choose one or both)</legend>
+      <RolePicker v-model="form.role" name="role" />
+      <span class="hint">Not sure? You can change this any time under Profile, then Role.</span>
     </fieldset>
 
     <div v-if="shows('basics')" class="grid2">
@@ -127,7 +117,23 @@ async function save() {
       </div>
       <div class="field">
         <label for="pf-uni">University</label>
-        <input id="pf-uni" v-model="form.university" type="text" required />
+        <input
+          id="pf-uni"
+          v-model="form.university"
+          type="text"
+          list="pf-uni-list"
+          placeholder="e.g. MIT or Boston University"
+          autocomplete="organization"
+          :aria-describedby="universityIsPlace ? 'pf-uni-hint pf-uni-place' : 'pf-uni-hint'"
+          required
+        />
+        <datalist id="pf-uni-list">
+          <option v-for="school in UNIVERSITIES" :key="school" :value="school" />
+        </datalist>
+        <span id="pf-uni-hint" class="hint">Your school. Pick it from the list or type it. Where you work from comes further down.</span>
+        <span v-if="universityIsPlace" id="pf-uni-place" class="field-error" role="status">
+          That looks like a place, not a school. Enter your school here and set the place under “Where you'll usually work from”.
+        </span>
       </div>
       <div class="field">
         <label for="pf-major">Major</label>
@@ -170,7 +176,7 @@ async function save() {
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
     <div class="row">
-      <button class="btn" type="submit" :disabled="busy">{{ busy ? "Saving…" : creating ? "Create profile" : "Save changes" }}</button>
+      <button class="btn" type="submit" :disabled="busy" :aria-busy="busy">{{ busy ? "Saving…" : creating ? "Create profile" : "Save changes" }}</button>
     </div>
   </form>
 </template>
@@ -189,50 +195,5 @@ async function save() {
   font-weight: 500;
   font-size: var(--text-sm);
   color: var(--ink);
-}
-.roles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-@media (max-width: 600px) {
-  .roles {
-    grid-template-columns: 1fr;
-  }
-}
-.role-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--canvas);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  color: var(--ink);
-  cursor: pointer;
-  transition:
-    box-shadow var(--dur-fast) ease,
-    background var(--dur-fast) ease,
-    transform 0.25s var(--ease-spring);
-}
-.role-card:hover {
-  background: var(--band);
-}
-.role-card.on {
-  background: var(--canvas);
-  box-shadow: inset 0 0 0 1.5px var(--ink), var(--shadow-card);
-  transform: translateY(-2px);
-}
-.role-card:has(input:focus-visible) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.role-name {
-  margin-top: var(--space-1);
-  font-weight: 600;
-}
-.role-card small {
-  color: var(--muted);
-  font-size: var(--text-xs);
 }
 </style>

@@ -235,6 +235,46 @@ const CAMPUS_OF: Record<string, string> = {
   "boston college": "Boston College campus",
 };
 
+/**
+ * Schools offered in the University field, as the seed data writes them. Only suggestions: any
+ * other school can be typed. The first seven have a campus above, so they also fill in Location.
+ */
+export const UNIVERSITIES: readonly string[] = [
+  "MIT",
+  "Harvard",
+  "Boston University",
+  "Northeastern",
+  "Tufts",
+  "Wellesley",
+  "Boston College",
+  "Babson",
+  "Berklee College of Music",
+  "Brandeis",
+  "Emerson College",
+  "Olin College of Engineering",
+  "UMass Boston",
+];
+
+/** Towns, neighborhoods and states that aren't schools, for spotting a place in the University field. */
+const NOT_SCHOOLS = new Set([
+  "boston", "cambridge", "somerville", "medford", "brookline", "newton", "allston", "brighton",
+  "quincy", "waltham", "wellesley hills", "massachusetts", "ma", "usa", "new england",
+]);
+
+/**
+ * Whether text typed as a university is really a place (a user study participant entered their
+ * location there): a town, or one of the non-campus places above, with any ", MA" dropped.
+ */
+export function looksLikePlace(text: string): boolean {
+  const key = normalize(text).replace(/(,\s*|\s+)(ma|massachusetts|usa)$/, "").trim();
+  if (!key) return false;
+  // A school we know wins, even when a town shares its name (Wellesley).
+  if (CAMPUS_OF[key] || UNIVERSITIES.some((school) => normalize(school) === key)) return false;
+  if (NOT_SCHOOLS.has(key)) return true;
+  const place = placeNamed(key);
+  return !!place && place.group !== "Campuses";
+}
+
 /** The campus of a university as typed ("MIT", "Boston University"), if it's one we know. */
 export function campusFor(university: string): Place | undefined {
   const name = CAMPUS_OF[normalize(university)];

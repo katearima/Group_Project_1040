@@ -2,7 +2,6 @@
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
 import { MessageCircle } from "lucide-vue-next";
 import Avatar from "./Avatar.vue";
-import Sticker from "./Sticker.vue";
 
 const props = defineProps<{ me: string; other: string; otherName?: string }>();
 const emit = defineEmits<{ close: []; message: [] }>();
@@ -47,11 +46,6 @@ onUnmounted(() => {
   <Teleport to="body">
     <div class="backdrop" @click.self="emit('close')">
       <div ref="dialog" class="moment" role="dialog" aria-modal="true" aria-labelledby="match-title">
-        <Sticker kind="star" tone="sun" :size="52" :rotate="-12" :delay="0.5" style="left: -22px; top: -18px" />
-        <Sticker kind="rocket" tone="cobalt" :size="46" :rotate="6" :delay="0.58" style="left: 44%; top: -36px" />
-        <Sticker kind="heart" tone="flame" :size="52" :rotate="14" :delay="0.66" style="right: -18px; top: 28px" />
-        <Sticker kind="bolt" tone="lavender" :size="44" :rotate="8" :delay="0.74" style="left: -26px; bottom: 82px" />
-        <Sticker kind="check" tone="sky" :size="52" :rotate="-8" :delay="0.82" style="right: -22px; bottom: -16px" />
         <div class="pair" aria-hidden="true">
           <span class="pulse"></span>
           <span class="a"><Avatar :username="props.me" :size="104" /></span>
@@ -90,7 +84,8 @@ onUnmounted(() => {
   padding: var(--space-10) var(--space-8) var(--space-6);
   text-align: center;
   background: var(--canvas);
-  border-radius: 32px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 6px;
   box-shadow: var(--shadow-float);
   animation: rise-in 0.6s var(--ease-spring) both;
 }
@@ -122,13 +117,29 @@ onUnmounted(() => {
   height: 130px;
   margin: -65px 0 0 -65px;
   border-radius: 50%;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--sheet-line);
   animation: ring 1.2s var(--ease-out) 0.5s both;
   pointer-events: none;
 }
+/* The person page's wide wordmark type. */
 h2 {
-  font-size: 2.875rem;
   margin-bottom: var(--space-3);
+  font-family: var(--font-wide);
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: clamp(2rem, 9vw, 2.75rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.actions .btn {
+  border-radius: 3px;
+  font-family: var(--font-wide);
+  font-weight: 700;
+  font-stretch: 110%;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 p {
   color: var(--muted);

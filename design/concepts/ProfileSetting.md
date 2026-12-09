@@ -15,8 +15,10 @@ creates a profile that is both a founder and a builder. Like Keti, he enters his
 but is barred from publishing his profile until he sets a startup pitch because he is also a founder.
 He sets a pitch, "A data tool for solo travelers", and says the skills he needs: "iOS development" and
 "machine learning". After that he publishes his profile. Keti, a builder, cannot list needed skills.
-Later Keti decides to start something of her own as well: she becomes both a founder and a builder,
-supplying her pitch "Shared notes for lab groups" in the same step, and her profile stays visible.
+Later Keti decides to start something of her own as well: she changes her role to both a founder and a
+builder, supplying her pitch "Shared notes for lab groups" in the same step, and her profile stays visible.
+A month later she changes her role back to builder. Her pitch is kept but no longer shown or used, so when
+she chooses founder again it returns without being typed again.
 Later Keti adds the skill "data engineering" with an update; her role, visibility, and lack of a
 pitch stay as they were. An update that would empty the skills of her visible profile is refused.
 
@@ -52,9 +54,9 @@ a seq of Profiles with
   a neededSkills set of String
   a visible Flag
 
-Rule: A User has at most one Profile. Its role changes only through becomeBoth, from FOUNDER or BUILDER to BOTH; it never narrows, and never changes between FOUNDER and BUILDER.
-Rule: Only a Profile whose role is FOUNDER or BOTH has a startupPitch, and a present startupPitch is nonempty.
-Rule: neededSkills are the skills a founder is looking for in teammates. Only a Profile whose role is FOUNDER or BOTH has nonempty neededSkills; they are optional and not part of being complete. There are at most 8, each nonempty after trimming, stored exactly as supplied.
+Rule: A User has at most one Profile. Its owner may change its role at any time, among FOUNDER, BUILDER, and BOTH, in any direction, through setRole.
+Rule: Only a Profile whose role is FOUNDER or BOTH can set a startupPitch, and a present startupPitch is nonempty. A Profile that changed to BUILDER keeps the startupPitch it had, but while its role is BUILDER the pitch is hidden: no query answers it.
+Rule: neededSkills are the skills a founder is looking for in teammates. Only a Profile whose role is FOUNDER or BOTH can set neededSkills; they are optional and not part of being complete. A Profile that changed to BUILDER keeps them, but while its role is BUILDER every query answers its neededSkills as empty. There are at most 8, each nonempty after trimming, stored exactly as supplied.
 Rule: A Profile has at most 15 skills and at most 10 interests.
 Rule: Two roles are compatible unless both are BUILDER; FOUNDER with FOUNDER is compatible (co-founders), BOTH is compatible with every role, and BUILDER with BUILDER is not compatible.
 Rule: graduationYear is a positive whole number; availability, in hours per week, is a nonnegative number.
@@ -143,25 +145,30 @@ publishProfile (user: User) : returns ()
     set that Profile's visible to true
     returns
 
-becomeBoth (user: User, pitch: String) : returns ()
+setRole (user: User, role: Role, pitch: String) : returns ()
   where no Profile with owner user exists
   then
     refuses ROLE_PROFILE_NOT_FOUND "Create a profile first."
-  where the Profile with owner user has role BOTH
+  where a Profile with owner user exists and role is not FOUNDER, BUILDER, or BOTH
   then
-    refuses ALREADY_BOTH "You are already both a founder and a builder."
-  where the Profile with owner user has role BUILDER and pitch is empty
+    refuses INVALID_ROLE "Choose founder, builder, or both."
+  where role is FOUNDER or BOTH, the Profile with owner user is visible, has no startupPitch, and pitch is empty
   then
     refuses ROLE_PITCH_REQUIRED "Add a startup pitch to become a founder as well."
-  where the Profile with owner user has role BUILDER and pitch is not empty
+  where role is FOUNDER or BOTH and pitch is not empty
   then
-    set that Profile's role to BOTH and its startupPitch to pitch
-    keep its other fields and visible unchanged
+    set that Profile's role to role and its startupPitch to pitch
+    keep its neededSkills, other fields, and visible unchanged
     returns
-  where the Profile with owner user has role FOUNDER
+  where role is FOUNDER or BOTH, pitch is empty, and the Profile with owner user has a startupPitch or is hidden
   then
-    set that Profile's role to BOTH
-    keep its startupPitch, other fields, and visible unchanged; pitch is not used
+    set that Profile's role to role
+    keep its startupPitch, neededSkills, other fields, and visible unchanged
+    returns
+  where role is BUILDER
+  then
+    set that Profile's role to BUILDER
+    keep its startupPitch, neededSkills, other fields, and visible unchanged; pitch is not used
     returns
 
 hideProfile (user: User) : returns ()
@@ -180,6 +187,7 @@ hideProfile (user: User) : returns ()
 _getProfile (user: User) : optional (profile: Profile, role: Role, name: String, displayName: String, university: String, major: String, graduationYear: Number, skills: Entries, experience: String, interests: Entries, location: String, latitude: Number, longitude: Number, availability: Number, startupPitch?: String, neededSkills: Entries, visible: Flag)
   answers the Profile whose owner is user, with all its fields, and displayName: the name's first word followed by the first letter of its last word and a period (the whole name when it is one word)
   answers no row when user has no Profile, including for an unknown user
+  answers no startupPitch and empty neededSkills while the Profile's role is BUILDER
 
 _getVisibleProfiles () : many (profile: Profile, owner: User)
   answers each visible Profile with its owner
@@ -188,10 +196,17 @@ _getVisibleProfiles () : many (profile: Profile, owner: User)
 
 _recommendationData (user: User) : optional (role: Role, visible: Flag, skills: Entries, neededSkills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)
   answers the role, visibility, and recommendation data of the Profile whose owner is user
+  answers empty neededSkills while that Profile's role is BUILDER
   answers no row when user has no Profile, including for an unknown user
 
 _visibleCandidates (user: User) : many (candidate: User, skills: Entries, neededSkills: Entries, interests: Entries, university: String, latitude: Number, longitude: Number, availability: Number)
   answers the owner and recommendation data of each visible Profile, other than user's own, whose role is compatible with the role of user's Profile
+  answers empty neededSkills for a candidate whose role is BUILDER
   answers no rows when user has no Profile, including for an unknown user, or when no such Profile is visible
+  orders rows by Profile creation order, oldest first
+
+_incompatibleCandidates (user: User) : many (candidate: User)
+  answers the owner of each Profile, visible or hidden, other than user's own, whose role is not compatible with the role of user's Profile
+  answers no rows when user has no Profile, including for an unknown user, or when no such Profile exists
   orders rows by Profile creation order, oldest first
 ```

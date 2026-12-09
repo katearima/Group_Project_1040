@@ -138,10 +138,31 @@ const RefreshOnNeeds = refreshAfter((user) =>
   ProfileSetting.setNeededSkills({ user } as any).responds({}),
 );
 
-/** Becoming both lets a former builder meet other builders, so refresh. */
-const RefreshOnBecomeBoth = refreshAfter((user) =>
-  ProfileSetting.becomeBoth({ user } as any).responds({}),
+/** A role change can allow new pairs (a builder becoming a founder), so refresh. */
+const RefreshOnRoleChange = refreshAfter((user) =>
+  ProfileSetting.setRole({ user } as any).responds({}),
 );
+
+/** A role change can also forbid pairs (two builders): deactivate them in both directions. */
+const DeactivateForwardOnRoleChange = reaction((bag) => {
+  const v = take(bag, ["user", "candidate"]);
+  return when(ProfileSetting.setRole({ user: v.user } as any).responds({}))
+    .where(
+      ProfileSetting._incompatibleCandidates({ user: v.user }).is({ candidate: v.candidate }),
+      Recommending._recommendation({ viewer: v.user, candidate: v.candidate }).is({ eligible: true }),
+    )
+    .then(Recommending.deactivateRecommendation({ viewer: v.user, candidate: v.candidate }).responds({}));
+});
+
+const DeactivateBackOnRoleChange = reaction((bag) => {
+  const v = take(bag, ["user", "candidate"]);
+  return when(ProfileSetting.setRole({ user: v.user } as any).responds({}))
+    .where(
+      ProfileSetting._incompatibleCandidates({ user: v.user }).is({ candidate: v.candidate }),
+      Recommending._recommendation({ viewer: v.candidate, candidate: v.user }).is({ eligible: true }),
+    )
+    .then(Recommending.deactivateRecommendation({ viewer: v.candidate, candidate: v.user }).responds({}));
+});
 
 /** Reaction 3: hiding a profile deactivates its active recommendations in both directions. */
 const DeactivateForwardOnHide = reaction((bag) => {
@@ -244,17 +265,17 @@ const SetNeededSkills = endpoint(
   { input: { required: ["skills"], defaults: { session: "" } } },
 );
 
-const BecomeBoth = endpoint(
-  "/profiles/become-both",
+const SetRole = endpoint(
+  "/profiles/set-role",
   (bag) => {
-    const v = take(bag, ["session", "user", "time", "pitch"]);
-    return receive({ session: v.session, pitch: v.pitch })
+    const v = take(bag, ["session", "user", "time", "role", "pitch"]);
+    return receive({ session: v.session, role: v.role, pitch: v.pitch })
       .then(sessionUser(v))
-      .then(ProfileSetting.becomeBoth({ user: v.user, pitch: v.pitch }).responds({}))
+      .then(ProfileSetting.setRole({ user: v.user, role: v.role, pitch: v.pitch }).responds({}))
       .afterFlowSettles()
-      .then(respond({ role: "BOTH" }));
+      .then(respond({ role: v.role }));
   },
-  { input: { defaults: { session: "", pitch: "" } } },
+  { input: { required: ["role"], defaults: { session: "", pitch: "" } } },
 );
 
 const Publish = endpoint(
@@ -357,14 +378,16 @@ const View = endpoint(
 );
 
 export const composition = {
-  Requests: { Create, Update, SetPitch, SetNeededSkills, BecomeBoth, Publish, Hide },
+  Requests: { Create, Update, SetPitch, SetNeededSkills, SetRole, Publish, Hide },
   Reads: { Mine, View },
   Refreshing: {
     RefreshOnPublish,
     RefreshOnUpdate,
     RefreshOnPitch,
     RefreshOnNeeds,
-    RefreshOnBecomeBoth,
+    RefreshOnRoleChange,
+    DeactivateForwardOnRoleChange,
+    DeactivateBackOnRoleChange,
     DeactivateForwardOnHide,
     DeactivateBackOnHide,
   },

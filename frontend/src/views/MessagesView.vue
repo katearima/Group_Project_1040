@@ -235,7 +235,7 @@ const firstName = (user: string) => nameOf(user).split(/\s+/)[0];
           <form v-else class="compose" @submit.prevent="send">
             <label class="visually-hidden" for="draft">Message {{ nameOf(active.other) }}</label>
             <input id="draft" v-model="draft" type="text" :placeholder="`Message ${firstName(active.other)}…`" autocomplete="off" />
-            <button class="send" type="submit" aria-label="Send" :disabled="sending || !draft.trim()">
+            <button class="send" type="submit" :aria-label="sending ? 'Sending' : 'Send'" :disabled="sending || !draft.trim()" :aria-busy="sending">
               <SendHorizontal :size="18" aria-hidden="true" />
             </button>
           </form>
@@ -439,6 +439,30 @@ const firstName = (user: string) => nameOf(user).split(/\s+/)[0];
 .send:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+/* Sending is working, not forbidden: stay solid and swap the arrow for the shared spinner. */
+.send[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+.send[aria-busy="true"] svg {
+  display: none;
+}
+.send[aria-busy="true"]::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .send[aria-busy="true"]::before {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.6;
+  }
 }
 @keyframes pop {
   from {

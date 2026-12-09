@@ -92,7 +92,7 @@ test("restored founders get missing recommendations without reviving earlier dec
   const stores: AppStores = {
     ProfileSetting: { initial: { profiles }, save: () => {} },
     MutualMatching: {
-      initial: { decisions: [{ from: "alice", to: "chloe", status: "PASSED" }], matches: [] },
+      initial: { decisions: [{ from: "alice", to: "chloe", status: "PASSED", note: "" }], matches: [] },
       save: () => {},
     },
     Recommending: {

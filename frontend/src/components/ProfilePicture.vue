@@ -24,6 +24,8 @@ watch(photo, (now, before) => {
 }, { immediate: true });
 
 const busy = ref(false);
+/** True while removing, so only the upload button shows the busy state while a photo uploads. */
+const removing = ref(false);
 const error = ref<string | null>(null);
 
 async function onFile(event: Event) {
@@ -48,8 +50,10 @@ async function onFile(event: Event) {
 async function removePhoto() {
   error.value = null;
   busy.value = true;
+  removing.value = true;
   const result = await removeProfilePhoto(me.value);
   busy.value = false;
+  removing.value = false;
   if (result.ok || result.error === "NOT_FOUND") {
     mode.value = "figure";
     show("Photo removed. Your figure shows again.");
@@ -81,11 +85,13 @@ async function removePhoto() {
     <div v-if="mode === 'photo'" class="stack" role="tabpanel">
       <div class="row wrap photo-row">
         <Avatar :username="me" :size="88" />
-        <label class="btn small upload" :class="{ disabled: busy }">
+        <label class="btn small upload" :class="{ disabled: removing }" :aria-busy="busy && !removing">
           {{ busy ? "Saving…" : photo ? "Replace photo" : "Upload a photo" }}
           <input type="file" accept="image/jpeg,image/png,image/webp" class="file" :disabled="busy" @change="onFile" />
         </label>
-        <button v-if="photo" type="button" class="btn quiet small" :disabled="busy" @click="removePhoto">Remove photo</button>
+        <button v-if="photo" type="button" class="btn quiet small" :disabled="busy" :aria-busy="removing" @click="removePhoto">
+          {{ removing ? "Removing…" : "Remove photo" }}
+        </button>
       </div>
       <p class="hint">JPEG, PNG or WebP. We crop and resize your photo. Any signed-in user can see it, even while your profile is a draft.</p>
     </div>
@@ -93,7 +99,9 @@ async function removePhoto() {
     <div v-else class="stack" role="tabpanel">
       <div v-if="photo" class="notice row wrap">
         <span>Your photo is showing instead of this figure.</span>
-        <button type="button" class="btn quiet small" :disabled="busy" @click="removePhoto">Remove photo</button>
+        <button type="button" class="btn quiet small" :disabled="busy" :aria-busy="removing" @click="removePhoto">
+          {{ removing ? "Removing…" : "Remove photo" }}
+        </button>
       </div>
       <AvatarPicker />
     </div>
@@ -153,6 +161,9 @@ async function removePhoto() {
 .upload:focus-within {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+.upload[aria-busy="true"] {
+  cursor: progress;
 }
 .upload.disabled {
   opacity: 0.5;

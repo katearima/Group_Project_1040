@@ -227,7 +227,8 @@ export type AppWire = {
     };
     output: {
       "interested": {
-        "user": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["_getInterestedInYou"]>>>, ["from"]>>;
+        "note": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["_getInterestedInYou"]>>>, ["note"]>>;
+        "user": Jsonify<AllOf<[AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["_getInterestedInYou"]>>>, ["from"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_incompatibleCandidates"]>>>, ["candidate"]>]>>;
       }[];
     };
     error: { error: AppWideError | "INVALID_INPUT" | "UNKNOWN_SESSION" };
@@ -255,6 +256,7 @@ export type AppWire = {
   };
   "/matching/show-interest": {
     input: {
+      "note"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>[0], ["note"]>>;
       "other": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>[0], ["to"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_visibleCandidates"]>>>, ["candidate"]>]>>;
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
     };
@@ -271,7 +273,7 @@ export type AppWire = {
     } | {
       "matched": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>>, ["matched"]>>;
     };
-    error: { error: AppWideError | "CONVERSATION_EXISTS" | "CONVERSATION_WITH_SELF" | "EMPTY_MESSAGE" | "INTEREST_ALREADY_DECIDED" | "INTEREST_ALREADY_MATCHED" | "INTEREST_IN_SELF" | "INTEREST_RECOMMENDATION_NOT_FOUND" | "INVALID_INPUT" | "NO_PROFILE" | "RECOMMENDATION_ALREADY_DECIDED" | "UNKNOWN_SESSION" };
+    error: { error: AppWideError | "CONVERSATION_EXISTS" | "CONVERSATION_WITH_SELF" | "EMPTY_MESSAGE" | "INTEREST_ALREADY_DECIDED" | "INTEREST_ALREADY_MATCHED" | "INTEREST_IN_SELF" | "INTEREST_NOTE_TOO_LONG" | "INTEREST_RECOMMENDATION_NOT_FOUND" | "INVALID_INPUT" | "NO_PROFILE" | "RECOMMENDATION_ALREADY_DECIDED" | "UNKNOWN_SESSION" };
   };
   "/matching/unmatch": {
     input: {
@@ -461,16 +463,6 @@ export type AppWire = {
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NO_PROFILE" | "UNKNOWN_SESSION" };
   };
-  "/profiles/become-both": {
-    input: {
-      "pitch"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["becomeBoth"]>[0], ["pitch"]>>;
-      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
-    };
-    output: {
-      "role": "BOTH";
-    };
-    error: { error: AppWideError | "ALREADY_BOTH" | "INVALID_INPUT" | "INVALID_RECOMMENDATION_DATA" | "ROLE_PITCH_REQUIRED" | "ROLE_PROFILE_NOT_FOUND" | "SELF_RECOMMENDATION" | "UNKNOWN_SESSION" };
-  };
   "/profiles/create": {
     input: {
       "availability": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["createProfile"]>[0], ["availability"]>>;
@@ -553,6 +545,17 @@ export type AppWire = {
       "pitchSet": true;
     };
     error: { error: AppWideError | "EMPTY_PITCH" | "INVALID_INPUT" | "INVALID_RECOMMENDATION_DATA" | "PITCH_NOT_FOUNDER" | "PITCH_PROFILE_NOT_FOUND" | "SELF_RECOMMENDATION" | "UNKNOWN_SESSION" };
+  };
+  "/profiles/set-role": {
+    input: {
+      "pitch"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["setRole"]>[0], ["pitch"]>>;
+      "role": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["setRole"]>[0], ["role"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "role": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["setRole"]>[0], ["role"]>>;
+    };
+    error: { error: AppWideError | "DEACTIVATE_RECOMMENDATION_NOT_FOUND" | "INVALID_INPUT" | "INVALID_RECOMMENDATION_DATA" | "INVALID_ROLE" | "ROLE_PITCH_REQUIRED" | "ROLE_PROFILE_NOT_FOUND" | "SELF_RECOMMENDATION" | "UNKNOWN_SESSION" };
   };
   "/profiles/update": {
     input: {
@@ -903,7 +906,8 @@ export type AppWireHttp = {
     };
     output: {
       "interested": {
-        "user": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["_getInterestedInYou"]>>>, ["from"]>>;
+        "note": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["_getInterestedInYou"]>>>, ["note"]>>;
+        "user": Jsonify<AllOf<[AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["_getInterestedInYou"]>>>, ["from"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_incompatibleCandidates"]>>>, ["candidate"]>]>>;
       }[];
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
@@ -931,6 +935,7 @@ export type AppWireHttp = {
   };
   "/matching/show-interest": {
     input: {
+      "note"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>[0], ["note"]>>;
       "other": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["MutualMatching"]["showInterest"]>[0], ["to"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["_visibleCandidates"]>>>, ["candidate"]>]>>;
       "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
     };
@@ -1137,16 +1142,6 @@ export type AppWireHttp = {
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
-  "/profiles/become-both": {
-    input: {
-      "pitch"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["becomeBoth"]>[0], ["pitch"]>>;
-      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
-    };
-    output: {
-      "role": "BOTH";
-    };
-    error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
-  };
   "/profiles/create": {
     input: {
       "availability": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["createProfile"]>[0], ["availability"]>>;
@@ -1229,6 +1224,17 @@ export type AppWireHttp = {
       "pitchSet": true;
     };
     error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/profiles/set-role": {
+    input: {
+      "pitch"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["setRole"]>[0], ["pitch"]>>;
+      "role": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["setRole"]>[0], ["role"]>>;
+      "session"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
+    };
+    output: {
+      "role": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["ProfileSetting"]["setRole"]>[0], ["role"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/profiles/update": {
     input: {

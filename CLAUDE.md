@@ -47,9 +47,19 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   The look is "Eggshell" (`src/styles/tokens.css`): warm paper surfaces, hairlines, Geist
   300 headlines, Inter body, Geist Mono labels, black pill buttons. Strong color appears only
   in visuals: each person's avatar, stickers (`Sticker.vue`), the sign-in ribbon and marquee.
+  The one exception is the role buttons (`RolePicker.vue`): Founder in flame and Builder in cobalt
+  (`--role-founder`, `--role-builder` and their tints), a user study change.
+  The person page (`PersonProfile.vue`, plus Discover's action bar and `MatchMoment.vue`) uses the
+  "Sheet" look in Taupe and olive: Archivo at `font-stretch: 125%` (`--font-wide`) for the name and
+  section titles, one light tone (`--sheet-tone`) with a deeper line color (`--sheet-line`), and the
+  olive `--match-*` tokens only for what matches the viewer; no stickers there.
   The app is light only. Use tokens, never raw colors, for chrome: `--on-ink` for text on an ink fill,
   `--state-hover`/`--state-press` for hover and press, `--scrim`, `--bar-glass`, `--raised`.
   Text tokens meet WCAG AA on canvas, band and plate; small controls get a `--hit` (44 px) tap area.
+  Every button waiting on the server sets `aria-busy` (with `disabled`; where several wait together, only the pressed one is busy): `components.css` keeps it solid
+  with a spinner and a progress cursor, so only buttons that truly can't be pressed fade with the
+  not-allowed cursor. Publish and hide go through `useVisibility` (`src/state/visibility.ts`), shared by
+  the Overview and the "Visibility" subpage (`ProfileVisibility.vue`); the menu's status chip links there.
   Message drafts are kept per conversation in `sessionStorage` (`matchmaker.draft.<user>.<id>`).
   Avatars (`src/components/Avatar.vue`) draw a professional headshot figure
   (`src/components/Figure.vue`: blazer, collar, eyes, a hairstyle, optional glasses) with the
@@ -63,8 +73,8 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   imported by both the concept and the frontend (allowed in `frontend/vite.config.ts`
   `server.fs.allow` and `tsconfig.app.json`).
   The Profile tab is a side menu of subpages at `#/profile/<id>` (`src/views/profile/sections.ts`
-  lists them: overview, basics, skills, interests, picture, about, gallery, pitch for founders,
-  preferences, role unless BOTH, preview); on phones the Overview list is the menu. Basics,
+  lists them: overview, visibility, basics, skills, interests, picture, about, gallery, pitch for founders,
+  preferences, role, preview); on phones the Overview list is the menu. Basics,
   Skills & experience and Interests are `ProfileForm.vue` with a `part` prop: it shows only that
   part but always sends the whole profile to `/profiles/update`, and is keyed by a load counter so
   unsaved edits never ride along. `missingForPublish` names each item's subpage (`page`).
@@ -79,7 +89,10 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   `src/state/images.ts` (profile photo: a 320 px square JPEG).
   Skills, interests, needed skills and preferred skills/interests are picked from the catalogue
   in `src/concepts/skills.ts` (`SkillPicker.vue`: type-to-filter by word prefix and alias,
-  grouped list, custom entries allowed). Locations are picked via `PlacePicker.vue`
+  grouped list, custom entries allowed). University suggests `UNIVERSITIES` (a datalist; free text allowed) and notes text that
+  `looksLikePlace`, both in `src/state/places.ts`. Sign-up (`AuthScreen.vue`) checks the Authenticating
+  username and password rules in the browser so each error shows under its own field (`.field-error`);
+  `register`/`signIn` return a `Refusal` (category and sentence). Locations are picked via `PlacePicker.vue`
   (searchable Boston-area presets in `src/state/places.ts` with bounded-Voronoi circle
   snapping) or `LocationMapModal.vue` (Leaflet + OpenStreetMap modal with preset dropdown,
   submit-only search, explicit geolocation, 3-decimal custom rounding, dynamic area circles, and
@@ -93,12 +106,17 @@ Run `bun install` in `frontend/` too. Copy `.env.example` to `.env` (gitignored)
   Pages are in `src/views/` (Auth, Discover, Matches, Messages, Profile), shared pieces in
   `src/components/`, and state in `src/state/` (session in `localStorage`, hash navigation,
   polling, toasts, `profiles.ts` caching `/profiles/view` per visit, `chats.ts` finding a
-  match's conversation by username). `PersonProfile.vue` is the scrolling profile (shrinking
-  header, progress line, sections that slide in). With `flow` (Discover, the Profile "How others
+  match's conversation by username). `PersonProfile.vue` is the scrolling profile: the first
+  name as a wordmark sized to its box (the portrait appears only in its own column and, small, in the slim bar), a fit callout, three columns
+  (portrait, hello and studies, needs or skills and availability), a torn band with what they're
+  building, then the pitch, their words and the rest; a slim bar with name, fit and a progress line
+  pins once the name scrolls away, and later sections slide in. It is a size container: the columns
+  and the wordmark follow the profile's own width (container queries), not the window's. With `flow` (Discover, the Profile "How others
   see you" subpage) it lies in the page and the window scrolls, its header pinned under the top
   bar (`--bar-height`, kept current by `AppShell.vue`); without it (`ProfileSheet.vue`, someone
   else's profile from Matches and Messages) it scrolls inside its own box. Pinned elements need
-  ancestors without `overflow: hidden` (use `overflow: clip`). Discover shows one person at a
+  ancestors without `overflow: hidden` (use `overflow: clip`). When the next person comes up, Discover scrolls back to
+  their header and hides the slim bars until that scroll settles (`settling`), so no stale bar flashes. Discover shows one person at a
   time as the whole page (no frame or side rail), with a strip above it (queue size, Up next
   faces, Waiting on you) and Pass / Skip / Save / Show interest in a bar pinned to the bottom, plus
   a Saved for later sub-tab: drag left or press ← to skip for this visit, Save moves a profile
@@ -126,7 +144,7 @@ Recommending, Chatting, Portraying, Picturing, Introducing. Endpoints:
 - `/notifications/list`, `/notifications/unread`, `/notifications/mark-read`,
   `/notifications/dismiss`
 - `/profiles/create`, `/profiles/update`, `/profiles/set-pitch`, `/profiles/set-needed-skills`
-  (founders only), `/profiles/become-both`, `/profiles/publish`, `/profiles/hide`,
+  (founders only), `/profiles/set-role`, `/profiles/publish`, `/profiles/hide`,
   `/profiles/mine`, `/profiles/view` (another person's visible profile, or a matched person's
   hidden profile, with the location name but never coordinates; unmatched hidden and missing
   both answer `NO_PROFILE`)
@@ -143,14 +161,22 @@ Recommending, Chatting, Portraying, Picturing, Introducing. Endpoints:
 
 Names: other people only ever receive `shortName(name)` ("Lena O.", `src/concepts/names.ts`)
 through ProfileSetting `_getProfile`'s `displayName`; only `/profiles/mine` has the full name.
-Photos are not moderated (nobody reviews uploads).
+Photos and interest notes are not moderated (nobody reviews them).
 
 Reactions 1, 2, and 3 (create/update/deactivate recommendations) are internal reactions in the
 `Refreshing` groups of `src/compositions/Profiles.ts` and `Recommendations.ts`; triggering
 endpoints answer after the flow settles (`.afterFlowSettles()`), because an endpoint-owned
-fan-out never answers when the candidate read is empty. Becoming BOTH (`becomeBoth`, the only
-role change: FOUNDER or BUILDER to BOTH, never back; a builder supplies a pitch in the same
-step) triggers the same refresh, and so does setting needed skills. The score is a weighted
+fan-out never answers when the candidate read is empty. Changing role (`setRole`, at
+`/profiles/set-role`: any of FOUNDER, BUILDER, BOTH, in any direction, reversible; a published
+profile becoming a founder without a kept pitch must supply one in the same step) triggers the
+same refresh, and so does setting needed skills. A role change also deactivates, in both
+directions, recommendations with people it makes incompatible (`_incompatibleCandidates`, two
+builders), like hiding does. Becoming a BUILDER keeps the pitch and needed skills stored but
+hidden: queries answer no pitch and empty needed skills for builders, so choosing a founder role
+again brings them back. Pitch details (Introducing) and slides (Picturing) stay stored too; the
+frontend shows them only for founders. `RolePicker.vue` (Founder and Builder toggle buttons; both selected
+means BOTH, one always stays selected) is used at sign-up and on the Profile "Role" subpage
+(`ProfileRole.vue`). The score is a weighted
 sum (`WEIGHTS` in `src/concepts/Recommending.ts`: skills 0.45, interests 0.20, availability
 0.15, proximity 0.10, university 0.10); skills compare each side's needed and preferred skills
 with the other's skills through `SKILLS.coverage` (related skills in the same catalogue group
@@ -176,7 +202,9 @@ the acting user always comes from the session, never from the request body.
 
 Show Interest is guarded (`design/compositions/Matching.md`): the other person must be in
 ProfileSetting `_visibleCandidates` for the session user, or already have an INTERESTED decision
-toward them. The guard is read at the first stage (Sessioning `_active` names the user), because
+toward them while ProfileSetting `_incompatibleCandidates` (hidden profiles included) doesn't name
+them: a role change since the interest must not let two builders match. Interested in You leaves
+those people out too, until a role changes back. The guard is read at the first stage (Sessioning `_active` names the user), because
 a stage triggered by an action whose only read binds `other` is never correlated with the
 request: `other` would be rebound to any candidate. `ShowInterestUnavailable`, a second reaction
 on the same path, answers `NO_PROFILE` otherwise. Startup also closes AVAILABLE/SEE_LATER
@@ -229,6 +257,12 @@ Not implemented: hiding the profile photo of an unpublished profile (`/photos/pr
 - **Notifications name who caused them** (`actor`) and can carry a `preview`: a chat message
   notification previews the text (`messagePreview` computation: whitespace collapsed, first
   120 characters), which reverses the earlier "never includes the message text" decision.
+  Show Interest takes an optional `note` (at most 200 characters after trimming, stored on the
+  INTERESTED decision, cleared when it becomes PASSED; `INTEREST_NOTE_TOO_LONG` is
+  INVALID_REQUEST). The interest notification, and the other person's match notification when
+  interest matches at once, preview it the same way; `/matching/interested-in-you` rows carry
+  the full `note`. Messaging stays match-only. Discover offers the note from an "Add a note" tab
+  on its action bar, not for someone already interested in you.
   `NotificationBell.vue` turns the stored message plus the actor's display name into
   "Lena O. sent you a message" and shows a pop-up preview card for 6 s when a new UNREAD
   notification arrives between polls (never for ones already there on page load).

@@ -12,9 +12,12 @@ import Avatar from "../components/Avatar.vue";
 import EmptyTiles from "../components/EmptyTiles.vue";
 import MatchMoment from "../components/MatchMoment.vue";
 import ProfileSheet from "../components/ProfileSheet.vue";
+import { sentence } from "../state/format.ts";
 
 interface Person {
   user: string;
+  /** The note sent with their interest (Interested in You only); empty when none. */
+  note?: string;
 }
 
 const { go } = useNav();
@@ -27,6 +30,8 @@ const loaded = ref(false);
 const error = ref<string | null>(null);
 const confirming = ref<string | null>(null);
 const working = ref<string | null>(null);
+/** Which of that person's buttons is waiting on the server, for its busy state. */
+const acting = ref<"pass" | "interested" | "unmatch" | null>(null);
 const matchWith = ref<string | null>(null);
 const viewing = ref<string | null>(null);
 const sheet = ref<InstanceType<typeof ProfileSheet> | null>(null);
@@ -61,14 +66,16 @@ function summary(user: string): string {
 
 async function respond(user: string, accept: boolean) {
   working.value = user;
+  acting.value = accept ? "interested" : "pass";
   const result = accept
     ? await call<{ matched: boolean }>("/matching/show-interest", (session) => api.matching["show-interest"]({ session, other: user }))
     : await call("/matching/pass", (session) => api.matching.pass({ session, other: user }));
   working.value = null;
+  acting.value = null;
   if (!result.ok) show(result.message, "error");
   else if (accept && (result.data as { matched?: boolean }).matched) matchWith.value = user;
-  else if (accept) show(`Interest sent to ${nameOf(user)}.`);
-  else show(`You passed on ${nameOf(user)}.`);
+  else if (accept) show(sentence(`Interest sent to ${nameOf(user)}`));
+  else show(sentence(`You passed on ${nameOf(user)}`));
   await refresh();
 }
 
@@ -86,10 +93,12 @@ async function messageMatch() {
 
 async function unmatch(user: string) {
   working.value = user;
+  acting.value = "unmatch";
   const result = await call("/matching/unmatch", (session) => api.matching.unmatch({ session, other: user }));
   working.value = null;
+  acting.value = null;
   confirming.value = null;
-  if (result.ok) show(`You unmatched with ${nameOf(user)}. The conversation is closed.`);
+  if (result.ok) show(`${sentence(`You unmatched with ${nameOf(user)}`)} The conversation is closed.`);
   else show(result.message, "error");
   await refresh();
 }
@@ -125,13 +134,16 @@ async function unmatch(user: string) {
               </span>
             </button>
             <span class="actions">
-              <button class="btn quiet small" type="button" :disabled="working === person.user" :aria-label="`Pass on ${nameOf(person.user)}`" @click="respond(person.user, false)">
-                <X :size="15" aria-hidden="true" /> Pass
+              <button class="btn quiet small" type="button" :disabled="working === person.user" :aria-busy="working === person.user && acting === 'pass'" :aria-label="`Pass on ${nameOf(person.user)}`" @click="respond(person.user, false)">
+                <X :size="15" aria-hidden="true" /> {{ working === person.user && acting === "pass" ? "Passing…" : "Pass" }}
               </button>
-              <button class="btn small" type="button" :disabled="working === person.user" @click="respond(person.user, true)">
-                <Heart :size="15" aria-hidden="true" /> Show interest back
+              <button class="btn small" type="button" :disabled="working === person.user" :aria-busy="working === person.user && acting === 'interested'" @click="respond(person.user, true)">
+                <Heart :size="15" aria-hidden="true" /> {{ working === person.user && acting === "interested" ? "Sending…" : "Show interest back" }}
               </button>
             </span>
+            <p v-if="person.note" class="their-note">
+              <span class="visually-hidden">Their note: </span>{{ person.note }}
+            </p>
           </li>
         </TransitionGroup>
       </section>
@@ -158,7 +170,7 @@ async function unmatch(user: string) {
             <span class="actions">
               <template v-if="confirming === person.user">
                 <button class="btn quiet small" type="button" @click="confirming = null">Keep</button>
-                <button class="btn danger small" type="button" :disabled="working === person.user" @click="unmatch(person.user)">Unmatch</button>
+                <button class="btn danger small" type="button" :disabled="working === person.user" :aria-busy="working === person.user && acting === 'unmatch'" @click="unmatch(person.user)">{{ working === person.user && acting === "unmatch" ? "Unmatching…" : "Unmatch" }}</button>
               </template>
               <template v-else>
                 <button class="btn ghost small" type="button" @click="confirming = person.user">Unmatch</button>
@@ -260,6 +272,23 @@ async function unmatch(user: string) {
 .who:hover b {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* The note that came with their interest, under the row, in their own words. */
+.their-note {
+  flex-basis: 100%;
+  margin: 0 0 0 58px;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--line-strong);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .their-note {
+    margin-left: 0;
+  }
 }
 .text small {
   display: -webkit-box;

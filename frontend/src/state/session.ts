@@ -86,22 +86,28 @@ export async function call<T>(path: string, run: (session: string) => Promise<un
   return result;
 }
 
-async function register(username: string, password: string): Promise<string | null> {
+/** Why signing up or in was refused: the HTTP category (so a form can say which field) and a sentence. */
+export interface Refusal {
+  error: string;
+  message: string;
+}
+
+async function register(username: string, password: string): Promise<Refusal | null> {
   const result = settle<{ account: string; session: string }>(
     "/accounts/register",
     await api.accounts.register({ username, password }),
   );
-  if (!result.ok) return result.message;
+  if (!result.ok) return { error: result.error, message: result.message };
   begin(result.data);
   return null;
 }
 
-async function signIn(username: string, password: string): Promise<string | null> {
+async function signIn(username: string, password: string): Promise<Refusal | null> {
   const result = settle<{ account: string; session: string }>(
     "/accounts/sign-in",
     await api.accounts["sign-in"]({ username, password }),
   );
-  if (!result.ok) return result.message;
+  if (!result.ok) return { error: result.error, message: result.message };
   begin(result.data);
   return null;
 }

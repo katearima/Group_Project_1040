@@ -22,15 +22,16 @@ const pitch = ref(props.mine.startupPitch ?? "");
 const pitchError = ref<string | null>(null);
 const needed = ref<string[]>([...props.mine.neededSkills]);
 const neededError = ref<string | null>(null);
-const busy = ref(false);
+/** Which save is waiting on the server; both buttons wait, only that one shows the busy state. */
+const busy = ref<"pitch" | "needed" | null>(null);
 
 const neededChanged = computed(() => JSON.stringify(needed.value) !== JSON.stringify(props.mine.neededSkills));
 
 async function savePitch() {
   pitchError.value = null;
-  busy.value = true;
+  busy.value = "pitch";
   const result = await call("/profiles/set-pitch", (session) => api.profiles["set-pitch"]({ session, pitch: pitch.value }));
-  busy.value = false;
+  busy.value = null;
   if (result.ok) {
     show("Pitch saved.");
     emit("changed");
@@ -39,11 +40,11 @@ async function savePitch() {
 
 async function saveNeeded() {
   neededError.value = null;
-  busy.value = true;
+  busy.value = "needed";
   const result = await call("/profiles/set-needed-skills", (session) =>
     api.profiles["set-needed-skills"]({ session, skills: needed.value }),
   );
-  busy.value = false;
+  busy.value = null;
   if (result.ok) {
     show("Needed skills saved. Your recommendations are updating.");
     emit("changed");
@@ -64,7 +65,7 @@ async function saveNeeded() {
       </div>
       <p v-if="pitchError" class="alert" role="alert">{{ pitchError }}</p>
       <div class="row">
-        <button class="btn" type="button" :disabled="busy || !pitch.trim() || pitch === (mine.startupPitch ?? '')" @click="savePitch">Save one-liner</button>
+        <button class="btn" type="button" :disabled="busy !== null || !pitch.trim() || pitch === (mine.startupPitch ?? '')" :aria-busy="busy === 'pitch'" @click="savePitch">{{ busy === "pitch" ? "Saving…" : "Save one-liner" }}</button>
       </div>
     </div>
 
@@ -90,7 +91,7 @@ async function saveNeeded() {
       />
       <p v-if="neededError" class="alert" role="alert">{{ neededError }}</p>
       <div class="row">
-        <button class="btn" type="button" :disabled="busy || !neededChanged" @click="saveNeeded">Save needed skills</button>
+        <button class="btn" type="button" :disabled="busy !== null || !neededChanged" :aria-busy="busy === 'needed'" @click="saveNeeded">{{ busy === "needed" ? "Saving…" : "Save needed skills" }}</button>
       </div>
     </div>
   </div>

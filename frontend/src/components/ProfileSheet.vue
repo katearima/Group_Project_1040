@@ -104,7 +104,9 @@ defineExpose({ close });
   right: 14px;
   z-index: 6;
 }
-.sheet :deep(.head) {
+/* Room for the close button, which sits over the top right corner of the profile. */
+.sheet :deep(.mini-bar),
+.sheet :deep(.kicker) {
   padding-right: 64px;
 }
 .sheet :deep(.sec) {

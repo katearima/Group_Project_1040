@@ -73,7 +73,8 @@ function currentRecommendationData(profiles: SavedProfileRow[]) {
     if (profile === undefined) return undefined;
     return {
       skills: profile.skills,
-      neededSkills: profile.neededSkills ?? [],
+      // A builder keeps needed skills from when they were a founder, hidden and unused.
+      neededSkills: profile.role === "BUILDER" ? [] : (profile.neededSkills ?? []),
       interests: profile.interests,
       university: profile.university,
       latitude: profile.latitude,
@@ -160,6 +161,7 @@ export const appHttpPolicy = httpPolicy({
     INTEREST_IN_SELF: "INVALID_REQUEST",
     INTEREST_ALREADY_MATCHED: "CONFLICT",
     INTEREST_ALREADY_DECIDED: "CONFLICT",
+    INTEREST_NOTE_TOO_LONG: "INVALID_REQUEST",
     NO_INCOMING_INTEREST: "CONFLICT",
     PASS_ON_SELF: "INVALID_REQUEST",
     PASS_ALREADY_MATCHED: "CONFLICT",
@@ -183,7 +185,7 @@ export const appHttpPolicy = httpPolicy({
     PROFILE_NOT_VISIBLE: "CONFLICT",
     NO_PROFILE: "NOT_FOUND",
     ROLE_PROFILE_NOT_FOUND: "NOT_FOUND",
-    ALREADY_BOTH: "CONFLICT",
+    INVALID_ROLE: "INVALID_REQUEST",
     ROLE_PITCH_REQUIRED: "INVALID_REQUEST",
     NEEDS_PROFILE_NOT_FOUND: "NOT_FOUND",
     NEEDS_NOT_FOUNDER: "FORBIDDEN",

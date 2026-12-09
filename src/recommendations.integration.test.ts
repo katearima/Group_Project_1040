@@ -239,8 +239,11 @@ describe("needed skills", () => {
   });
 });
 
-describe("becoming both a founder and a builder", () => {
-  test("a builder needs a pitch; then two builders appear in each other's feeds", async () => {
+describe("changing role", () => {
+  const savedOf = async (session: string) =>
+    ((await ok("/recommendations/saved", { session })).saved as Array<{ user: string }>).map((row) => row.user);
+
+  test("a visible builder needs a pitch to become both; then two builders appear in each other's feeds", async () => {
     const keti = await register("keti");
     const ana = await register("ana");
     await ok("/profiles/create", { session: keti, role: "BUILDER", ...profile() });
@@ -249,26 +252,59 @@ describe("becoming both a founder and a builder", () => {
     await ok("/profiles/publish", { session: ana });
     expect(await feedOf(keti)).toEqual([]);
 
-    await refused("/profiles/become-both", { session: keti }, 400, "INVALID_REQUEST");
-    await refused("/profiles/become-both", { session: keti, pitch: "  " }, 400, "INVALID_REQUEST");
+    await refused("/profiles/set-role", { session: keti, role: "BOTH" }, 400, "INVALID_REQUEST");
+    await refused("/profiles/set-role", { session: keti, role: "BOTH", pitch: "  " }, 400, "INVALID_REQUEST");
+    await refused("/profiles/set-role", { session: keti, role: "BOSS", pitch: "x" }, 400, "INVALID_REQUEST");
     expect((await ok("/profiles/mine", { session: keti })).role).toBe("BUILDER");
 
-    expect(await ok("/profiles/become-both", { session: keti, pitch: "Shared notes" })).toEqual({ role: "BOTH" });
+    expect(await ok("/profiles/set-role", { session: keti, role: "BOTH", pitch: "Shared notes" })).toEqual({ role: "BOTH" });
     const mine = await ok("/profiles/mine", { session: keti });
     expect([mine.role, mine.startupPitch, mine.visible]).toEqual(["BOTH", "Shared notes", true]);
     expect((await feedOf(keti)).map((row) => row.user)).toEqual(["ana"]);
     expect((await feedOf(ana)).map((row) => row.user)).toEqual(["keti"]);
   });
 
-  test("a founder keeps their pitch; repeating, or having no profile, is refused", async () => {
-    const { bumba } = await ketiAndBumba();
-    await ok("/profiles/become-both", { session: bumba });
+  test("going back to builder removes builder pairs from feed and saved; choosing both again restores them", async () => {
+    const keti = await register("keti");
+    const ana = await register("ana");
+    await ok("/profiles/create", { session: keti, role: "BOTH", ...profile() });
+    await ok("/profiles/set-pitch", { session: keti, pitch: "Shared notes" });
+    await ok("/profiles/create", { session: ana, role: "BUILDER", ...profile({ name: "Ana C" }) });
+    await ok("/profiles/publish", { session: keti });
+    await ok("/profiles/publish", { session: ana });
+    await ok("/recommendations/see-later", { session: ana, candidate: "keti" });
+    expect(await savedOf(ana)).toEqual(["keti"]);
+    expect((await feedOf(keti)).map((row) => row.user)).toEqual(["ana"]);
+
+    expect(await ok("/profiles/set-role", { session: keti, role: "BUILDER" })).toEqual({ role: "BUILDER" });
+    expect(await feedOf(keti)).toEqual([]);
+    expect(await savedOf(ana)).toEqual([]);
+    const builder = await ok("/profiles/mine", { session: keti });
+    expect([builder.role, builder.startupPitch, builder.visible]).toEqual(["BUILDER", null, true]);
+    // Others see no pitch while Keti is a builder.
+    expect((await ok("/profiles/view", { session: ana, other: "keti" })).startupPitch).toBeNull();
+
+    // No pitch needed: the earlier one was kept. Each pair returns with its earlier status.
+    await ok("/profiles/set-role", { session: keti, role: "BOTH" });
+    expect((await ok("/profiles/mine", { session: keti })).startupPitch).toBe("Shared notes");
+    expect((await feedOf(keti)).map((row) => row.user)).toEqual(["ana"]);
+    expect(await savedOf(ana)).toEqual(["keti"]);
+  });
+
+  test("a founder changes to builder and back; repeating succeeds; no profile or session is refused", async () => {
+    const { keti, bumba } = await ketiAndBumba();
+    await ok("/profiles/publish", { session: keti });
+    await ok("/profiles/publish", { session: bumba });
+    await ok("/profiles/set-role", { session: bumba, role: "BUILDER" });
+    expect(await feedOf(keti)).toEqual([]);
+    await ok("/profiles/set-role", { session: bumba, role: "BUILDER" });
+    await ok("/profiles/set-role", { session: bumba, role: "FOUNDER" });
     const mine = await ok("/profiles/mine", { session: bumba });
-    expect([mine.role, mine.startupPitch]).toEqual(["BOTH", "A data tool for solo travelers"]);
-    await refused("/profiles/become-both", { session: bumba, pitch: "x" }, 409, "CONFLICT");
+    expect([mine.role, mine.startupPitch]).toEqual(["FOUNDER", "A data tool for solo travelers"]);
+    expect((await feedOf(keti)).map((row) => row.user)).toEqual(["bumba"]);
     const nobody = await register("nobody");
-    await refused("/profiles/become-both", { session: nobody, pitch: "x" }, 404, "NOT_FOUND");
-    await refused("/profiles/become-both", { session: "invented", pitch: "x" }, 401, "UNAUTHORIZED");
+    await refused("/profiles/set-role", { session: nobody, role: "BOTH", pitch: "x" }, 404, "NOT_FOUND");
+    await refused("/profiles/set-role", { session: "invented", role: "BOTH", pitch: "x" }, 401, "UNAUTHORIZED");
   });
 });
 

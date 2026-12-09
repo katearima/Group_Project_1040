@@ -83,7 +83,7 @@ async function save() {
     </div>
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
     <div class="row">
-      <button class="btn" type="submit" :disabled="busy || !loaded">{{ busy ? "Saving…" : "Save preferences" }}</button>
+      <button class="btn" type="submit" :disabled="busy || !loaded" :aria-busy="busy">{{ busy ? "Saving…" : "Save preferences" }}</button>
     </div>
   </form>
 </template>

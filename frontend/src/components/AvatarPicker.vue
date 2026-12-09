@@ -100,7 +100,7 @@ async function save() {
 
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
     <div class="row">
-      <button class="btn" type="button" :disabled="saving || unchanged" @click="save">
+      <button class="btn" type="button" :disabled="saving || unchanged" :aria-busy="saving" @click="save">
         {{ saving ? "Saving…" : unchanged ? "Saved" : "Save avatar" }}
       </button>
     </div>

@@ -89,7 +89,7 @@ export const PROFILE_INCOMPLETE_DETAIL =
   "Add a name, location, at least one skill and interest, and, for founders, a startup pitch before publishing.";
 export const PROFILE_NOT_VISIBLE_DETAIL = "You do not have a visible profile.";
 export const ROLE_PROFILE_NOT_FOUND_DETAIL = "Create a profile first.";
-export const ALREADY_BOTH_DETAIL = "You are already both a founder and a builder.";
+export const INVALID_ROLE_DETAIL = "Choose founder, builder, or both.";
 export const ROLE_PITCH_REQUIRED_DETAIL = "Add a startup pitch to become a founder as well.";
 export const NEEDS_PROFILE_NOT_FOUND_DETAIL = "Create a profile first.";
 export const NEEDS_NOT_FOUNDER_DETAIL = "Only founders can list the skills they need.";
@@ -119,8 +119,8 @@ export class ProfileIncomplete extends Error {}
 export class ProfileNotVisible extends Error {}
 /** Refusal ROLE_PROFILE_NOT_FOUND. */
 export class RoleProfileNotFound extends Error {}
-/** Refusal ALREADY_BOTH. */
-export class AlreadyBoth extends Error {}
+/** Refusal INVALID_ROLE. */
+export class InvalidRole extends Error {}
 /** Refusal ROLE_PITCH_REQUIRED. */
 export class RolePitchRequired extends Error {}
 /** Refusal NEEDS_PROFILE_NOT_FOUND. */
@@ -143,6 +143,11 @@ function isFounder(role: Role): boolean {
  */
 function compatible(a: Role, b: Role): boolean {
   return !(a === "BUILDER" && b === "BUILDER");
+}
+
+/** A builder's needed skills, kept from when they were a founder, are hidden and unused. */
+function shownNeeds(row: { role: Role; neededSkills: Entries }): Entries {
+  return isFounder(row.role) ? [...row.neededSkills] : [];
 }
 
 function isBlank(text: string): boolean {
@@ -309,18 +314,22 @@ export class ProfileSettingConcept {
   }
 
   /**
-   * Widens a FOUNDER or BUILDER profile to BOTH. A builder supplies a nonempty pitch, set in the same step so
-   * a visible profile stays complete; a founder keeps their pitch and `pitch` is not used.
+   * Changes the role freely among FOUNDER, BUILDER and BOTH. A nonempty pitch for a founder role is
+   * saved in the same step; a visible profile becoming a founder needs a pitch, stored or supplied,
+   * so it stays complete. Becoming a BUILDER keeps the pitch and needed skills, hidden, for later.
    */
-  becomeBoth({ user, pitch }: { user: User; pitch: string }): Record<string, never> {
+  setRole({ user, role, pitch }: { user: User; role: Role; pitch: string }): Record<string, never> {
     const row = this.#byOwner.get(user);
     if (row === undefined) throw new RoleProfileNotFound(ROLE_PROFILE_NOT_FOUND_DETAIL);
-    if (row.role === "BOTH") throw new AlreadyBoth(ALREADY_BOTH_DETAIL);
-    if (row.role === "BUILDER") {
-      if (typeof pitch !== "string" || isBlank(pitch)) throw new RolePitchRequired(ROLE_PITCH_REQUIRED_DETAIL);
-      row.startupPitch = pitch;
+    if (!ROLES.includes(role)) throw new InvalidRole(INVALID_ROLE_DETAIL);
+    const supplied = typeof pitch === "string" && !isBlank(pitch) ? pitch : undefined;
+    if (isFounder(role)) {
+      if (row.visible && row.startupPitch === undefined && supplied === undefined) {
+        throw new RolePitchRequired(ROLE_PITCH_REQUIRED_DETAIL);
+      }
+      if (supplied !== undefined) row.startupPitch = supplied;
     }
-    row.role = "BOTH";
+    row.role = role;
     this.#changed();
     return {};
   }
@@ -345,10 +354,10 @@ export class ProfileSettingConcept {
       ...rest,
       displayName: shortName(row.name),
       skills: [...row.skills],
-      neededSkills: [...row.neededSkills],
+      neededSkills: shownNeeds(row),
       interests: [...row.interests],
     };
-    if (row.startupPitch === undefined) delete result.startupPitch;
+    if (row.startupPitch === undefined || !isFounder(row.role)) delete result.startupPitch;
     return [result];
   }
 
@@ -366,7 +375,7 @@ export class ProfileSettingConcept {
         role: row.role,
         visible: row.visible,
         skills: [...row.skills],
-        neededSkills: [...row.neededSkills],
+        neededSkills: shownNeeds(row),
         interests: [...row.interests],
         university: row.university,
         latitude: row.latitude,
@@ -384,12 +393,21 @@ export class ProfileSettingConcept {
       .map((row) => ({
         candidate: row.owner,
         skills: [...row.skills],
-        neededSkills: [...row.neededSkills],
+        neededSkills: shownNeeds(row),
         interests: [...row.interests],
         university: row.university,
         latitude: row.latitude,
         longitude: row.longitude,
         availability: row.availability,
       }));
+  }
+
+  _incompatibleCandidates({ user }: { user: User }): Array<{ candidate: User }> {
+    const own = this.#byOwner.get(user);
+    if (own === undefined) return [];
+    return this.#profiles
+      // Hidden profiles too: Show interest uses this to refuse answering a pending interest.
+      .filter((row) => row.owner !== user && !compatible(own.role, row.role))
+      .map((row) => ({ candidate: row.owner }));
   }
 }

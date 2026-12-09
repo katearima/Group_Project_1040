@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
-import { Ban, Bookmark, Heart, RotateCcw, SkipForward } from "lucide-vue-next";
+import { computed, nextTick, onUnmounted, ref, watch } from "vue";
+import { Ban, Bookmark, Heart, MessageSquarePlus, RotateCcw, SkipForward, X } from "lucide-vue-next";
 import { api } from "../api/client.ts";
 import { call, useSession } from "../state/session.ts";
 import { useNav } from "../state/nav.ts";
-import { percent } from "../state/format.ts";
+import { percent, sentence } from "../state/format.ts";
 import { openChatWith } from "../state/chats.ts";
 import { loadProfile, nameOf, profileOf, ROLE_LABEL } from "../state/profiles.ts";
 import { type MissingItem, type PublishFields, hasEverPublished, listInWords, markPublished, missingForPublish, publishToastMessage } from "../state/publishing.ts";
@@ -39,8 +39,11 @@ const hasProfile = ref<boolean | null>(null);
 const missing = ref<MissingItem[]>([]);
 const publishing = ref(false);
 const working = ref(false);
-/** True only while Show interest itself is being sent, so Pass and Save never read "Sending…". */
-const sending = ref(false);
+/** Which button is waiting on the server, so only that one shows the busy state (aria-busy). */
+const acting = ref<{ action: "pass" | "save" | "return" | "interested"; user: string } | null>(null);
+function busyOn(action: "pass" | "save" | "return" | "interested", user: string | undefined): boolean {
+  return acting.value?.action === action && acting.value.user === user;
+}
 const matchWith = ref<string | null>(null);
 const viewing = ref<string | null>(null);
 const sheet = ref<InstanceType<typeof ProfileSheet> | null>(null);
@@ -141,8 +144,40 @@ async function focusTop() {
 /**
  * The profile scrolls with the page, so when the next person comes up after you scrolled
  * down through the last one, bring the page back to where their header starts.
+ *
+ * Until that scroll settles, the new profile's slim bar stays hidden (`settling`): it is measured
+ * while the page is still scrolled down, so it would fade in partway, sit low under the card's
+ * deal-in, then fade out again over the name at the top (the user study's scrolling glitch).
  */
 const stageEl = ref<HTMLElement | null>(null);
+const settling = ref(false);
+let stopSettling: (() => void) | undefined;
+const hasScrollEnd = "onscrollend" in document;
+function holdBarUntilScrollSettles() {
+  stopSettling?.();
+  settling.value = true;
+  let quiet: number | undefined;
+  const done = () => {
+    settling.value = false;
+    window.removeEventListener("scroll", onMove);
+    window.removeEventListener("scrollend", done);
+    window.clearTimeout(quiet);
+    window.clearTimeout(limit);
+    stopSettling = undefined;
+  };
+  // Settled when the browser says scrolling ended (`scrollend`), or, where it can't, once no scroll
+  // event has come for a moment after the first one. A late-starting smooth scroll (busy phone)
+  // so never ends the hold early; the limit still caps it, and covers a scroll that never starts.
+  const onMove = () => {
+    window.clearTimeout(quiet);
+    if (!hasScrollEnd) quiet = window.setTimeout(done, 150);
+  };
+  const limit = window.setTimeout(done, 1500);
+  window.addEventListener("scroll", onMove, { passive: true });
+  window.addEventListener("scrollend", done);
+  stopSettling = done;
+}
+onUnmounted(() => stopSettling?.());
 watch(
   () => top.value?.user,
   (user, previous) => {
@@ -152,6 +187,7 @@ watch(
     const target = stage.getBoundingClientRect().top + window.scrollY - bar - 12;
     if (window.scrollY <= target) return;
     const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    holdBarUntilScrollSettles();
     window.scrollTo({ top: Math.max(0, target), behavior: smooth ? "smooth" : "auto" });
   },
 );
@@ -175,10 +211,12 @@ async function saveForLater() {
   const person = top.value;
   if (!person || working.value) return;
   working.value = true;
+  acting.value = { action: "save", user: person.user };
   const result = await call("/recommendations/see-later", (session) =>
     api.recommendations["see-later"]({ session, candidate: person.user }),
   );
   working.value = false;
+  acting.value = null;
   if (!result.ok) {
     if (result.error === "NOT_FOUND") dropFromLists(person.user);
     show(result.message, "error");
@@ -197,10 +235,12 @@ async function returnToFeed(user: string) {
   if (working.value) return;
   const person = saved.value.find((each) => each.user === user);
   working.value = true;
+  acting.value = { action: "return", user };
   const result = await call("/recommendations/return-to-feed", (session) =>
     api.recommendations["return-to-feed"]({ session, candidate: user }),
   );
   working.value = false;
+  acting.value = null;
   if (!result.ok) {
     if (result.error === "NOT_FOUND") dropFromLists(user);
     show(result.message, "error");
@@ -221,6 +261,7 @@ function savedSummary(user: string): string {
 }
 
 function dropFromLists(user: string) {
+  forgetNote(user);
   feed.value = feed.value.filter((each) => each.user !== user);
   saved.value = saved.value.filter((each) => each.user !== user);
   skipped.value = skipped.value.filter((each) => each !== user);
@@ -235,8 +276,10 @@ async function passOn(targetUser?: string) {
   const user = targetUser ?? top.value?.user;
   if (!user || working.value) return;
   working.value = true;
+  acting.value = { action: "pass", user };
   const result = await call("/matching/pass", (session) => api.matching.pass({ session, other: user }));
   working.value = false;
+  acting.value = null;
   const name = nameOf(user);
   if (!result.ok) {
     if (result.error === "CONFLICT") {
@@ -250,19 +293,76 @@ async function passOn(targetUser?: string) {
   }
   leaving.value = "skip";
   dropFromLists(user);
-  show(`Passed on ${name}. They won't appear in Discover again.`);
+  show(`${sentence(`Passed on ${name}`)} They won't appear in Discover again.`);
 }
+
+/*
+ * A short note can go with Show interest from the bar ("cold pitch"): the other person sees it with
+ * the interest notification and in their Interested in You list. Messaging itself stays match-only.
+ * It's offered only when interest won't match at once; someone already interested in you can be
+ * messaged as soon as you match.
+ */
+const NOTE_MAX = 200;
+const noting = ref(false);
+const note = ref("");
+const noteEl = ref<HTMLTextAreaElement | null>(null);
+const canNote = computed(() => !!top.value && !interestedInMe.value.has(top.value.user));
+const noteLeft = computed(() => NOTE_MAX - note.value.trim().length);
+async function openNote() {
+  noting.value = true;
+  await nextTick();
+  noteEl.value?.focus();
+}
+const noteTab = ref<HTMLButtonElement | null>(null);
+/**
+ * Unsent notes, by person. The top person can change without a decision (a refresh reorders the
+ * queue, or a skip), so a note being written is kept and comes back with its person.
+ */
+const drafts = new Map<string, string>();
+function closeNote() {
+  noting.value = false;
+  note.value = "";
+}
+/** The person was decided on or left the queue: their unsent note goes too. */
+function forgetNote(user: string) {
+  drafts.delete(user);
+  if (top.value?.user === user) closeNote();
+}
+/** ✕ or Esc: remove the note and put focus back on "Add a note", which the box replaced. */
+async function dismissNote() {
+  if (top.value) drafts.delete(top.value.user);
+  closeNote();
+  await nextTick();
+  noteTab.value?.focus();
+}
+// A note belongs to one person: keep it with them and show the new person's own, if any.
+watch(
+  () => top.value?.user,
+  (user, previous) => {
+    if (previous && noting.value && note.value.trim()) drafts.set(previous, note.value);
+    closeNote();
+    const kept = user ? drafts.get(user) : undefined;
+    if (kept !== undefined) {
+      note.value = kept;
+      noting.value = true;
+    }
+  },
+);
 
 async function interested(targetUser?: string) {
   const user = targetUser ?? top.value?.user;
   if (!user || working.value) return;
+  // Only the bar's own person carries the note being written.
+  // A note whose box is gone (they became interested in you meanwhile) is never sent unseen.
+  const withNote = !targetUser && noting.value && canNote.value ? note.value.trim() : "";
+  if (withNote.length > NOTE_MAX) return;
   working.value = true;
-  sending.value = true;
+  acting.value = { action: "interested", user };
   const result = await call<{ matched: boolean }>("/matching/show-interest", (session) =>
-    api.matching["show-interest"]({ session, other: user }),
+    api.matching["show-interest"]({ session, other: user, note: withNote }),
   );
   working.value = false;
-  sending.value = false;
+  acting.value = null;
   const name = nameOf(user);
   if (!result.ok) {
     if (result.error === "CONFLICT") {
@@ -270,6 +370,9 @@ async function interested(targetUser?: string) {
       leaving.value = "skip";
       dropFromLists(user);
       show(`You've already decided about ${name}, so they're out of your queue.`);
+    } else if (result.error === "INVALID_REQUEST") {
+      // The note was too long; keep it so it can be shortened.
+      show(result.message, "error");
     } else if (result.error === "NOT_FOUND") {
       // They unpublished their profile since the queue loaded.
       leaving.value = "skip";
@@ -285,7 +388,9 @@ async function interested(targetUser?: string) {
   if (result.data.matched) {
     matched.value = new Set([...matched.value, user]);
     matchWith.value = user;
-  } else show(`Interest sent to ${name}. You'll hear if they say yes.`);
+  } else {
+    show(withNote ? sentence(`Interest and your note sent to ${name}`) : `${sentence(`Interest sent to ${name}`)} You'll hear if they say yes.`);
+  }
 }
 
 function actFromSheet(action: "pass" | "interested", user: string) {
@@ -412,25 +517,28 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
               class="btn quiet small"
               type="button"
               :disabled="working"
+              :aria-busy="busyOn('pass', person.user)"
               @click="passOn(person.user)"
             >
-              <Ban :size="14" aria-hidden="true" /> Pass
+              <Ban :size="14" aria-hidden="true" /> {{ busyOn("pass", person.user) ? "Passing…" : "Pass" }}
             </button>
             <button
               class="btn quiet small"
               type="button"
               :disabled="working"
+              :aria-busy="busyOn('return', person.user)"
               @click="returnToFeed(person.user)"
             >
-              <RotateCcw :size="14" aria-hidden="true" /> Return to queue
+              <RotateCcw :size="14" aria-hidden="true" /> {{ busyOn("return", person.user) ? "Returning…" : "Return to queue" }}
             </button>
             <button
               class="btn small"
               type="button"
               :disabled="working"
+              :aria-busy="busyOn('interested', person.user)"
               @click="interested(person.user)"
             >
-              <Heart :size="14" aria-hidden="true" /> Show interest
+              <Heart :size="14" aria-hidden="true" /> {{ busyOn("interested", person.user) ? "Sending…" : "Show interest" }}
             </button>
           </span>
         </li>
@@ -454,7 +562,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
       <template v-else-if="hasPublished === false">
         <strong>Publish your profile to get recommendations</strong>
         <p>Your profile is currently hidden. Publish it to appear in Discover and see matches.</p>
-        <button class="btn" type="button" :disabled="publishing" @click="publish">{{ publishing ? "Publishing…" : "Publish profile" }}</button>
+        <button class="btn" type="button" :disabled="publishing" :aria-busy="publishing" @click="publish">{{ publishing ? "Publishing…" : "Publish profile" }}</button>
       </template>
       <template v-else>
         <strong>You're all caught up</strong>
@@ -492,7 +600,7 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
       </div>
 
       <section ref="stageEl" class="stage" aria-label="Recommended person">
-        <div ref="deckEl" class="deck" :data-leave="leaving">
+        <div ref="deckEl" class="deck" :class="{ settling }" :data-leave="leaving">
           <Transition name="deal">
             <article
               :key="top.user"
@@ -521,9 +629,42 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
         </div>
         <footer class="actions">
           <button
+            v-if="canNote && !noting"
+            ref="noteTab"
+            class="note-tab"
+            type="button"
+            :disabled="working"
+            @click="openNote"
+          >
+            <MessageSquarePlus :size="15" aria-hidden="true" /> Add a note
+          </button>
+          <div v-if="noting && canNote" class="note-box" @keydown.esc.stop="dismissNote">
+            <div class="note-head">
+              <label for="interest-note">A note with your interest <span class="optional">(optional)</span></label>
+              <button type="button" class="note-close" aria-label="Remove the note" @click="dismissNote">
+                <X :size="16" aria-hidden="true" />
+              </button>
+            </div>
+            <textarea
+              id="interest-note"
+              ref="noteEl"
+              v-model="note"
+              rows="2"
+              :maxlength="NOTE_MAX + 20"
+              :placeholder="`Say why you'd like to build with ${top ? nameOf(top.user).split(/\s+/)[0] : 'them'}…`"
+              :aria-invalid="noteLeft < 0 ? 'true' : undefined"
+              aria-describedby="interest-note-hint"
+            ></textarea>
+            <div id="interest-note-hint" class="note-foot">
+              <span>They'll see it with your interest. You can chat once you match.</span>
+              <span class="mono" :class="{ over: noteLeft < 0 }" aria-live="polite">{{ noteLeft < 0 ? `${-noteLeft} too many` : `${noteLeft} left` }}</span>
+            </div>
+          </div>
+          <button
             class="btn quiet large"
             type="button"
             :disabled="working"
+            :aria-busy="busyOn('pass', top?.user)"
             title="Pass: never show this person again"
             aria-label="Pass: never show this person again"
             @click="passOn()"
@@ -544,14 +685,22 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
             class="btn quiet large"
             type="button"
             :disabled="working"
+            :aria-busy="busyOn('save', top?.user)"
             title="Save: keep in Saved for later"
             aria-label="Save: keep in Saved for later"
             @click="saveForLater()"
           >
             <Bookmark :size="18" aria-hidden="true" /> <span class="compact-label">Save</span>
           </button>
-          <button class="btn large" type="button" :disabled="working" @click="interested()">
-            <Heart :size="18" aria-hidden="true" /> {{ sending ? "Sending…" : "Show interest" }}
+          <button
+            class="btn large"
+            type="button"
+            :disabled="working || (noting && noteLeft < 0)"
+            :aria-busy="busyOn('interested', top?.user)"
+            @click="interested()"
+          >
+            <Heart :size="18" aria-hidden="true" />
+            {{ busyOn("interested", top?.user) ? "Sending…" : "Show interest" }}
           </button>
         </footer>
       </section>
@@ -781,20 +930,160 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
   font-weight: 600;
   pointer-events: none;
 }
-/* Skip, Pass, Save, and Show interest stay at the bottom of the window while you read. */
+/*
+ * Skip, Pass, Save, and Show interest stay at the bottom of the window while you read: a bar in
+ * the person page's light tone, with wide uppercase labels and one solid button for the main action.
+ */
 .actions {
   position: sticky;
   bottom: var(--space-4);
   z-index: 5;
   display: grid;
-  grid-template-columns: auto auto auto 1fr;
-  gap: 8px;
+  /* minmax(0, …): the main button never pushes the bar wider than the window. */
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+  gap: 6px;
   width: min(700px, calc(100% - 2 * var(--space-6)));
   margin: 0 auto;
-  padding: 10px;
-  border-radius: var(--radius-pill);
+  padding: 6px;
+  border: 1px solid var(--sheet-line);
+  border-radius: 6px;
+  background: var(--sheet-tone);
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.18);
+}
+/* "Add a note" sits on the bar's top edge like a tab, so the four buttons keep their room. */
+.note-tab {
+  position: absolute;
+  right: 10px;
+  bottom: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--sheet-line);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--sheet-tone);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* A 44 px tap area around the small tab. */
+/* The tab is drawn 30 px tall but answers taps across a full --hit height, reaching upward. */
+.note-tab::after {
+  content: "";
+  position: absolute;
+  inset: auto -4px 0;
+  height: var(--hit);
+}
+.note-tab:hover:not(:disabled) {
+  background: var(--sheet-tone) linear-gradient(var(--state-hover), var(--state-hover));
+}
+.note-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* The note opens above the buttons, inside the same pinned bar. */
+.note-box {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  padding: 6px 6px 8px;
+}
+.note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.note-head label {
+  font-weight: 500;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.optional {
+  color: var(--muted);
+  font-weight: 400;
+}
+.note-close {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -4px -6px 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+/* Drawn at 32 px, tappable across the full --hit square (like .icon-btn). */
+.note-close::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--hit);
+  height: var(--hit);
+  transform: translate(-50%, -50%);
+}
+.note-close:hover {
+  background: var(--state-hover);
+  color: var(--ink);
+}
+.note-box textarea {
+  min-height: 64px;
   background: var(--canvas);
-  box-shadow: var(--shadow-float);
+}
+.note-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.note-foot .mono {
+  flex: none;
+  white-space: nowrap;
+}
+.note-foot .over {
+  color: var(--danger);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .note-box {
+    animation: note-in 0.22s var(--ease-out);
+  }
+}
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.actions .btn {
+  border-radius: 3px;
+  font-family: var(--font-wide);
+  font-weight: 700;
+  font-stretch: 110%;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.actions .btn.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+}
+.actions .btn.quiet:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--state-hover);
+}
+.actions .btn.quiet:active:not(:disabled) {
+  background: var(--state-press);
 }
 
 /* The next profile rises in; the one you decided on leaves the way you sent it, without taking up room. */
@@ -806,6 +1095,15 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
 .deal-enter-from {
   opacity: 0;
   transform: translateY(24px);
+}
+/* The departing card's slim bar would stay pinned over the next person while the card flies off. */
+.deal-leave-active :deep(.mini) {
+  visibility: hidden;
+}
+/* While the page scrolls back up to the next person, their slim bar waits (see `settling`). */
+.deck.settling :deep(.mini-bar) {
+  opacity: 0;
+  transition: none;
 }
 .deal-leave-active {
   position: absolute;
@@ -853,14 +1151,30 @@ const hintOpacity = computed(() => Math.min(1, Math.max(0, -drag.value.x / 120))
     display: none;
   }
   .actions {
-    grid-template-columns: auto auto auto 1fr;
     padding: 8px;
   }
+
   .actions .btn {
     padding: 0 12px;
   }
+}
+/* Pass, Skip and Save show only their icons until the bar has room for words (it didn't at 640 px). */
+@media (max-width: 720px) {
   .compact-label {
     display: none;
+  }
+}
+/* The narrowest phones: tighter buttons so "Show interest" still fits beside the three icons. */
+@media (max-width: 360px) {
+  .actions {
+    gap: 2px;
+    padding: 6px;
+  }
+  .actions .btn {
+    padding: 0 9px;
+    gap: 6px;
+    letter-spacing: 0.02em;
+    font-size: 12px;
   }
 }
 @media (max-width: 600px), (hover: none) {

@@ -29,6 +29,8 @@ Each issue is classified by **level** (physical, linguistic, or conceptual) and 
 
 The end of this page also lists [what worked](#what-worked) in the sessions and [what we could not test](#what-we-could-not-test).
 
+What we have fixed so far is in [fixes.md](fixes.md).
+
 ## Issues we identified ourselves
 
 ### Human-centric design

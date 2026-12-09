@@ -3,6 +3,8 @@ import {
   InterestAlreadyDecided,
   InterestAlreadyMatched,
   InterestInSelf,
+  InterestNoteTooLong,
+  MAX_NOTE_LENGTH,
   MutualMatchingConcept,
   NotMatched,
   PassAfterInterest,
@@ -54,29 +56,29 @@ describe("MutualMatchingConcept construction", () => {
 describe("MutualMatchingConcept principle", () => {
   test("operational principle", () => {
     const m = new MutualMatchingConcept();
-    expect(m.showInterest({ from: "keti", to: "bumba" })).toEqual({ matched: false });
+    expect(m.showInterest({ from: "keti", to: "bumba", note: "" })).toEqual({ matched: false });
     expect(m._decision({ from: "keti", to: "bumba" })).toEqual([{ status: "INTERESTED" }]);
     expect(m._getMatches({ user: "keti" })).toEqual([]);
-    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "keti" }]);
+    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "keti", note: "" }]);
 
-    expect(m.showInterest({ from: "bumba", to: "keti" })).toEqual({ matched: true });
+    expect(m.showInterest({ from: "bumba", to: "keti", note: "" })).toEqual({ matched: true });
     expect(m._getMatches({ user: "keti" })).toEqual([{ other: "bumba" }]);
     expect(m._getMatches({ user: "bumba" })).toEqual([{ other: "keti" }]);
     expect(m._getInterestedInYou({ user: "bumba" })).toEqual([]);
     expect(m._getInterestedInYou({ user: "keti" })).toEqual([]);
 
-    expect(() => m.showInterest({ from: "keti", to: "bumba" })).toThrow(InterestAlreadyMatched);
+    expect(() => m.showInterest({ from: "keti", to: "bumba", note: "" })).toThrow(InterestAlreadyMatched);
 
     expect(m.unmatch({ user: "keti", other: "bumba" })).toEqual({});
     expect(m._getMatches({ user: "keti" })).toEqual([]);
     expect(m._getMatches({ user: "bumba" })).toEqual([]);
     expect(m._decision({ from: "keti", to: "bumba" })).toEqual([{ status: "PASSED" }]);
     expect(m._decision({ from: "bumba", to: "keti" })).toEqual([{ status: "PASSED" }]);
-    expect(() => m.showInterest({ from: "keti", to: "bumba" })).toThrow(InterestAlreadyDecided);
-    expect(() => m.showInterest({ from: "bumba", to: "keti" })).toThrow(InterestAlreadyDecided);
+    expect(() => m.showInterest({ from: "keti", to: "bumba", note: "" })).toThrow(InterestAlreadyDecided);
+    expect(() => m.showInterest({ from: "bumba", to: "keti", note: "" })).toThrow(InterestAlreadyDecided);
 
-    expect(m.showInterest({ from: "ana", to: "bumba" })).toEqual({ matched: false });
-    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "ana" }]);
+    expect(m.showInterest({ from: "ana", to: "bumba", note: "" })).toEqual({ matched: false });
+    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "ana", note: "" }]);
     expect(m.pass({ from: "bumba", to: "ana" })).toEqual({});
     expect(m._getInterestedInYou({ user: "bumba" })).toEqual([]);
     expect(m.pass({ from: "bumba", to: "ana" })).toEqual({});
@@ -87,15 +89,15 @@ describe("MutualMatchingConcept principle", () => {
 describe("showInterest", () => {
   test("records one-sided interest without a match", () => {
     const m = new MutualMatchingConcept();
-    expect(m.showInterest({ from: "keti", to: "bumba" })).toEqual({ matched: false });
+    expect(m.showInterest({ from: "keti", to: "bumba", note: "" })).toEqual({ matched: false });
     expect(m._decision({ from: "bumba", to: "keti" })).toEqual([]);
     expect(m._getMatches({ user: "bumba" })).toEqual([]);
   });
 
   test("creates a match exactly when interest becomes mutual", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "keti", to: "bumba" });
-    expect(m.showInterest({ from: "bumba", to: "keti" })).toEqual({ matched: true });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
+    expect(m.showInterest({ from: "bumba", to: "keti", note: "" })).toEqual({ matched: true });
     expect(m._decision({ from: "bumba", to: "keti" })).toEqual([{ status: "INTERESTED" }]);
     expect(m._getMatches({ user: "keti" })).toEqual([{ other: "bumba" }]);
   });
@@ -103,17 +105,17 @@ describe("showInterest", () => {
   test("does not match when the target passed on the sender", () => {
     const m = new MutualMatchingConcept();
     m.pass({ from: "bumba", to: "keti" });
-    expect(m.showInterest({ from: "keti", to: "bumba" })).toEqual({ matched: false });
+    expect(m.showInterest({ from: "keti", to: "bumba", note: "" })).toEqual({ matched: false });
     expect(m._getMatches({ user: "keti" })).toEqual([]);
     expect(m._getInterestedInYou({ user: "bumba" })).toEqual([]);
   });
 
   test("refuses interest in oneself without changing state", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "ana", to: "keti" });
+    m.showInterest({ from: "ana", to: "keti", note: "" });
     const before = snapshot(m, USERS);
-    expect(() => m.showInterest({ from: "keti", to: "keti" })).toThrow(InterestInSelf);
-    expect(() => m.showInterest({ from: "keti", to: "keti" })).toThrow(
+    expect(() => m.showInterest({ from: "keti", to: "keti", note: "" })).toThrow(InterestInSelf);
+    expect(() => m.showInterest({ from: "keti", to: "keti", note: "" })).toThrow(
       "You cannot show interest in yourself.",
     );
     expect(snapshot(m, USERS)).toEqual(before);
@@ -122,11 +124,11 @@ describe("showInterest", () => {
 
   test("refuses interest for an already matched pair without changing state", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "keti", to: "bumba" });
-    m.showInterest({ from: "bumba", to: "keti" });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
+    m.showInterest({ from: "bumba", to: "keti", note: "" });
     const before = snapshot(m, USERS);
-    expect(() => m.showInterest({ from: "keti", to: "bumba" })).toThrow(InterestAlreadyMatched);
-    expect(() => m.showInterest({ from: "bumba", to: "keti" })).toThrow(
+    expect(() => m.showInterest({ from: "keti", to: "bumba", note: "" })).toThrow(InterestAlreadyMatched);
+    expect(() => m.showInterest({ from: "bumba", to: "keti", note: "" })).toThrow(
       "You are already matched with this person.",
     );
     expect(snapshot(m, USERS)).toEqual(before);
@@ -134,22 +136,22 @@ describe("showInterest", () => {
 
   test("refuses repeated interest without changing state", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "keti", to: "bumba" });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
     const before = snapshot(m, USERS);
-    expect(() => m.showInterest({ from: "keti", to: "bumba" })).toThrow(InterestAlreadyDecided);
-    expect(() => m.showInterest({ from: "keti", to: "bumba" })).toThrow(
+    expect(() => m.showInterest({ from: "keti", to: "bumba", note: "" })).toThrow(InterestAlreadyDecided);
+    expect(() => m.showInterest({ from: "keti", to: "bumba", note: "" })).toThrow(
       "You have already decided about this person.",
     );
     expect(snapshot(m, USERS)).toEqual(before);
-    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "keti" }]);
+    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "keti", note: "" }]);
   });
 
   test("refuses interest after a pass without changing state", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "ana", to: "keti" });
+    m.showInterest({ from: "ana", to: "keti", note: "" });
     m.pass({ from: "keti", to: "ana" });
     const before = snapshot(m, USERS);
-    expect(() => m.showInterest({ from: "keti", to: "ana" })).toThrow(InterestAlreadyDecided);
+    expect(() => m.showInterest({ from: "keti", to: "ana", note: "" })).toThrow(InterestAlreadyDecided);
     expect(snapshot(m, USERS)).toEqual(before);
     expect(m._decision({ from: "keti", to: "ana" })).toEqual([{ status: "PASSED" }]);
   });
@@ -164,14 +166,14 @@ describe("pass", () => {
 
   test("repeating a pass succeeds without a second decision", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "ana", to: "bumba" });
-    m.showInterest({ from: "dato", to: "bumba" });
+    m.showInterest({ from: "ana", to: "bumba", note: "" });
+    m.showInterest({ from: "dato", to: "bumba", note: "" });
     m.pass({ from: "bumba", to: "ana" });
     const before = snapshot(m, USERS);
     expect(m.pass({ from: "bumba", to: "ana" })).toEqual({});
     expect(m.pass({ from: "bumba", to: "ana" })).toEqual({});
     expect(snapshot(m, USERS)).toEqual(before);
-    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "dato" }]);
+    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "dato", note: "" }]);
   });
 
   test("refuses passing on oneself without changing state", () => {
@@ -184,8 +186,8 @@ describe("pass", () => {
 
   test("refuses passing on a matched person without changing state", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "keti", to: "bumba" });
-    m.showInterest({ from: "bumba", to: "keti" });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
+    m.showInterest({ from: "bumba", to: "keti", note: "" });
     const before = snapshot(m, USERS);
     expect(() => m.pass({ from: "keti", to: "bumba" })).toThrow(PassAlreadyMatched);
     expect(() => m.pass({ from: "bumba", to: "keti" })).toThrow(
@@ -196,7 +198,7 @@ describe("pass", () => {
 
   test("refuses passing after showing interest without changing state", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "keti", to: "bumba" });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
     const before = snapshot(m, USERS);
     expect(() => m.pass({ from: "keti", to: "bumba" })).toThrow(PassAfterInterest);
     expect(() => m.pass({ from: "keti", to: "bumba" })).toThrow(
@@ -208,9 +210,9 @@ describe("pass", () => {
 
   test("a pass prevents a later match from the other direction", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "ana", to: "bumba" });
+    m.showInterest({ from: "ana", to: "bumba", note: "" });
     m.pass({ from: "bumba", to: "ana" });
-    expect(() => m.showInterest({ from: "bumba", to: "ana" })).toThrow(InterestAlreadyDecided);
+    expect(() => m.showInterest({ from: "bumba", to: "ana", note: "" })).toThrow(InterestAlreadyDecided);
     expect(m._getMatches({ user: "ana" })).toEqual([]);
   });
 });
@@ -218,8 +220,8 @@ describe("pass", () => {
 describe("unmatch", () => {
   test("removes the match, sets both decisions to PASSED, and prevents rematching", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "keti", to: "bumba" });
-    m.showInterest({ from: "bumba", to: "keti" });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
+    m.showInterest({ from: "bumba", to: "keti", note: "" });
     expect(m.unmatch({ user: "bumba", other: "keti" })).toEqual({});
     expect(m._getMatches({ user: "keti" })).toEqual([]);
     expect(m._getMatches({ user: "bumba" })).toEqual([]);
@@ -227,16 +229,16 @@ describe("unmatch", () => {
     expect(m._decision({ from: "bumba", to: "keti" })).toEqual([{ status: "PASSED" }]);
     expect(m._getInterestedInYou({ user: "keti" })).toEqual([]);
     expect(m._getInterestedInYou({ user: "bumba" })).toEqual([]);
-    expect(() => m.showInterest({ from: "keti", to: "bumba" })).toThrow(InterestAlreadyDecided);
-    expect(() => m.showInterest({ from: "bumba", to: "keti" })).toThrow(InterestAlreadyDecided);
+    expect(() => m.showInterest({ from: "keti", to: "bumba", note: "" })).toThrow(InterestAlreadyDecided);
+    expect(() => m.showInterest({ from: "bumba", to: "keti", note: "" })).toThrow(InterestAlreadyDecided);
     expect(m.pass({ from: "keti", to: "bumba" })).toEqual({});
   });
 
   test("refuses when no match exists, including a repeated unmatch, without changing state", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "keti", to: "bumba" });
-    m.showInterest({ from: "bumba", to: "keti" });
-    m.showInterest({ from: "ana", to: "bumba" });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
+    m.showInterest({ from: "bumba", to: "keti", note: "" });
+    m.showInterest({ from: "ana", to: "bumba", note: "" });
     const before = snapshot(m, USERS);
     expect(() => m.unmatch({ user: "ana", other: "bumba" })).toThrow(NotMatched);
     expect(() => m.unmatch({ user: "dato", other: "keti" })).toThrow(
@@ -256,8 +258,8 @@ describe("unmatch", () => {
   test("only removes the named pair's match", () => {
     const m = new MutualMatchingConcept();
     for (const other of ["bumba", "ana", "dato"]) {
-      m.showInterest({ from: "keti", to: other });
-      m.showInterest({ from: other, to: "keti" });
+      m.showInterest({ from: "keti", to: other, note: "" });
+      m.showInterest({ from: other, to: "keti", note: "" });
     }
     m.unmatch({ user: "keti", other: "ana" });
     expect(m._getMatches({ user: "keti" })).toEqual([{ other: "bumba" }, { other: "dato" }]);
@@ -268,20 +270,20 @@ describe("unmatch", () => {
 describe("queries", () => {
   test("_getInterestedInYou orders by decision position and excludes passed and matched users", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "dato", to: "bumba" });
-    m.showInterest({ from: "keti", to: "bumba" });
-    m.showInterest({ from: "ana", to: "bumba" });
-    m.showInterest({ from: "zura", to: "bumba" });
+    m.showInterest({ from: "dato", to: "bumba", note: "" });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
+    m.showInterest({ from: "ana", to: "bumba", note: "" });
+    m.showInterest({ from: "zura", to: "bumba", note: "" });
     expect(m._getInterestedInYou({ user: "bumba" })).toEqual([
-      { from: "dato" },
-      { from: "keti" },
-      { from: "ana" },
-      { from: "zura" },
+      { from: "dato", note: "" },
+      { from: "keti", note: "" },
+      { from: "ana", note: "" },
+      { from: "zura", note: "" },
     ]);
 
     m.pass({ from: "bumba", to: "ana" });
-    m.showInterest({ from: "bumba", to: "keti" });
-    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "dato" }, { from: "zura" }]);
+    m.showInterest({ from: "bumba", to: "keti", note: "" });
+    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "dato", note: "" }, { from: "zura", note: "" }]);
     // A pass by the viewer does not hide anyone from the passed user's own list.
     expect(m._getInterestedInYou({ user: "ana" })).toEqual([]);
   });
@@ -295,12 +297,12 @@ describe("queries", () => {
 
   test("_getMatches orders by match creation, oldest first, regardless of who was first", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "ana", to: "keti" });
-    m.showInterest({ from: "keti", to: "bumba" });
-    m.showInterest({ from: "dato", to: "keti" });
-    m.showInterest({ from: "bumba", to: "keti" }); // match keti-bumba first
-    m.showInterest({ from: "keti", to: "dato" }); // match keti-dato second
-    m.showInterest({ from: "keti", to: "ana" }); // match keti-ana third
+    m.showInterest({ from: "ana", to: "keti", note: "" });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
+    m.showInterest({ from: "dato", to: "keti", note: "" });
+    m.showInterest({ from: "bumba", to: "keti", note: "" }); // match keti-bumba first
+    m.showInterest({ from: "keti", to: "dato", note: "" }); // match keti-dato second
+    m.showInterest({ from: "keti", to: "ana", note: "" }); // match keti-ana third
     expect(m._getMatches({ user: "keti" })).toEqual([
       { other: "bumba" },
       { other: "dato" },
@@ -312,7 +314,7 @@ describe("queries", () => {
 
   test("_decision answers zero or one row with only the status", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "keti", to: "bumba" });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
     m.pass({ from: "bumba", to: "ana" });
     expect(m._decision({ from: "keti", to: "bumba" })).toEqual([{ status: "INTERESTED" }]);
     expect(m._decision({ from: "bumba", to: "ana" })).toEqual([{ status: "PASSED" }]);
@@ -324,7 +326,7 @@ describe("queries", () => {
 
   test("returned rows do not expose internal state", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "keti", to: "bumba" });
+    m.showInterest({ from: "keti", to: "bumba", note: "" });
     const [row] = m._decision({ from: "keti", to: "bumba" });
     (row as { status: string }).status = "PASSED";
     expect(m._decision({ from: "keti", to: "bumba" })).toEqual([{ status: "INTERESTED" }]);
@@ -332,8 +334,53 @@ describe("queries", () => {
 
   test("identities are opaque strings, including ones with separators", () => {
     const m = new MutualMatchingConcept();
-    m.showInterest({ from: "a,b", to: "c" });
+    m.showInterest({ from: "a,b", to: "c", note: "" });
     expect(m._decision({ from: "a", to: "b,c" })).toEqual([]);
     expect(m._decision({ from: "a,b", to: "c" })).toEqual([{ status: "INTERESTED" }]);
   });
 });
+
+describe("notes with interest", () => {
+  test("a note is trimmed and shown with the interest", () => {
+    const m = new MutualMatchingConcept();
+    m.showInterest({ from: "keti", to: "bumba", note: "  Loved your soil sensor demo  " });
+    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "keti", note: "Loved your soil sensor demo" }]);
+  });
+
+  test("a whitespace-only note is stored as empty", () => {
+    const m = new MutualMatchingConcept();
+    m.showInterest({ from: "keti", to: "bumba", note: " \n\t " });
+    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "keti", note: "" }]);
+  });
+
+  test("a note of exactly the limit is accepted; one character more is refused and records nothing", () => {
+    const m = new MutualMatchingConcept();
+    const before = snapshot(m, USERS);
+    expect(() => m.showInterest({ from: "keti", to: "bumba", note: "x".repeat(MAX_NOTE_LENGTH + 1) })).toThrow(
+      InterestNoteTooLong,
+    );
+    expect(snapshot(m, USERS)).toEqual(before);
+    expect(m.showInterest({ from: "keti", to: "bumba", note: "x".repeat(MAX_NOTE_LENGTH) })).toEqual({ matched: false });
+  });
+
+  test("self-interest is refused as such even with a long note", () => {
+    const m = new MutualMatchingConcept();
+    expect(() => m.showInterest({ from: "keti", to: "keti", note: "x".repeat(500) })).toThrow(InterestInSelf);
+  });
+
+  test("unmatching clears both notes", () => {
+    const saved: Array<{ decisions: Array<{ from: string; note: string }> }> = [];
+    const m = new MutualMatchingConcept({ persistence: { initial: undefined, save: (state) => saved.push(state) } });
+    m.showInterest({ from: "keti", to: "bumba", note: "Hi Bumba" });
+    m.showInterest({ from: "bumba", to: "keti", note: "Hi Keti" });
+    expect(saved.at(-1)!.decisions.map(({ note }) => note)).toEqual(["Hi Bumba", "Hi Keti"]);
+    m.unmatch({ user: "keti", other: "bumba" });
+    expect(saved.at(-1)!.decisions.map(({ note }) => note)).toEqual(["", ""]);
+  });
+
+  test("decisions saved before notes existed load with an empty note", () => {
+    const m = new MutualMatchingConcept({ decisions: [{ from: "keti", to: "bumba", status: "INTERESTED" }] });
+    expect(m._getInterestedInYou({ user: "bumba" })).toEqual([{ from: "keti", note: "" }]);
+  });
+});
+

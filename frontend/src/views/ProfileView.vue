@@ -17,6 +17,7 @@ import ProfileOverview from "./profile/ProfileOverview.vue";
 import ProfilePitch from "./profile/ProfilePitch.vue";
 import ProfilePreview from "./profile/ProfilePreview.vue";
 import ProfileRole from "./profile/ProfileRole.vue";
+import ProfileVisibility from "./profile/ProfileVisibility.vue";
 import { type Mine, type SectionId, profileSections } from "./profile/sections.ts";
 
 const { route, go } = useNav();
@@ -118,7 +119,9 @@ async function fix(item: MissingItem) {
           <span v-if="section.missing" class="needs" aria-label="needed to publish"></span>
         </button>
         <p class="menu-status">
-          <span class="chip" :class="mine.visible ? 'good dot' : 'warn dot'">{{ mine.visible ? "Published" : missing.length ? "Draft" : "Hidden" }}</span>
+          <button type="button" class="status-link" title="Change who can see your profile" @click="go('profile', 'visibility')">
+            <span class="chip" :class="mine.visible ? 'good dot' : 'warn dot'">{{ mine.visible ? "Visible" : missing.length ? "Draft" : "Hidden" }}</span>
+          </button>
         </p>
       </nav>
 
@@ -147,6 +150,7 @@ async function fix(item: MissingItem) {
             <ProfilePitch v-else-if="page === 'pitch'" :mine="mine" @changed="changed" />
             <PreferencesForm v-else-if="page === 'preferences'" />
             <ProfileRole v-else-if="page === 'role'" :mine="mine" @changed="changed" />
+            <ProfileVisibility v-else-if="page === 'visibility'" :mine="mine" :missing="missing" @changed="changed" @fix="fix" />
           </section>
         </Transition>
       </div>
@@ -219,6 +223,18 @@ async function fix(item: MissingItem) {
 }
 .menu-status {
   margin: var(--space-4) 0 0 12px;
+}
+.status-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.status-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-pill);
 }
 .back {
   display: none;

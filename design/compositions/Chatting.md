@@ -52,7 +52,7 @@ if `notify` faults, and the conversation remains the source of truth.
 conversationLink(conversation: Chatting.Conversation) : String
   Produces the navigation link /chats/<conversation> for the given conversation.
 messagePreview(content: String) : String
-  Produces the message text with runs of whitespace collapsed to one space and trimmed, cut to its first 120 characters followed by an ellipsis when it is longer.
+  Produces the message text with runs of whitespace collapsed to one space and trimmed, cut to its first 120 characters followed by an ellipsis when it is longer. A content that is not text (a note sent as null or a number) produces an empty preview.
 ```
 
 ## List conversations

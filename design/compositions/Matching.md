@@ -25,15 +25,22 @@ and then reads ProfileSetting `_visibleCandidates` for the session user: the oth
 other person has a published profile with a compatible role (two builders never meet). It also
 reads MutualMatching `_decision` from the other person to the session user: answering someone
 who already showed interest is allowed even if their profile is no longer a candidate, for
-example because they unpublished it. When neither holds, including interest in oneself, in an
-unknown account, or in an unpublished profile, a
+example because they unpublished it, unless ProfileSetting `_incompatibleCandidates` for the
+session user names them (a role change since the interest made them two builders). When neither
+holds, including interest in oneself, in an unknown account, in an unpublished profile, or in
+answering interest from someone whose role no longer fits, a
 [separate reaction on the same path](reaction:Matching.Requests.ShowInterestUnavailable)
 returns `NO_PROFILE` without changes, so an unpublished profile is indistinguishable from a
 missing one. That reaction also calls Sessioning `current` first, so an invalid session is
 still refused with `UNKNOWN_SESSION`.
 
-When the guard holds, MutualMatching `showInterest` takes the session user as `from` and the
-other person as `to`. It refuses self-interest (`INTEREST_IN_SELF`), an existing match
+The request may carry a `note` (default empty): a short line saying why, so someone can
+"cold pitch" before a match without opening a conversation. Messaging itself stays
+match-only.
+
+When the guard holds, MutualMatching `showInterest` takes the session user as `from`, the
+other person as `to`, and the note. It refuses a note longer than 200 characters
+(`INTEREST_NOTE_TOO_LONG`), self-interest (`INTEREST_IN_SELF`), an existing match
 (`INTEREST_ALREADY_MATCHED`), or any prior decision, including a pass or unmatch
 (`INTEREST_ALREADY_DECIDED`). Refusals record nothing and send no notifications;
 repeating a successful request is refused.
@@ -45,10 +52,13 @@ notifications use the flow's instant as `createdAt`.
 - If a match was created (Reaction 8), Notifying `notify` sends "It's a match!" first to
   the session user, then to the other person, each with
   [their matches link](computation:matchesLink). Each names the other person of the pair as
-  `actor`, with an empty preview.
+  `actor`. The session user's notification has an empty preview; the other person's carries
+  the session user's note as its preview (shortened by
+  [the message preview](computation:messagePreview)), empty when there is no note.
 - Otherwise (Reaction 6), the reaction reads MutualMatching `_decision` from the other
   person to the session user. Unless it is PASSED, `notify` sends that person
-  "Someone is interested in you!" with the session user as `actor`, an empty preview, and the
+  "Someone is interested in you!" with the session user as `actor`, the note as its preview
+  (shortened the same way, empty when there is no note), and the
   [sender's profile link](computation:profileLink). The frontend shows the actor's display
   name, which the Interested in You list already reveals to the recipient.
 
@@ -117,8 +127,11 @@ Matching.Requests.Unmatch at /matching/unmatch
 ## Interested in you
 
 A signed-in user may [list incoming interests](reaction:Matching.Reads.InterestedInYou).
-MutualMatching `_getInterestedInYou` returns account identities for the session user,
-earliest interest first, excluding people they passed on or matched with. It returns an
+MutualMatching `_getInterestedInYou` returns account identities for the session user, each with
+the full note that came with the interest (empty when none), earliest interest first,
+excluding people they passed on or matched with. People whom ProfileSetting
+`_incompatibleCandidates` names for the session user are left out too, since they could not be
+answered (a role change made the pair two builders); they return if a role changes back. It returns an
 empty list when there are none. Users cannot read someone else's incoming interests;
 reading changes no state.
 

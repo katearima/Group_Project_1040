@@ -168,7 +168,7 @@ describe("show interest and matching", () => {
       matched: false,
     });
 
-    expect(await interestedIn(b)).toEqual([{ user: "alice" }]);
+    expect(await interestedIn(b)).toEqual([{ user: "alice", note: "" }]);
     const notifications = await notificationsOf(b);
     expect(notifications).toHaveLength(1);
     expect(notifications[0]).toMatchObject({
@@ -221,6 +221,75 @@ describe("show interest and matching", () => {
       "It's a match!",
       "Someone is interested in you!",
     ]);
+  });
+
+  test("a note with interest shows in the notification preview and, in full, in interested-in-you", async () => {
+    const a = await registerUser("alice");
+    const b = await registerUser("bob");
+    const note = `Loved   your soil sensor demo. ${"Would you build the dashboard with me? ".repeat(3)}`.trim();
+    expect(note.length).toBeGreaterThan(120);
+    expect(await ok("/matching/show-interest", { session: a.session, other: "bob", note: `  ${note}  ` })).toEqual({
+      matched: false,
+    });
+
+    expect(await interestedIn(b)).toEqual([{ user: "alice", note }]);
+    const [interest] = await notificationsOf(b);
+    expect(interest).toMatchObject({ actor: "alice", message: "Someone is interested in you!" });
+    const preview = interest!.preview as string;
+    expect(preview.startsWith("Loved your soil sensor demo.")).toBe(true);
+    expect(preview.endsWith("…")).toBe(true);
+    expect(Array.from(preview).length).toBeLessThanOrEqual(121);
+  });
+
+  test("a note that creates a match previews in the other person's match notification only", async () => {
+    const a = await registerUser("alice");
+    const b = await registerUser("bob");
+    await ok("/matching/show-interest", { session: a.session, other: "bob" });
+    expect(await ok("/matching/show-interest", { session: b.session, other: "alice", note: "Let's talk!" })).toEqual({
+      matched: true,
+    });
+    const [toAlice] = await notificationsOf(a);
+    expect(toAlice).toMatchObject({ actor: "bob", message: "It's a match!", preview: "Let's talk!" });
+    const toBob = (await notificationsOf(b)).find(({ message }) => message === "It's a match!");
+    expect(toBob).toMatchObject({ actor: "alice", preview: "" });
+  });
+
+  test("a note over 200 characters is refused and records nothing", async () => {
+    const a = await registerUser("alice");
+    const b = await registerUser("bob");
+    const before = await snapshot(a, b);
+    expect(await post("/matching/show-interest", { session: a.session, other: "bob", note: "x".repeat(201) })).toEqual({
+      status: 400,
+      body: { error: "INVALID_REQUEST" },
+    });
+    expect(await snapshot(a, b)).toEqual(before);
+    expect(await notificationsOf(b)).toEqual([]);
+    expect(await ok("/matching/show-interest", { session: a.session, other: "bob", note: "x".repeat(200) })).toEqual({
+      matched: false,
+    });
+  });
+
+  test("a note that isn't text counts as no note and never leaves interest half done", async () => {
+    const a = await registerUser("alice");
+    const b = await registerUser("bob");
+    // Before the preview accepted it, this recorded the interest and then failed with a 500.
+    expect(await ok("/matching/show-interest", { session: a.session, other: "bob", note: null })).toEqual({
+      matched: false,
+    });
+    expect(await interestedIn(b)).toEqual([{ user: "alice", note: "" }]);
+    expect((await notificationsOf(b)).map((row) => row.preview)).toEqual([""]);
+  });
+
+  test("a note doesn't change who can be shown interest or who may ask", async () => {
+    const a = await registerUser("alice");
+    expect(await post("/matching/show-interest", { session: a.session, other: "nobody", note: "Hi" })).toEqual({
+      status: 404,
+      body: { error: "NOT_FOUND" },
+    });
+    expect(await post("/matching/show-interest", { session: "invented", other: "alice", note: "Hi" })).toEqual({
+      status: 401,
+      body: { error: "UNAUTHORIZED" },
+    });
   });
 
   test("repeated interest, self-interest, matched-pair interest are refused with no state change", async () => {
@@ -280,7 +349,7 @@ describe("show interest and matching", () => {
     const b = await registerUser("bob");
     // Extra identity fields are not treated as the actor.
     await ok("/matching/show-interest", { session: a.session, other: "bob", from: "bob" });
-    expect(await interestedIn(b)).toEqual([{ user: "alice" }]);
+    expect(await interestedIn(b)).toEqual([{ user: "alice", note: "" }]);
     expect(await interestedIn(a)).toEqual([]);
   });
 });
@@ -315,6 +384,27 @@ describe("show interest guard", () => {
     await ok("/profiles/publish", { session: bea.session });
     expect(await showInterest(bea, "ben")).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
     expect(await interestedIn(ben)).toEqual([]);
+  });
+
+  test("a pending interest cannot be answered once a role change makes two builders", async () => {
+    const ann = await registerUser("ann");
+    const ben = await registerUser("ben", { role: "BUILDER" });
+    await ok("/matching/show-interest", { session: ann.session, other: "ben", note: "Want to build?" });
+    expect(await interestedIn(ben)).toEqual([{ user: "ann", note: "Want to build?" }]);
+
+    await ok("/profiles/set-role", { session: ann.session, role: "BUILDER" });
+    // Ann is left out of Ben's list and answering her is refused like a missing profile.
+    expect(await interestedIn(ben)).toEqual([]);
+    expect(await showInterest(ben, "ann")).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+    // Also while she is hidden: answering normally ignores visibility, never roles.
+    await ok("/profiles/hide", { session: ann.session });
+    expect(await showInterest(ben, "ann")).toEqual({ status: 404, body: { error: "NOT_FOUND" } });
+    expect(await matchesOf(ben)).toEqual([]);
+
+    // Choosing a founder role again (her pitch was kept) brings her interest back, note and all.
+    await ok("/profiles/set-role", { session: ann.session, role: "FOUNDER" });
+    expect(await interestedIn(ben)).toEqual([{ user: "ann", note: "Want to build?" }]);
+    expect(await ok("/matching/show-interest", { session: ben.session, other: "ann" })).toEqual({ matched: true });
   });
 
   test("answering someone who already showed interest works after they unpublish", async () => {
@@ -494,7 +584,7 @@ describe("notifications", () => {
     const [interest] = await notificationsOf(b);
     await ok("/notifications/dismiss", { session: b.session, notification: interest.notification });
     expect(await notificationsOf(b)).toEqual([]);
-    expect(await interestedIn(b)).toEqual([{ user: "alice" }]);
+    expect(await interestedIn(b)).toEqual([{ user: "alice", note: "" }]);
   });
 
   test("lists are newest first across several interests", async () => {
@@ -508,7 +598,7 @@ describe("notifications", () => {
       "/profile/alice",
     ]);
     // Interested-in-you is earliest first.
-    expect(await interestedIn(c)).toEqual([{ user: "alice" }, { user: "bob" }]);
+    expect(await interestedIn(c)).toEqual([{ user: "alice", note: "" }, { user: "bob", note: "" }]);
   });
 });
 

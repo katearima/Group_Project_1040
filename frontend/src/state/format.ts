@@ -11,3 +11,11 @@ export function ago(iso: string, now = Date.now()): string {
 export function percent(score: number): number {
   return Math.round(Math.max(0, Math.min(1, score)) * 100);
 }
+
+/**
+ * Ends a sentence with a period, unless it already ends with one (or with ! or ?). Short names
+ * end in an initial ("Bo B."), so "Interest sent to Bo B." must not become "Bo B..".
+ */
+export function sentence(text: string): string {
+  return /[.!?…]$/.test(text) ? text : `${text}.`;
+}
