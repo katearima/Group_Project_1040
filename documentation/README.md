@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [user journey](user-journey.md) for the story, the [concept design](concept-design.md) for how it works, and the [design notes](design-notes.md) for why it changed.
+The [final report](final-report.md) tells the whole story in one place. For more detail, start with the [user journey](user-journey.md) for the story, the [concept design](concept-design.md) for how it works, and the [design notes](design-notes.md) for why it changed.
 
 ## Problem framing
 

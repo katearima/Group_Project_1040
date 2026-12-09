@@ -55,7 +55,7 @@ Testers were signed out at random. Sessions lived only in server memory, so ever
 
 ## Testing
 
-347 automated concept, integration and restart tests ([what they cover](../tests/README.md), [latest run](../tests/output.txt)), plus a manual walk through the [user journey](user-journey.md) on the deployed app with two accounts before each submission.
+371 automated concept, integration and restart tests (347 at the beta) ([what they cover](../tests/README.md), [latest run](../tests/output.txt)), plus a manual walk through the [user journey](user-journey.md) on the deployed app with two accounts before each submission.
 
 ## Agent-assisted work
 

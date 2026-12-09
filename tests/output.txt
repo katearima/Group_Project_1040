@@ -1,6 +1,6 @@
 bun test v1.4.2 (744846f84)
 
- 347 pass
+ 371 pass
  0 fail
- 3945 expect() calls
-Ran 347 tests across 20 files. [7.18s]
+ 4274 expect() calls
+Ran 371 tests across 21 files. [9.60s]
