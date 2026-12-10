@@ -144,7 +144,7 @@ Hand over at Task 2. They can use their own words and change details.
 > - **Slides:** the *Leftover slides* folder on the desktop.
 > - **Time:** 10–15 hours a week.
 
-Slides: [problem](founder-pitch/leftover-slide-1-problem.png), [prototype](founder-pitch/leftover-slide-2-prototype.png), [traction](founder-pitch/leftover-slide-3-traction.png). To edit, change `founder-pitch/source/slides.html` and run `sh user-study/founder-pitch/render.sh`.
+Slides: [problem](founder-pitch/pitch-slide-1-problem.png), [prototype](founder-pitch/pitch-slide-2-prototype.png), [traction](founder-pitch/pitch-slide-3-traction.png). To edit, change `founder-pitch/source/slides.html` and run `sh user-study/founder-pitch/render.sh`.
 
 | # | Task | Instruction | Rationale | Time |
 | --- | --- | --- | --- | --- |
