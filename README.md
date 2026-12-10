@@ -4,7 +4,7 @@
 
 6.1040 Software Design, Fall 2026 · Fidan Huseynova, Ketevan Peranidze, Silk Yu, Raleigh Berman
 
-**[Final report](documentation/final-report.md)** · **[Live app](https://matchmaker.mit-sdg.dev/)** · [Beta demo video](https://drive.google.com/file/d/11itISLY2OkPGN0i3q77AomKIMB17AIfo/view?usp=sharing)** · [Alpha walkthrough](https://drive.google.com/file/d/1eFvP2ZT7zpum7w1ZEejIvE3hk3y0zp-k/view?usp=sharing)
+**[Final report](documentation/final-report.md)** · **[Live app](https://matchmaker.mit-sdg.dev/)** · [Beta demo video](https://drive.google.com/file/d/11itISLY2OkPGN0i3q77AomKIMB17AIfo/view?usp=sharing) · [Alpha walkthrough](https://drive.google.com/file/d/1eFvP2ZT7zpum7w1ZEejIvE3hk3y0zp-k/view?usp=sharing)
 
 ## What you can do
 

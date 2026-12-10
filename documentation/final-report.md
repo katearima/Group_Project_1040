@@ -8,7 +8,7 @@ Our domain is how university students in the Boston area form early-stage startu
 
 **Keti**, at MIT, would rather join a startup than take a big-tech internship. Her school's listing board shows a long list of ventures, most with only a name, a tag and a line of text, and nothing says which teams need someone like her. After a dozen listings she settles for one that seems "good enough", or gives up. This is **choice overload**.
 
-**Bumba**, at BU, is building the kind of data tool Keti cares about and needs her skills. But clubs, pitch nights and listing boards are run school by school, so they never meet, even though Boston has [44 colleges](https://en.wikipedia.org/wiki/List_of_colleges_and_universities_in_metropolitan_Boston) within a few miles of each other. These are **university silos**. Bumba also faces **buried ideas**: his pitch is one of hundreds sorted by date, and the people who would care about it never see it. The stakes are real. In one study of 10,000 founders, [65% of high-potential startups failed because of co-founder conflict](https://money.cnn.com/2014/02/24/smallbusiness/startups-entrepreneur-cofounder). Who you start with matters.
+**Bumba**, at BU, is building the kind of data tool Keti cares about and needs her skills. But clubs, pitch nights and listing boards are run school by school, so they never meet, even though Boston has [44 colleges](https://en.wikipedia.org/wiki/List_of_colleges_and_universities_in_metropolitan_Boston) within a few miles of each other. These are **university silos**. Bumba also faces **buried ideas**: his pitch is one of hundreds sorted by date, and the people who would care about it never see it. The stakes are real. In one study of 10,000 founders, [65% of high-potential startups failed because of co-founder conflict](https://money.cnn.com/2014/02/24/smallbusiness/startups-entrepreneur-cofounder). Who you start with matters. No app can promise that two people will work well together, but it can give students a bigger pool to choose from and enough information to choose well instead of settling.
 
 ## The design: a dating app, but for co-founders
 
@@ -19,6 +19,8 @@ In MatchUP, **founders** describe their idea and the skills they need, **builder
 - **Ranking by fit, not by date** keeps a good pitch from getting buried.
 
 Two choices were about trust. Interest is visible, as on Hinge: the other person is told and can answer, because knowing that someone already wants to work with you matters. And chat opens only after a mutual match, so nobody receives messages they didn't ask for.
+
+**What the score can't tell you.** The match percentage measures overlap in what people say about themselves: skills, interests, hours and location. It can't tell whether two people will trust each other or agree on how to split the work, which is where co-founder conflict starts. So MatchUP supports that judgment instead of making it. Profiles show prompts and a pitch, not only a skill list, both people must opt in, and they can talk privately before committing to anything.
 
 We built the app with *concept design*, the method our course teaches. Each feature is a **concept**, a small unit with one purpose and its own data, and no concept calls another. Separate rules called **reactions** connect them. For example, "when interest is mutual, open a conversation" links matching to chatting. Each piece stays small enough to test on its own.
 
@@ -59,4 +61,4 @@ All of these changes are live. The details are in [user-study/fixes.md](../user-
 
 ## What's left
 
-A separate Settings page, an undo on Discover and clearer Skip and Save labels are still open. The biggest gap is moderation: photos and notes aren't reviewed yet. And our first participant said she would use MatchUP only if enough other students did. A matchmaker is only as good as its pool, so Keti finds her Bumba only once enough Boston students sign up.
+A separate Settings page, an undo on Discover and clearer Skip and Save labels are still open. The biggest gap is moderation: photos and notes aren't reviewed yet. We also haven't shown that teams formed on MatchUP last longer than teams formed through a listing board. That would mean following real teams for months. And our first participant said she would use MatchUP only if enough other students did. A matchmaker is only as good as its pool, so Keti finds her Bumba only once enough Boston students sign up.
